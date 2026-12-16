@@ -416,10 +416,11 @@ export default function App() {
     }
 
     if (internationalOnly && collectionView === 'all') {
+      const targetLang = originLang.trim().toLowerCase();
       list = list.filter((it: any) => {
-        const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase().trim();
-        if (originLang) return !lang || lang === originLang.toLowerCase();
-        return lang !== 'en';
+        const lang = String(it?.originalLanguage || it?.original_language || '').trim().toLowerCase();
+        if (targetLang) return lang === targetLang;
+        return lang !== '' && lang !== 'en';
       });
     }
 
@@ -529,10 +530,11 @@ export default function App() {
           pool = pool.filter((it) => !watchedIds.includes(it.id));
         }
         if (internationalOnly && collectionView === 'all') {
+      const targetLang = originLang.trim().toLowerCase();
       list = list.filter((it: any) => {
-        const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase().trim();
-        if (originLang) return !lang || lang === originLang.toLowerCase();
-        return lang !== 'en';
+        const lang = String(it?.originalLanguage || it?.original_language || '').trim().toLowerCase();
+        if (targetLang) return lang === targetLang;
+        return lang !== '' && lang !== 'en';
       });
     }
 
@@ -870,7 +872,7 @@ export default function App() {
                 : btnSubtle
             }`}
           >
-            Estrenos en Casa (RT)
+            Recién en Streaming (RT)
           </button>
 
           <button

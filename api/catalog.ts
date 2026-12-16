@@ -3,26 +3,47 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com/';
 
+function applyInternationalParamsToUrl(targetUrl: string, international: boolean, originLang: string): string {
+  if (!international && !originLang) return targetUrl;
+  try {
+    const u = new URL(targetUrl);
+    u.searchParams.delete('without_original_language');
+    u.searchParams.delete('with_original_language');
+    if (originLang) {
+      u.searchParams.set('with_original_language', originLang);
+    } else if (international) {
+      u.searchParams.set('without_original_language', 'en');
+    }
+    return u.toString();
+  } catch {
+    return targetUrl;
+  }
+}
+
+function filterInternationalList<T extends Record<string, any>>(list: T[], international: boolean, originLang: string): T[] {
+  if (!international && !originLang) return list;
+  const targetLang = originLang.trim().toLowerCase();
+  return list.filter((item) => {
+    const lang = String(item?.originalLanguage || item?.original_language || '').trim().toLowerCase();
+    if (targetLang) return lang === targetLang;
+    return lang !== '' && lang !== 'en';
+  });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-    const parsedUrlSearch = (() => {
-      try {
-        const rawUrl = String((req as any)?.url || '');
-        const idx = rawUrl.indexOf('?');
-        return new URLSearchParams(idx >= 0 ? rawUrl.slice(idx + 1) : '');
-      } catch {
-        return new URLSearchParams();
-      }
-    })();
-    const qObj = ((req as any)?.query || {}) as Record<string, string | string[]>;
-    const readParam = (key: string) => {
-      const v = qObj[key];
-      if (Array.isArray(v)) return String(v[0] ?? '').trim();
-      if (v !== undefined && v !== null) return String(v).trim();
-      return String(parsedUrlSearch.get(key) || '').trim();
+    const rawUrlStr = String((req as any)?.url || '');
+    const qIdx = rawUrlStr.indexOf('?');
+    const urlSearch = new URLSearchParams(qIdx >= 0 ? rawUrlStr.slice(qIdx + 1) : '');
+    const qMap = ((req as any)?.query || {}) as Record<string, string | string[]>;
+    const getIntlParam = (k: string) => {
+      const val = qMap[k];
+      if (Array.isArray(val)) return String(val[0] ?? '').trim();
+      if (val !== undefined && val !== null) return String(val).trim();
+      return String(urlSearch.get(k) || '').trim();
     };
-    const international = readParam('international') === 'true';
-    const originLang = readParam('originLang').toLowerCase();
-    const MX_PROVIDER_IDS: Record<string, string> = {
+    const international = getIntlParam('international') === 'true';
+    const originLang = getIntlParam('originLang').toLowerCase();
+        const MX_PROVIDER_IDS: Record<string, string> = {
       netflix: '8',
       amazon: '119|9',
       max: '1899|384',
