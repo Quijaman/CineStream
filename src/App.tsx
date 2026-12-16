@@ -48,6 +48,7 @@ const STREAMING_PLATFORMS = [
   { id: 'mubi', label: 'Mubi' },
   { id: 'vix', label: 'ViX' },
   { id: 'claro', label: 'Claro Video' },
+  { id: 'youtube', label: 'YouTube' },
 ];
 
 const INTERNATIONAL_LANGS = [
@@ -207,6 +208,13 @@ export default function App() {
     certification: string | null;
     director: string | null;
     cast: string[];
+    youtubeFree?: {
+      videoId: string;
+      title: string;
+      channelTitle: string;
+      url: string;
+      source: 'youtube_api' | 'tmdb_provider';
+    } | null;
   } | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [copiedTitle, setCopiedTitle] = useState(false);
@@ -464,6 +472,7 @@ export default function App() {
           certification: d.certification || null,
           director: d.director || null,
           cast: Array.isArray(d.cast) ? d.cast : [],
+          youtubeFree: d.youtubeFree || null,
         });
       })
       .finally(() => setLoadingDetails(false));
@@ -1652,6 +1661,31 @@ export default function App() {
                         <strong className="text-zinc-300 font-medium">Reparto principal:</strong>{' '}
                         {extraDetails.cast.join(' · ')}
                       </p>
+                    )}
+
+                    {selected.mediaType === 'movie' && (
+                      <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        {extraDetails.youtubeFree ? (
+                          <a
+                            href={extraDetails.youtubeFree.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow-sm transition"
+                          >
+                            <span>▶ Ver completa en YouTube</span>
+                            <span className="text-[10px] opacity-90">({extraDetails.youtubeFree.channelTitle})</span>
+                          </a>
+                        ) : (
+                          <a
+                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.title} ${selected.year} pelicula completa`)}&sp=EgIYAg%253D%253D`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-xs font-medium transition"
+                          >
+                            <span>▶ Buscar película completa en YouTube (+20 min)</span>
+                          </a>
+                        )}
+                      </div>
                     )}
                   </div>
                 )
