@@ -43,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       params.set('watch_region', 'MX');
 
       if (access === 'free') params.set('with_watch_monetization_types', 'free|ads');
-      else if (access === 'flatrate') params.set('with_watch_monetization_types', 'flatrate');
+      else if ((access === 'flatrate' || access === 'streaming')) params.set('with_watch_monetization_types', 'flatrate');
       else if (access === 'rent') params.set('with_watch_monetization_types', 'rent|buy');
       else params.set('with_watch_monetization_types', 'flatrate|free|ads|rent|buy');
 

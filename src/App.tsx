@@ -48,7 +48,7 @@ export default function App() {
   const [genre, setGenre] = useState('');
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
-  const [access, setAccess] = useState('');
+  const [access: tab === 'popular' && !access ? 'streaming' : access, setAccess] = useState('');
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
   const [heroSeed, setHeroSeed] = useState<number>(() => Math.floor(Math.random() * 1000));
@@ -122,7 +122,7 @@ export default function App() {
           genre,
           yearFrom,
           yearTo,
-          access,
+          access: tab === 'popular' && !access ? 'streaming' : access,
           certifiedOnly: String(certifiedOnly),
           page: String(targetPage),
         });
@@ -144,7 +144,7 @@ export default function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access: tab === 'popular' && !access ? 'streaming' : access, certifiedOnly]
   );
 
   useEffect(() => {
@@ -152,11 +152,15 @@ export default function App() {
   }, [fetchCatalog]);
 
   const displayedItems = useMemo(() => {
-    if (!bestRtOnly) return items;
-    return [...items]
+    let list = items;
+    if (tab === 'popular') {
+      list = list.filter((it) => it.accessModel !== 'unavailable');
+    }
+    if (!bestRtOnly) return list;
+    return [...list]
       .filter((it) => (it.rtScore || 0) >= 75 || it.certifiedFresh)
       .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
-  }, [items, bestRtOnly]);
+  }, [items, bestRtOnly, tab]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it.backdrop || it.poster));
@@ -250,7 +254,7 @@ export default function App() {
                 CineStream
               </h1>
               <p className={`text-[11px] hidden lg:block mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                Rotten Tomatoes · Streaming México · Subdivx
+                ¿¡Qué vemos hoy!?
               </p>
             </div>
           </div>
@@ -378,7 +382,7 @@ export default function App() {
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {[
-            { id: 'newest', label: 'Recién llegadas (2 meses)', icon: Sparkles },
+            { id: 'newest', label: 'Recién llegadas', icon: Sparkles },
             { id: 'popular', label: 'Top Popular Hoy', icon: Flame },
             { id: 'top_rated', label: 'Top Histórico', icon: Trophy },
             { id: 'discover', label: 'Catálogo Completo (1920–2026)', icon: Calendar },
