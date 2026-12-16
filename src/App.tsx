@@ -494,15 +494,67 @@ export default function App() {
                   )}
                 </div>
                 {loadingSocial ? (
-                  <p className="text-xs text-zinc-400">Buscando opiniones destacadas...</p>
-                ) : social ? (
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-white">“{social.headline}”</p>
-                    <p className="text-xs text-zinc-300 italic">{social.quote}</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-zinc-400">Sin hilos destacados recientes; revisa la puntuación crítica de {selected.rtScore}% en Rotten Tomatoes.</p>
-                )}
+                      <div className="space-y-2 animate-pulse">
+                        <div className="h-3 bg-zinc-800 rounded w-1/3" />
+                        <div className="h-12 bg-zinc-800 rounded w-full" />
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {socialHighlights.length > 0 ? (
+                          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                            {socialHighlights.map((itemRev: any, idx: number) => (
+                              <a
+                                key={`${itemRev.source}-${idx}`}
+                                href={itemRev.permalink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-rose-500/50 transition group"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
+                                  <span className="font-semibold text-rose-400">{itemRev.source}</span>
+                                  <span className="text-zinc-500 truncate">{itemRev.author} · ▲ {itemRev.upvotes}</span>
+                                </div>
+                                <p className="text-xs text-zinc-200 leading-relaxed line-clamp-3 group-hover:text-white">
+                                  "{itemRev.quote}"
+                                </p>
+                              </a>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-zinc-400">
+                            Sin hilos destacados recientes en las APIs abiertas; explora la conversación directa:
+                          </p>
+                        )}
+
+                        <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] text-zinc-500">Buscar en:</span>
+                          <a
+                            href={`https://letterboxd.com/search/${encodeURIComponent(selectedItem.originalTitle)}/`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border border-zinc-700/80 transition"
+                          >
+                            Letterboxd ↗
+                          </a>
+                          <a
+                            href={`https://x.com/search?q=${encodeURIComponent(`${selectedItem.originalTitle} ${selectedItem.year} movie OR serie`)}&f=top`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border border-zinc-700/80 transition"
+                          >
+                            X (Twitter) ↗
+                          </a>
+                          <a
+                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selectedItem.title} ${selectedItem.year} reseña opinion`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-rose-950/60 text-rose-300 border border-zinc-700/80 transition"
+                          >
+                            YouTube ↗
+                          </a>
+                        </div>
+                      </div>
+                    )}
               </div>
 
               <div className="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
