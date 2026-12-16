@@ -344,6 +344,7 @@ export default function App() {
           certifiedOnly: String(certifiedOnly || bestRtOnly),
           international: String(internationalOnly),
           originLang,
+          platform: platformFilter,
           page: String(targetPage),
         });
 
@@ -364,7 +365,7 @@ export default function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, internationalOnly, originLang]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, internationalOnly, originLang, platformFilter]
   );
 
   useEffect(() => {
@@ -384,7 +385,7 @@ export default function App() {
       list = list.filter((it) => it.accessModel !== 'unavailable');
     }
 
-    if (platformFilter) {
+    if (platformFilter && collectionView !== 'all') {
       const needle = platformFilter.toLowerCase();
       list = list.filter((it) => {
         const allProviders = [
@@ -499,7 +500,7 @@ export default function App() {
         if (tab === 'popular') {
           pool = pool.filter((it) => it.accessModel !== 'unavailable');
         }
-        if (platformFilter) {
+        if (platformFilter && collectionView !== 'all') {
           const needle = platformFilter.toLowerCase();
           pool = pool.filter((it) => {
             const allProviders = [
@@ -548,6 +549,7 @@ export default function App() {
           certifiedOnly: String(certifiedOnly || bestRtOnly),
           international: String(internationalOnly),
           originLang,
+          platform: platformFilter,
           page: String(targetPage),
         });
         const res = await fetch(`/api/catalog?${params.toString()}`);
@@ -599,7 +601,7 @@ export default function App() {
     setSelectedMood(moodId);
     setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
     setBestRtOnly(preset.minRt);
-    if (tab === 'newest') setTab('discover');
+    if (tab === 'newest' || tab === 'popular') setTab('discover');
   };
 
   const handleCopyForTv = (item: MediaItem) => {
@@ -615,7 +617,7 @@ export default function App() {
       const next = !internationalOnly;
       setInternationalOnly(next);
       if (next) {
-        if (tab === 'newest') setTab('discover');
+        if (tab === 'newest' || tab === 'popular') setTab('discover');
       } else {
         setOriginLang('');
                   setSelectedMood('');

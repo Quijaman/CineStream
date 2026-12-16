@@ -4,6 +4,21 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com/';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+    const MX_PROVIDER_IDS: Record<string, string> = {
+      netflix: '8',
+      amazon: '119|9',
+      max: '1899|384',
+      disney: '337',
+      apple: '350|2',
+      'mercado play': '2077',
+      tubi: '73',
+      mubi: '11',
+      vix: '457',
+      claro: '167',
+    };
+    const rawPlat = (req as any)?.query?.platform;
+    const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
+    const providerIds = MX_PROVIDER_IDS[platformParam] || '';
     const rawIntl = (req as any)?.query?.international;
     const rawLang = (req as any)?.query?.originLang;
     const international = String(Array.isArray(rawIntl) ? rawIntl[0] : rawIntl ?? '') === 'true';
@@ -59,17 +74,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const twoMonthsAgo = new Date(Date.now() - 75 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         params.set(`${dateField}.gte`, yearFrom ? `${yearFrom}-01-01` : twoMonthsAgo);
         params.set(`${dateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
-        params.set('sort_by', 'popularity.desc');
+        params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
+      if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
+      if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
+      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
       if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '15');
-      } else if (tab === 'top_rated') {
+      } else if (String(tab) === 'top_rated') {
         params.set('sort_by', 'vote_average.desc');
       if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', mediaType === 'movie' ? '1500' : '600');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
       } else {
-        params.set('sort_by', 'popularity.desc');
+        params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
+      if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
+      if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
+      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
       if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '40');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
