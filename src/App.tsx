@@ -4,7 +4,7 @@ import {
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
   Gift, X, Loader2, ChevronRight, Play, SlidersHorizontal, Sun, Moon,
   TrendingUp, Shuffle, Bookmark, Eye, EyeOff, Copy, Check, Dices, Youtube,
-  Skull, ChevronDown, ChevronUp,
+  Skull, Globe, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
@@ -47,6 +47,18 @@ const STREAMING_PLATFORMS = [
   { id: 'claro', label: 'Claro Video' },
 ];
 
+const INTERNATIONAL_LANGS = [
+  { id: '', label: 'Todo el mundo (No inglés)' },
+  { id: 'ko', label: 'Corea del Sur (Coreano)' },
+  { id: 'ja', label: 'Japón (Japonés)' },
+  { id: 'es', label: 'Cine en Español (MX / LATAM / ES)' },
+  { id: 'fr', label: 'Francia (Francés)' },
+  { id: 'de', label: 'Alemania (Alemán)' },
+  { id: 'it', label: 'Italia (Italiano)' },
+  { id: 'sv', label: 'Cine Nórdico (Sueco)' },
+  { id: 'hi', label: 'India (Hindi)' },
+];
+
 function getThemeByHour(): 'light' | 'dark' {
   const hour = new Date().getHours();
   return hour >= 7 && hour < 19 ? 'light' : 'dark';
@@ -75,6 +87,8 @@ export default function App() {
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
   const [awardsOnly, setAwardsOnly] = useState(false);
+  const [internationalOnly, setInternationalOnly] = useState(false);
+  const [originLang, setOriginLang] = useState('');
   const [collectionView, setCollectionView] = useState<'all' | 'watchlist' | 'hyped'>('all');
   const [hypedItems, setHypedItems] = useState<Record<string, { item: MediaItem; score: number; updatedAt: number }>>(() => {
     try {
@@ -260,6 +274,8 @@ export default function App() {
           yearTo,
           access: effectiveAccess,
           certifiedOnly: String(certifiedOnly || bestRtOnly),
+          international: String(internationalOnly),
+          originLang,
           page: String(targetPage),
         });
 
@@ -280,7 +296,7 @@ export default function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, internationalOnly, originLang]
   );
 
   useEffect(() => {
@@ -432,6 +448,8 @@ export default function App() {
           yearTo,
           access: effectiveAccess,
           certifiedOnly: String(certifiedOnly || bestRtOnly),
+          international: String(internationalOnly),
+          originLang,
           page: String(targetPage),
         });
         const res = await fetch(`/api/catalog?${params.toString()}`);
@@ -477,7 +495,18 @@ export default function App() {
     setTimeout(() => setCopiedTitle(false), 2200);
   };
 
-  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist' | 'hyped') => {
+  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => {
+    if (preset === 'international') {
+      setCollectionView('all');
+      const next = !internationalOnly;
+      setInternationalOnly(next);
+      if (next) {
+        if (tab === 'newest') setTab('discover');
+      } else {
+        setOriginLang('');
+      }
+      return;
+    }
     if (preset === 'watchlist') {
       setCollectionView((prev) => (prev === 'watchlist' ? 'all' : 'watchlist'));
       return;
@@ -673,6 +702,21 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => applyQuickCollection('international')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
+              internationalOnly && collectionView === 'all'
+                ? 'bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 border-cyan-300/60 text-white shadow-md shadow-cyan-600/25'
+                : (isLight
+                  ? 'bg-white border-cyan-200/90 text-cyan-900 hover:bg-cyan-50/70'
+                  : 'bg-zinc-900/85 border-cyan-500/25 text-cyan-200 hover:bg-cyan-950/40')
+            }`}
+          >
+            <Globe className={`w-3.5 h-3.5 ${internationalOnly && collectionView === 'all' ? 'text-white' : 'text-cyan-400'}`} />
+            <span>Internacionales</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => applyQuickCollection('horror')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
               isHorrorCultActive
@@ -748,7 +792,40 @@ export default function App() {
           </button>
         </div>
 
-                {/* Banner Distintivo cuando está activa la sección Más Hypeadas */}
+                        {/* Banner Distintivo cuando está activa la sección Internacionales */}
+        {internationalOnly && collectionView === 'all' && (
+          <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 text-xs ${
+            isLight
+              ? 'bg-gradient-to-r from-cyan-50 via-teal-50/80 to-emerald-50/60 border-cyan-200 text-cyan-950'
+              : 'bg-gradient-to-r from-cyan-950/55 via-teal-950/35 to-emerald-950/30 border-cyan-500/30 text-cyan-100'
+          }`}>
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>
+                <strong>Cine Internacional:</strong> Producciones fuera de Hollywood en su idioma original.
+              </span>
+            </div>
+
+            <select
+              value={originLang}
+              onChange={(e) => setOriginLang(e.target.value)}
+              aria-label="Filtrar por idioma o país"
+              className={`rounded-xl px-2.5 py-1.5 text-xs border focus:outline-none focus:border-cyan-400 ${
+                isLight
+                  ? 'bg-white border-cyan-300 text-cyan-950'
+                  : 'bg-zinc-950/90 border-cyan-500/35 text-cyan-100'
+              }`}
+            >
+              {INTERNATIONAL_LANGS.map((lang) => (
+                <option key={lang.id || 'all-intl'} value={lang.id}>
+                  {lang.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Banner Distintivo cuando está activa la sección Más Hypeadas */}
         {collectionView === 'hyped' && (
           <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
             isLight
@@ -1029,6 +1106,8 @@ export default function App() {
                   setCertifiedOnly(false);
                   setBestRtOnly(false);
                   setAwardsOnly(false);
+                  setInternationalOnly(false);
+                  setOriginLang('');
                   setCollectionView('all');
                   setQuery('');
                 }}

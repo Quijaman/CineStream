@@ -4,6 +4,10 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com/';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+    const rawIntl = (req as any)?.query?.international;
+    const rawLang = (req as any)?.query?.originLang;
+    const international = String(Array.isArray(rawIntl) ? rawIntl[0] : rawIntl ?? '') === 'true';
+    const originLang = String(Array.isArray(rawLang) ? rawLang[0] : rawLang ?? '').trim();
   res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
@@ -56,14 +60,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         params.set(`${dateField}.gte`, yearFrom ? `${yearFrom}-01-01` : twoMonthsAgo);
         params.set(`${dateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
         params.set('sort_by', 'popularity.desc');
+      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '15');
       } else if (tab === 'top_rated') {
         params.set('sort_by', 'vote_average.desc');
+      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', mediaType === 'movie' ? '1500' : '600');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
       } else {
         params.set('sort_by', 'popularity.desc');
+      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '40');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
