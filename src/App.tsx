@@ -4,7 +4,7 @@ import {
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
   Gift, X, Loader2, ChevronRight, Play, SlidersHorizontal, Sun, Moon,
   TrendingUp, Shuffle, Bookmark, Eye, EyeOff, Copy, Check, Dices, Youtube,
-  Skull, Globe, ChevronDown, ChevronUp,
+  Skull, Globe, Clock, Clapperboard, ShieldAlert, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
@@ -141,6 +141,13 @@ export default function App() {
   const [loadingSubs, setLoadingSubs] = useState(false);
   const [social, setSocial] = useState<SocialHighlight | null>(null);
   const [loadingSocial, setLoadingSocial] = useState(false);
+  const [extraDetails, setExtraDetails] = useState<{
+    runtime: string | null;
+    certification: string | null;
+    director: string | null;
+    cast: string[];
+  } | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [copiedTitle, setCopiedTitle] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
 
@@ -374,8 +381,22 @@ export default function App() {
     setCopiedTitle(false);
     setSocial(null);
     setSocialHighlights([]);
+    setExtraDetails(null);
+    setLoadingDetails(true);
     setLoadingSubs(true);
     setLoadingSocial(true);
+
+    fetch(`/api/details?id=${item.id}&mediaType=${item.mediaType}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setExtraDetails({
+          runtime: d.runtime || null,
+          certification: d.certification || null,
+          director: d.director || null,
+          cast: Array.isArray(d.cast) ? d.cast : [],
+        });
+      })
+      .finally(() => setLoadingDetails(false));
 
     fetch(`/api/subdivx?q=${encodeURIComponent(item.originalTitle)}&year=${item.year}`)
       .then((r) => r.json())
@@ -1450,6 +1471,50 @@ export default function App() {
               )}
 
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">{selected.overview}</p>
+
+              {/* Ficha tecnica: Duracion, Clasificacion, Director y Reparto */}
+              {loadingDetails ? (
+                <div className="flex flex-wrap gap-2 animate-pulse">
+                  <div className="h-7 w-24 rounded-lg bg-zinc-800" />
+                  <div className="h-7 w-28 rounded-lg bg-zinc-800" />
+                  <div className="h-7 w-40 rounded-lg bg-zinc-800" />
+                </div>
+              ) : (
+                extraDetails && (extraDetails.runtime || extraDetails.certification || extraDetails.director || extraDetails.cast.length > 0) && (
+                  <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-white/10 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {extraDetails.certification && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
+                          <ShieldAlert className="w-3.5 h-3.5" /> Clasif. {extraDetails.certification}
+                        </span>
+                      )}
+                      {extraDetails.runtime && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 font-medium">
+                          <Clock className="w-3.5 h-3.5 text-sky-400" /> {extraDetails.runtime}
+                        </span>
+                      )}
+                      {extraDetails.director && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200">
+                          <Clapperboard className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>
+                            <strong className="text-zinc-400 font-medium">
+                              {selected.mediaType === 'tv' ? 'Creador:' : 'Dirección:'}
+                            </strong>{' '}
+                            {extraDetails.director}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    {extraDetails.cast.length > 0 && (
+                      <p className="text-[11px] text-zinc-400">
+                        <strong className="text-zinc-300 font-medium">Reparto principal:</strong>{' '}
+                        {extraDetails.cast.join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                )
+              )}
 
               <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
                 <div className="flex items-center justify-between gap-2">
