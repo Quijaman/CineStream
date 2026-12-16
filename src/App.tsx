@@ -125,7 +125,7 @@ export default function App() {
 
     fetch(`/api/social?id=${item.id}&title=${encodeURIComponent(item.originalTitle)}&year=${item.year}&mediaType=${item.mediaType}`)
       .then((r) => r.json())
-      .then((d) => setSocial(d.highlight || null))
+      .then((d) => { setSocial(d.highlight || null); setSocialHighlights(Array.isArray(d.highlights) ? d.highlights : (d.highlight ? [d.highlight] : [])); })
       .finally(() => setLoadingSocial(false));
   };
 
