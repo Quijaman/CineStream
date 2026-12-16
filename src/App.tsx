@@ -357,6 +357,9 @@ export default function App() {
                   <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div>
                       <h2 className="text-sm font-semibold text-white line-clamp-1 group-hover:text-rose-400 transition">{item.title}</h2>
+                      {item.originalTitle && item.originalTitle !== item.title && (
+                        <p className="text-[11px] text-zinc-400 italic line-clamp-1 mt-0.5">{item.originalTitle}</p>
+                      )}
                       <p className="text-xs text-zinc-400 line-clamp-2 mt-1">{item.overview}</p>
                     </div>
 
