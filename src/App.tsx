@@ -1140,7 +1140,7 @@ export default function App() {
                             className="block p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-rose-500/50 transition group"
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
-                              <span className="font-semibold text-rose-400">{itemRev.source}</span>
+                              <span className="font-semibold text-rose-400 flex items-center gap-1.5">{itemRev.source}{itemRev.translated && <span className="text-[10px] font-normal px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Traducido</span>}</span>
                               <span className="text-zinc-500 truncate">{itemRev.author} · ▲ {itemRev.upvotes}</span>
                             </div>
                             <p className="text-xs text-zinc-200 leading-relaxed line-clamp-3 group-hover:text-white">

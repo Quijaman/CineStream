@@ -6,6 +6,8 @@ interface SocialHighlight {
   upvotes: number;
   headline: string;
   quote: string;
+  originalQuote?: string;
+  translated?: boolean;
   permalink: string;
 }
 
@@ -32,9 +34,40 @@ async function fetchWithStatus(url: string, timeoutMs = 4500): Promise<{ ok: boo
   }
 }
 
-function cleanText(raw: string, maxLen = 320): string {
+function cleanText(raw: string, maxLen = 340): string {
   const text = raw.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
   return text.length > maxLen ? `${text.slice(0, maxLen - 3)}...` : text;
+}
+
+async function translateToSpanish(text: string): Promise<{ text: string; translated: boolean }> {
+  const clean = text.trim();
+  if (!clean) return { text: clean, translated: false };
+
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q=${encodeURIComponent(clean)}`;
+    const res = await fetchWithStatus(url, 3000);
+    if (!res.ok || !Array.isArray(res.data) || !Array.isArray(res.data[0])) {
+      return { text: clean, translated: false };
+    }
+
+    const detectedLang = String(res.data[2] || '').toLowerCase();
+    const translatedText = res.data[0]
+      .map((part: any) => (Array.isArray(part) && typeof part[0] === 'string' ? part[0] : ''))
+      .join('')
+      .trim();
+
+    if (!translatedText) {
+      return { text: clean, translated: false };
+    }
+
+    const isDifferent = detectedLang !== 'es' && translatedText.toLowerCase() !== clean.toLowerCase();
+    return {
+      text: translatedText,
+      translated: isDifferent,
+    };
+  } catch {
+    return { text: clean, translated: false };
+  }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -55,25 +88,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ highlight: null, highlights: [] });
     }
 
-    const debugInfo: Record<string, any> = {
-      hasTmdbKey: Boolean(TMDB_KEY),
-      params: { id, title, year, mediaType },
-    };
+    const rawHighlights: SocialHighlight[] = [];
 
-    const highlights: SocialHighlight[] = [];
-
-    // 1. TMDB Reviews
+    // 1. TMDB Reviews (prioriza es-MX, luego en-US)
     if (TMDB_KEY && id) {
       for (const lang of ['es-MX', 'en-US']) {
         const url = `https://api.themoviedb.org/3/${mediaType}/${encodeURIComponent(id)}/reviews?api_key=${encodeURIComponent(TMDB_KEY)}&language=${lang}&page=1`;
         const r = await fetchWithStatus(url);
-        debugInfo[`tmdb_${lang}`] = { status: r.status, count: Array.isArray(r.data?.results) ? r.data.results.length : 0, error: r.error };
         const rev = Array.isArray(r.data?.results)
           ? r.data.results.find((item: any) => typeof item?.content === 'string' && item.content.trim().length > 20)
           : null;
         if (rev) {
           const rating = Number(rev?.author_details?.rating);
-          highlights.push({
+          rawHighlights.push({
             source: rating > 0 ? `Comunidad TMDB · ★ ${rating}/10` : 'Comunidad TMDB',
             author: String(rev.author || 'Espectador'),
             upvotes: rating > 0 ? Math.round(rating * 10) : 10,
@@ -86,17 +113,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // 2. Bluesky
     if (title) {
+      // 2. Bluesky
       const bskyUrl = `https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(title)}&sort=top&limit=6`;
       const b = await fetchWithStatus(bskyUrl);
       const bPosts = Array.isArray(b.data?.posts) ? b.data.posts : [];
-      debugInfo.bluesky = { status: b.status, count: bPosts.length, error: b.error };
       const bValid = bPosts.find((p: any) => typeof p?.record?.text === 'string' && p.record.text.trim().length > 25);
       if (bValid) {
         const handle = String(bValid?.author?.handle || 'usuario.bsky.social');
         const rkey = String(bValid?.uri || '').split('/').pop() || '';
-        highlights.push({
+        rawHighlights.push({
           source: 'Bluesky',
           author: `@${handle}`,
           upvotes: (Number(bValid?.likeCount) || 0) + (Number(bValid?.repostCount) || 0) || 1,
@@ -111,12 +137,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const rUrl = `https://api.pullpush.io/reddit/search/submission/?subreddit=${sub}&q=${encodeURIComponent(title)}&sort=desc&sort_type=score&size=5`;
       const rd = await fetchWithStatus(rUrl);
       const rPosts = Array.isArray(rd.data?.data) ? rd.data.data : [];
-      debugInfo.reddit = { status: rd.status, count: rPosts.length, error: rd.error };
       const rValid = rPosts.find((p: any) => typeof p?.title === 'string' && p.title.trim().length > 10);
       if (rValid) {
         const rawBody = typeof rValid.selftext === 'string' ? rValid.selftext.trim() : '';
         const validBody = rawBody.length > 20 && rawBody !== '[removed]' && rawBody !== '[deleted]';
-        highlights.push({
+        rawHighlights.push({
           source: `Reddit · r/${String(rValid.subreddit || sub)}`,
           author: `u/${String(rValid.author || 'redditor')}`,
           upvotes: Number(rValid.score) || 1,
@@ -130,10 +155,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mUrl = `https://mastodon.social/api/v2/search?q=${encodeURIComponent(title)}&type=statuses&limit=5`;
       const md = await fetchWithStatus(mUrl);
       const mPosts = Array.isArray(md.data?.statuses) ? md.data.statuses : [];
-      debugInfo.mastodon = { status: md.status, count: mPosts.length, error: md.error };
       const mValid = mPosts.find((s: any) => String(s?.content || '').replace(/<[^>]*>?/gm, ' ').trim().length > 30);
       if (mValid) {
-        highlights.push({
+        rawHighlights.push({
           source: 'Mastodon',
           author: `@${String(mValid?.account?.acct || 'usuario')}`,
           upvotes: (Number(mValid?.favourites_count) || 0) + (Number(mValid?.reblogs_count) || 0) || 1,
@@ -142,12 +166,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           permalink: String(mValid.url || 'https://mastodon.social/explore'),
         });
       }
+
+      // 5. Hacker News
+      const hnUrl = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(`${title} ${mediaType === 'tv' ? 'series' : 'movie'}`)}&tags=story&hitsPerPage=3`;
+      const hnData = await fetchWithStatus(hnUrl);
+      const hit = Array.isArray(hnData.data?.hits)
+        ? hnData.data.hits.find((h: any) => typeof h?.title === 'string' && h.title.trim().length > 8)
+        : null;
+      if (hit) {
+        rawHighlights.push({
+          source: 'Hacker News',
+          author: String(hit.author || 'usuario'),
+          upvotes: Number(hit.points) || 1,
+          headline: String(hit.title),
+          quote: cleanText(String(hit.story_text || hit.title), 320),
+          permalink: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
+        });
+      }
     }
+
+    // Traducir todas las reseñas encontradas al español en paralelo
+    const highlights = await Promise.all(
+      rawHighlights.map(async (item) => {
+        const tr = await translateToSpanish(item.quote);
+        return {
+          ...item,
+          originalQuote: item.quote,
+          quote: tr.text,
+          translated: tr.translated,
+        };
+      })
+    );
 
     return res.status(200).json({
       highlight: highlights[0] || null,
       highlights,
-      ...(debug ? { debug: debugInfo } : {}),
     });
   } catch (err: any) {
     return res.status(200).json({ highlight: null, highlights: [], fatalError: String(err?.message || err) });
