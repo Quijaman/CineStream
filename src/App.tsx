@@ -4,6 +4,7 @@ import {
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
   Gift, X, Loader2, ChevronRight, Play, SlidersHorizontal, Sun, Moon,
   TrendingUp, Shuffle, Bookmark, Eye, EyeOff, Copy, Check, Dices, Youtube,
+  Skull,
 } from 'lucide-react';
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
@@ -75,7 +76,6 @@ export default function App() {
   const [bestRtOnly, setBestRtOnly] = useState(false);
   const [awardsOnly, setAwardsOnly] = useState(false);
   const [collectionView, setCollectionView] = useState<'all' | 'watchlist'>('all');
-  const [hideWatched, setHideWatched] = useState(false);
   const [heroSeed, setHeroSeed] = useState<number>(() => Math.floor(Math.random() * 1000));
 
   const [watchlist, setWatchlist] = useState<MediaItem[]>(() => readStoredList('cinestream_watchlist'));
@@ -88,6 +88,7 @@ export default function App() {
       return [];
     }
   });
+  const [hideWatched, setHideWatched] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -119,6 +120,7 @@ export default function App() {
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
 
   const isLight = theme === 'light';
+  const isHorrorCultActive = mediaType === 'movie' && genre === '27' && collectionView === 'all';
 
   useEffect(() => {
     try {
@@ -243,7 +245,9 @@ export default function App() {
     }
 
     if (awardsOnly) {
-      list = list.filter((it) => Boolean(it.awards && it.awards.trim().length > 2) || it.certifiedFresh);
+      list = list.filter(
+        (it) => Boolean(it.awards && it.awards.trim().length > 2) || it.certifiedFresh || (it.rtScore || 0) >= 80
+      );
     }
 
     if (hideWatched) {
@@ -336,7 +340,16 @@ export default function App() {
       setAccess('flatrate');
       setBestRtOnly(true);
     } else if (preset === 'awards') {
-      setAwardsOnly((prev) => !prev);
+      const nextState = !awardsOnly;
+      setAwardsOnly(nextState);
+      if (nextState) {
+        setTab('discover');
+        setYearFrom('2026');
+        setYearTo('2026');
+      } else {
+        setYearFrom('');
+        setYearTo('');
+      }
     }
   };
 
@@ -355,7 +368,7 @@ export default function App() {
     switch (model) {
       case 'free':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-500 dark:text-emerald-300 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
             <Gift className="w-3 h-3" /> Gratis
           </span>
         );
@@ -384,14 +397,18 @@ export default function App() {
 
   const genresList = mediaType === 'movie' ? MOVIE_GENRES : TV_GENRES;
 
+  const btnSubtle = isLight
+    ? 'bg-white text-stone-700 border-stone-200/90 hover:bg-stone-100 hover:border-stone-300 shadow-xs active:scale-[0.98] transition-all duration-200'
+    : 'bg-zinc-900/85 text-zinc-200 border-white/10 hover:bg-zinc-800 hover:border-white/20 shadow-xs active:scale-[0.98] transition-all duration-200';
+
   return (
     <div className={isLight ? 'min-h-screen bg-stone-50 text-stone-900 pb-20 selection:bg-rose-500/20' : 'dark min-h-screen bg-zinc-950 text-zinc-100 pb-20 selection:bg-rose-500/30 selection:text-rose-200'}>
-      <header className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors ${
+      <header className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors duration-300 ${
         isLight ? 'border-stone-200/90 bg-white/85' : 'border-white/10 bg-zinc-950/75'
       }`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-orange-500 flex items-center justify-center font-bold text-white shadow-lg shadow-rose-600/25">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-orange-500 flex items-center justify-center font-bold text-white shadow-md shadow-rose-600/25">
               CS
             </div>
             <div>
@@ -399,17 +416,17 @@ export default function App() {
                 CineStream
               </h1>
               <p className={`text-[11px] hidden md:block mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                ¿¡Qué vemos hoy!?
+                ¿Qué vemos hoy?
               </p>
             </div>
           </div>
 
           <div className={`flex items-center p-1 rounded-full border shrink-0 ${
-            isLight ? 'bg-stone-100 border-stone-200' : 'bg-zinc-900/90 border-white/10'
+            isLight ? 'bg-stone-100/90 border-stone-200' : 'bg-zinc-900/90 border-white/10'
           }`}>
             <button
               onClick={() => { setCollectionView('all'); setMediaType('movie'); setGenre(''); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                 mediaType === 'movie' && collectionView === 'all'
                   ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
                   : (isLight ? 'text-stone-600 hover:text-stone-950' : 'text-zinc-400 hover:text-white')
@@ -419,7 +436,7 @@ export default function App() {
             </button>
             <button
               onClick={() => { setCollectionView('all'); setMediaType('tv'); setGenre(''); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                 mediaType === 'tv' && collectionView === 'all'
                   ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
                   : (isLight ? 'text-stone-600 hover:text-stone-950' : 'text-zinc-400 hover:text-white')
@@ -437,7 +454,7 @@ export default function App() {
                 value={query}
                 onChange={(e) => { setCollectionView('all'); setQuery(e.target.value); }}
                 placeholder="Buscar título..."
-                className={`w-full border rounded-full pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-rose-500 transition ${
+                className={`w-full border rounded-full pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 transition-all duration-200 ${
                   isLight
                     ? 'bg-stone-100 border-stone-200 text-stone-900 placeholder-stone-400'
                     : 'bg-zinc-900/90 border-white/10 text-white placeholder-zinc-500'
@@ -450,11 +467,7 @@ export default function App() {
               onClick={handleToggleTheme}
               aria-label="Cambiar entre modo claro y oscuro"
               title={isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-medium transition shrink-0 ${
-                isLight
-                  ? 'bg-stone-100 border-stone-300 text-stone-800 hover:bg-stone-200'
-                  : 'bg-zinc-900 border-white/15 text-zinc-200 hover:bg-zinc-800'
-              }`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium shrink-0 ${btnSubtle}`}
             >
               {isLight ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-indigo-300" />}
               <span className="hidden sm:inline">{isLight ? 'Claro' : 'Oscuro'}</span>
@@ -470,43 +483,54 @@ export default function App() {
             <button
               type="button"
               onClick={() => applyQuickCollection('horror')}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
-                genre === '27' && collectionView === 'all'
-                  ? 'bg-purple-600 border-purple-500 text-white'
-                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
+                isHorrorCultActive
+                  ? 'bg-gradient-to-r from-purple-700 via-fuchsia-800 to-rose-700 border-fuchsia-400/60 text-white shadow-md shadow-fuchsia-900/35 ring-1 ring-fuchsia-400/30'
+                  : (isLight
+                    ? 'bg-white border-purple-200/80 text-purple-900 hover:bg-purple-50/70'
+                    : 'bg-zinc-900/85 border-purple-500/25 text-purple-200 hover:bg-purple-950/40')
               }`}
             >
-              Terror y Culto
+              <Skull className={`w-3.5 h-3.5 ${isHorrorCultActive ? 'text-amber-300' : 'text-fuchsia-400'}`} />
+              <span>Terror y Culto</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                isHorrorCultActive ? 'bg-black/35 text-amber-200' : 'bg-purple-500/15 text-purple-400 dark:text-purple-300'
+              }`}>
+                Culto
+              </span>
             </button>
+
             <button
               type="button"
               onClick={() => applyQuickCollection('home_rt')}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
                 bestRtOnly && access === 'flatrate' && collectionView === 'all'
-                  ? 'bg-rose-600 border-rose-500 text-white'
-                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+                  ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-400/60 text-white shadow-md shadow-rose-600/25'
+                  : btnSubtle
               }`}
             >
               Estrenos en Casa (RT)
             </button>
+
             <button
               type="button"
               onClick={() => applyQuickCollection('awards')}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
                 awardsOnly && collectionView === 'all'
-                  ? 'bg-amber-500 border-amber-400 text-zinc-950 font-semibold'
-                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+                  ? 'bg-gradient-to-r from-amber-400 to-yellow-500 border-amber-300 text-zinc-950 font-semibold shadow-md shadow-amber-500/20'
+                  : btnSubtle
               }`}
             >
               Temporada de Premios
             </button>
+
             <button
               type="button"
               onClick={() => applyQuickCollection('watchlist')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
                 collectionView === 'watchlist'
-                  ? 'bg-emerald-600 border-emerald-500 text-white'
-                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-400/60 text-white shadow-md shadow-emerald-600/25'
+                  : btnSubtle
               }`}
             >
               <Bookmark className="w-3.5 h-3.5" /> Mi Lista ({watchlist.length})
@@ -516,11 +540,30 @@ export default function App() {
           <button
             type="button"
             onClick={handleSurprisePick}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md transition shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all duration-200 shrink-0"
           >
             <Dices className="w-3.5 h-3.5" /> ¿Qué ponemos?
           </button>
         </div>
+
+        {/* Banner Distintivo cuando está activa la sección Terror y Culto */}
+        {isHorrorCultActive && (
+          <div className={`px-4 py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+            isLight
+              ? 'bg-gradient-to-r from-purple-50 via-fuchsia-50/70 to-rose-50/60 border-purple-200 text-purple-950'
+              : 'bg-gradient-to-r from-purple-950/55 via-fuchsia-950/35 to-rose-950/30 border-fuchsia-500/30 text-purple-100'
+          }`}>
+            <div className="flex items-center gap-2">
+              <Skull className="w-4 h-4 text-fuchsia-400 shrink-0" />
+              <span>
+                <strong>Selección Terror y Culto:</strong> Terror contemporáneo, suspenso psicológico y joyas de culto.
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">
+              Modo Culto Activo
+            </span>
+          </div>
+        )}
 
         {heroItem && !loading && (
           <section className={`relative overflow-hidden rounded-3xl border min-h-[260px] sm:min-h-[320px] flex items-end shadow-xl ${
@@ -566,14 +609,14 @@ export default function App() {
               <div className="pt-1 flex flex-wrap items-center gap-2.5">
                 <button
                   onClick={() => openDetails(heroItem)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition shadow-lg"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold active:scale-[0.98] transition-all duration-200 shadow-lg"
                 >
                   <Play className="w-3.5 h-3.5 fill-zinc-950" /> Ver ficha y reseñas
                 </button>
                 <button
                   type="button"
                   onClick={() => setHeroSeed((s) => s + 1)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-medium transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-medium active:scale-[0.98] transition-all duration-200"
                 >
                   <Shuffle className="w-3.5 h-3.5" /> Otra destacada
                 </button>
@@ -597,12 +640,10 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => { setCollectionView('all'); setTab(item.id as any); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
                   active
-                    ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-500/70 text-white shadow-lg shadow-rose-600/20'
-                    : (isLight
-                      ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100'
-                      : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:bg-zinc-800 hover:text-white')
+                    ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-400/60 text-white shadow-md shadow-rose-600/25'
+                    : btnSubtle
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -621,12 +662,10 @@ export default function App() {
                 key={plat.id || 'all-plat'}
                 type="button"
                 onClick={() => setPlatformFilter(plat.id)}
-                className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap border transition ${
+                className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 ${
                   active
-                    ? 'bg-sky-600 border-sky-500 text-white shadow-sm'
-                    : (isLight
-                      ? 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
-                      : 'bg-zinc-900/70 border-white/10 text-zinc-400 hover:text-white')
+                    ? 'bg-gradient-to-r from-sky-600 to-cyan-600 border-sky-400/60 text-white shadow-xs'
+                    : btnSubtle
                 }`}
               >
                 {plat.label}
@@ -636,7 +675,7 @@ export default function App() {
         </div>
 
         <section className={`p-4 rounded-2xl border space-y-3 ${
-          isLight ? 'bg-white border-stone-200 shadow-sm' : 'bg-zinc-900/60 border-white/10'
+          isLight ? 'bg-white border-stone-200 shadow-xs' : 'bg-zinc-900/60 border-white/10'
         }`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className={`flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider ${
@@ -649,12 +688,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setHideWatched(!hideWatched)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border active:scale-[0.98] transition-all duration-200 ${
                   hideWatched
-                    ? 'bg-emerald-600 border-emerald-500 text-white'
-                    : (isLight
-                      ? 'bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200'
-                      : 'bg-zinc-800 border-white/10 text-zinc-300 hover:bg-zinc-700')
+                    ? 'bg-emerald-600 border-emerald-500 text-white shadow-xs'
+                    : btnSubtle
                 }`}
               >
                 {hideWatched ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -664,11 +701,11 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setBestRtOnly(!bestRtOnly)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${
                   bestRtOnly
-                    ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-400/60 text-white shadow-xs'
                     : (isLight
-                      ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                      ? 'bg-rose-50/90 border-rose-200 text-rose-700 hover:bg-rose-100'
                       : 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25')
                 }`}
               >
@@ -683,7 +720,7 @@ export default function App() {
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
-                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 ${
+                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
               >
@@ -698,7 +735,7 @@ export default function App() {
               <select
                 value={access}
                 onChange={(e) => setAccess(e.target.value)}
-                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 ${
+                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
               >
@@ -714,7 +751,7 @@ export default function App() {
               <input
                 type="number" min="1920" max="2026" placeholder="Ej. 1990"
                 value={yearFrom} onChange={(e) => setYearFrom(e.target.value)}
-                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 ${
+                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
               />
@@ -725,7 +762,7 @@ export default function App() {
               <input
                 type="number" min="1920" max="2026" placeholder="Ej. 2026"
                 value={yearTo} onChange={(e) => setYearTo(e.target.value)}
-                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 ${
+                className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
               />
@@ -734,10 +771,10 @@ export default function App() {
             <div className="flex items-end">
               <button
                 onClick={() => setCertifiedOnly(!certifiedOnly)}
-                className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border transition ${
+                className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium border active:scale-[0.98] transition-all duration-200 ${
                   certifiedOnly
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-600 dark:text-amber-300'
-                    : (isLight ? 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-950 border-white/10 text-zinc-400 hover:text-white')
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-600 dark:text-amber-300 shadow-xs'
+                    : btnSubtle
                 }`}
               >
                 <Award className="w-4 h-4" /> Certified Fresh
@@ -758,9 +795,7 @@ export default function App() {
                   setCollectionView('all');
                   setQuery('');
                 }}
-                className={`w-full py-2 px-3 rounded-xl text-xs border transition ${
-                  isLight ? 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900' : 'bg-zinc-950 border-white/10 text-zinc-400 hover:text-white'
-                }`}
+                className={`w-full py-2 px-3 rounded-xl text-xs border ${btnSubtle}`}
               >
                 Limpiar filtros
               </button>
@@ -807,12 +842,16 @@ export default function App() {
                   <article
                     key={`${item.id}-${idx}`}
                     onClick={() => openDetails(item)}
-                    className={`group cursor-pointer rounded-2xl border overflow-hidden hover:border-rose-500/50 hover:-translate-y-1 transition-all duration-300 flex flex-col ${
+                    className={`group cursor-pointer rounded-2xl border overflow-hidden hover:-translate-y-1 transition-all duration-300 flex flex-col ${
                       watched ? 'opacity-65' : ''
                     } ${
-                      isLight
-                        ? 'bg-white border-stone-200 shadow-sm hover:shadow-md'
-                        : 'bg-zinc-900/70 border-white/10 hover:shadow-xl hover:shadow-black/50'
+                      isHorrorCultActive
+                        ? (isLight
+                          ? 'bg-white border-purple-200/90 hover:border-fuchsia-500/60 shadow-sm hover:shadow-md'
+                          : 'bg-zinc-900/75 border-purple-500/20 hover:border-fuchsia-400/60 hover:shadow-xl hover:shadow-purple-950/40')
+                        : (isLight
+                          ? 'bg-white border-stone-200 hover:border-rose-500/50 shadow-sm hover:shadow-md'
+                          : 'bg-zinc-900/70 border-white/10 hover:border-rose-500/50 hover:shadow-xl hover:shadow-black/50')
                     }`}
                   >
                     <div className="relative aspect-[2/3] bg-zinc-950 overflow-hidden">
@@ -829,13 +868,12 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Acciones rápidas en tarjeta: Guardar en Por ver / Marcar como vista */}
                       <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
                         <button
                           type="button"
                           onClick={(e) => toggleWatched(item.id, e)}
                           title={watched ? 'Marcar como no vista' : 'Marcar como ya vista'}
-                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center transition ${
+                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-[0.95] transition ${
                             watched
                               ? 'bg-emerald-500 border-emerald-400 text-zinc-950'
                               : 'bg-black/65 border-white/20 text-white hover:bg-black'
@@ -847,7 +885,7 @@ export default function App() {
                           type="button"
                           onClick={(e) => toggleWatchlist(item, e)}
                           title={saved ? 'Quitar de Mi Lista' : 'Guardar en Mi Lista'}
-                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center transition ${
+                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-[0.95] transition ${
                             saved
                               ? 'bg-rose-600 border-rose-400 text-white'
                               : 'bg-black/65 border-white/20 text-white hover:bg-black'
@@ -857,7 +895,13 @@ export default function App() {
                         </button>
                       </div>
 
-                      {(tab === 'popular' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
+                      {isHorrorCultActive && (
+                        <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-purple-950/85 backdrop-blur-md border border-fuchsia-400/40 text-[10px] font-semibold text-fuchsia-200 flex items-center gap-1">
+                          <Skull className="w-3 h-3 text-fuchsia-300" /> Culto
+                        </div>
+                      )}
+
+                      {!isHorrorCultActive && (tab === 'popular' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
                         <div className="absolute top-2.5 left-2.5 h-7 w-7 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-xs font-bold text-white">
                           #{idx + 1}
                         </div>
@@ -910,7 +954,7 @@ export default function App() {
                 <button
                   onClick={() => fetchCatalog(page + 1, true)}
                   disabled={loadingMore}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-xs transition disabled:opacity-50 shadow-lg ${
+                  className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-xs active:scale-[0.98] transition-all duration-200 disabled:opacity-50 shadow-lg ${
                     isLight ? 'bg-stone-900 text-white hover:bg-stone-800' : 'bg-white text-zinc-950 hover:bg-zinc-200'
                   }`}
                 >
@@ -959,7 +1003,7 @@ export default function App() {
               <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/50 to-transparent" />
               <button
                 onClick={() => setSelected(null)}
-                className="absolute top-4 right-4 h-9 w-9 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black transition"
+                className="absolute top-4 right-4 h-9 w-9 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black active:scale-[0.96] transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -987,15 +1031,14 @@ export default function App() {
             </div>
 
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Barra de utilidades rápidas: Mi Lista, Ya vista, Tráiler y Copiar para TV */}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleWatchlist(selected)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${
                     isInWatchlist(selected)
-                      ? 'bg-rose-600 border-rose-500 text-white'
-                      : 'bg-zinc-800 border-white/10 text-zinc-200 hover:bg-zinc-700'
+                      ? 'bg-rose-600 border-rose-400/60 text-white shadow-xs'
+                      : 'bg-zinc-800/90 border-white/10 text-zinc-200 hover:bg-zinc-700'
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5" />
@@ -1005,10 +1048,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => toggleWatched(selected.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${
                     isWatched(selected.id)
-                      ? 'bg-emerald-600 border-emerald-500 text-white'
-                      : 'bg-zinc-800 border-white/10 text-zinc-200 hover:bg-zinc-700'
+                      ? 'bg-emerald-600 border-emerald-400/60 text-white shadow-xs'
+                      : 'bg-zinc-800/90 border-white/10 text-zinc-200 hover:bg-zinc-700'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -1018,7 +1061,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleCopyForTv(selected)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-white/10 active:scale-[0.98] transition-all duration-200"
                 >
                   {copiedTitle ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedTitle ? 'Copiado para TV/Box' : 'Copiar título + año'}
@@ -1028,7 +1071,7 @@ export default function App() {
                   href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} official trailer`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-red-950/70 hover:bg-red-900/70 text-red-200 border border-red-500/30 transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-red-950/75 hover:bg-red-900/75 text-red-200 border border-red-500/30 active:scale-[0.98] transition-all duration-200"
                 >
                   <Youtube className="w-3.5 h-3.5" /> Ver tráiler
                 </a>
@@ -1089,7 +1132,7 @@ export default function App() {
                             href={act.url}
                             target="_blank"
                             rel="nofollow sponsored noopener noreferrer"
-                            className="inline-flex items-center gap-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 px-3.5 py-2 text-xs font-semibold transition"
+                            className="inline-flex items-center gap-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 px-3.5 py-2 text-xs font-semibold active:scale-[0.98] transition-all duration-200"
                           >
                             <span>{act.label}</span>
                             <span className="rounded bg-zinc-950/10 px-1.5 py-0.5 text-[10px]">{act.badge}</span>
@@ -1140,7 +1183,14 @@ export default function App() {
                             className="block p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-rose-500/50 transition group"
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
-                              <span className="font-semibold text-rose-400 flex items-center gap-1.5">{itemRev.source}{itemRev.translated && <span className="text-[10px] font-normal px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Traducido</span>}</span>
+                              <span className="font-semibold text-rose-400 flex items-center gap-1.5">
+                                {itemRev.source}
+                                {itemRev.translated && (
+                                  <span className="text-[10px] font-normal px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                    Traducido
+                                  </span>
+                                )}
+                              </span>
                               <span className="text-zinc-500 truncate">{itemRev.author} · ▲ {itemRev.upvotes}</span>
                             </div>
                             <p className="text-xs text-zinc-200 leading-relaxed line-clamp-3 group-hover:text-white">
