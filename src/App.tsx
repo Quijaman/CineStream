@@ -648,11 +648,20 @@ export default function App() {
       setMediaType('movie');
       setGenre((prev) => (prev === '27' ? '' : '27'));
     } else if (preset === 'home_rt') {
-      setTab('discover');
-      setYearFrom('2025');
-      setYearTo('2026');
-      setAccess('flatrate');
-      setBestRtOnly(true);
+      const isActive = yearFrom === '2025' && yearTo === '2026' && access === 'flatrate' && bestRtOnly;
+      if (isActive) {
+        setYearFrom('');
+        setYearTo('');
+        setAccess('all');
+        setBestRtOnly(false);
+        setTab('discover');
+      } else {
+        setTab('discover');
+        setYearFrom('2025');
+        setYearTo('2026');
+        setAccess('flatrate');
+        setBestRtOnly(true);
+      }
     } else if (preset === 'awards') {
       const nextState = !awardsOnly;
       setAwardsOnly(nextState);
@@ -872,7 +881,7 @@ export default function App() {
                 : btnSubtle
             }`}
           >
-            Recién en Streaming (RT)
+            Recién en Streaming
           </button>
 
           <button

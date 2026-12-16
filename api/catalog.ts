@@ -187,6 +187,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           mediaType,
           title,
           originalTitle,
+          originalLanguage: String(item?.original_language || '').trim().toLowerCase(),
           year,
           releaseDate,
           overview: item.overview || 'Sin descripción disponible en español.',
@@ -208,7 +209,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
     );
 
-    const finalResults = certifiedOnly === 'true' ? enriched.filter((x) => x.certifiedFresh) : enriched;
+    const baseFiltered = certifiedOnly === 'true' ? enriched.filter((x) => x.certifiedFresh) : enriched;
+    const finalResults = filterInternationalList(baseFiltered, international, originLang);
     return res.status(200).json({ page: tmdbData.page || 1, totalPages: tmdbData.total_pages || 1, results: finalResults });
   } catch (err: any) {
     return res.status(500).json({ error: err.message || 'Error consultando catálogo.' });
