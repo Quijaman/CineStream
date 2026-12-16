@@ -48,7 +48,7 @@ export default function App() {
   const [genre, setGenre] = useState('');
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
-  const [access: tab === 'popular' && !access ? 'streaming' : access, setAccess] = useState('');
+  const [access, setAccess] = useState('');
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
   const [heroSeed, setHeroSeed] = useState<number>(() => Math.floor(Math.random() * 1000));
@@ -122,7 +122,7 @@ export default function App() {
           genre,
           yearFrom,
           yearTo,
-          access: tab === 'popular' && !access ? 'streaming' : access,
+          access,
           certifiedOnly: String(certifiedOnly),
           page: String(targetPage),
         });
@@ -144,7 +144,7 @@ export default function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access: tab === 'popular' && !access ? 'streaming' : access, certifiedOnly]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly]
   );
 
   useEffect(() => {
