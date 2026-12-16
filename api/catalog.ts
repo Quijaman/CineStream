@@ -4,6 +4,24 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com/';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+    const parsedUrlSearch = (() => {
+      try {
+        const rawUrl = String((req as any)?.url || '');
+        const idx = rawUrl.indexOf('?');
+        return new URLSearchParams(idx >= 0 ? rawUrl.slice(idx + 1) : '');
+      } catch {
+        return new URLSearchParams();
+      }
+    })();
+    const qObj = ((req as any)?.query || {}) as Record<string, string | string[]>;
+    const readParam = (key: string) => {
+      const v = qObj[key];
+      if (Array.isArray(v)) return String(v[0] ?? '').trim();
+      if (v !== undefined && v !== null) return String(v).trim();
+      return String(parsedUrlSearch.get(key) || '').trim();
+    };
+    const international = readParam('international') === 'true';
+    const originLang = readParam('originLang').toLowerCase();
     const MX_PROVIDER_IDS: Record<string, string> = {
       netflix: '8',
       amazon: '119|9',
@@ -20,11 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
     const providerIds = MX_PROVIDER_IDS[platformParam] || '';
-    const rawIntl = (req as any)?.query?.international;
-    const rawLang = (req as any)?.query?.originLang;
-    const international = String(Array.isArray(rawIntl) ? rawIntl[0] : rawIntl ?? '') === 'true';
-    const originLang = String(Array.isArray(rawLang) ? rawLang[0] : rawLang ?? '').trim();
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
+      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
 
@@ -78,12 +92,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
       if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
       if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
-      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
-      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
+      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
+      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '15');
       } else if (String(tab) === 'top_rated') {
         params.set('sort_by', 'vote_average.desc');
-      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
+      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', mediaType === 'movie' ? '1500' : '600');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
@@ -91,8 +105,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
       if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
       if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
-      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
-      if (originLang) { params.set('with_original_language', originLang); } else if (international) { params.set('without_original_language', 'en'); }
+      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
+      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', '40');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);

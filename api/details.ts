@@ -8,15 +8,25 @@ interface YoutubeFullMatch {
   source: 'youtube_api' | 'tmdb_provider';
 }
 
+function normalizeWords(input: string): string[] {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const q = (req.query || {}) as Record<string, string | string[]>;
     const id = String(Array.isArray(q.id) ? q.id[0] : q.id || '').trim();
     const mediaType = String(Array.isArray(q.mediaType) ? q.mediaType[0] : q.mediaType || 'movie') === 'tv' ? 'tv' : 'movie';
-    const TMDB_KEY = process.env.TMDB_API_KEY;
-    const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+    const TMDB_KEY = (process.env.TMDB_API_KEY || '').trim();
+    const YOUTUBE_API_KEY = (process.env.YOUTUBE_API_KEY || '').trim();
 
-    res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=43200');
 
     if (!TMDB_KEY || !id) {
       return res.status(200).json({ runtime: null, certification: null, director: null, cast: [], youtubeFree: null });
@@ -51,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    // Clasificacion por edad (prioriza MX, luego US)
+    // Clasificacion por edad (MX primero, luego US)
     let certification: string | null = null;
     if (mediaType === 'movie') {
       const results = Array.isArray(data?.release_dates?.results) ? data.release_dates.results : [];
@@ -91,67 +101,86 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? data.credits.cast.slice(0, 4).map((a: any) => a?.name).filter(Boolean)
       : [];
 
-    // Deteccion de pelicula completa gratis en YouTube
     let youtubeFree: YoutubeFullMatch | null = null;
     const titleEs = String(data?.title || data?.name || '').trim();
     const titleOrig = String(data?.original_title || data?.original_name || '').trim();
     const releaseYear = String(data?.release_date || data?.first_air_date || '').slice(0, 4);
 
-    // 1. Verificar TMDB Watch Providers (YouTube / YouTube Free en MX o US)
-    const wpResults = data?.['watch/providers']?.results || {};
-    for (const region of ['MX', 'US']) {
-      const regionData = wpResults[region];
-      if (!regionData) continue;
-      const freeList = [
-        ...(Array.isArray(regionData.free) ? regionData.free : []),
-        ...(Array.isArray(regionData.ads) ? regionData.ads : []),
-      ];
-      const ytProv = freeList.find((p: any) => [192, 235].includes(Number(p?.provider_id)) || String(p?.provider_name || '').toLowerCase().includes('youtube'));
-      if (ytProv) {
-        youtubeFree = {
-          videoId: '',
-          title: `${titleEs || titleOrig} (Disponible en YouTube ${region === 'MX' ? 'México' : 'US'})`,
-          channelTitle: String(ytProv.provider_name || 'YouTube Free'),
-          url: String(regionData.link || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${titleEs || titleOrig} ${releaseYear} pelicula completa`)}&sp=EgIYAg%253D%253D`),
-          source: 'tmdb_provider',
-        };
-        break;
-      }
-    }
-
-    // 2. Si esta configurada YOUTUBE_API_KEY, buscar video largo (>20 min) verificado en YouTube Data API v3
+    // 1. Buscar video largo (>20 min) en YouTube Data API v3 si hay YOUTUBE_API_KEY
     if (YOUTUBE_API_KEY && mediaType === 'movie' && (titleEs || titleOrig)) {
       const queries = [
-        `"${titleEs}" ${releaseYear} pelicula completa`,
-        titleOrig && titleOrig.toLowerCase() !== titleEs.toLowerCase() ? `"${titleOrig}" ${releaseYear} full movie` : '',
+        `${titleEs} pelicula completa`,
+        titleOrig && titleOrig.toLowerCase() !== titleEs.toLowerCase() ? `${titleOrig} full movie` : '',
+        `${titleEs} ${releaseYear} completa`,
       ].filter(Boolean);
 
-      const bannedWords = ['trailer', 'tráiler', 'resumen', 'review', 'reseña', 'explicada', 'ending explained', 'escena', 'scene', 'clip', 'soundtrack', 'ost'];
+      const bannedTerms = [
+        'trailer', 'tráiler', 'teaser', 'resumen', 'lo resumimos', 'review', 'reseña',
+        'explicada', 'ending explained', 'escena', 'scene', 'clip', 'soundtrack', 'ost',
+        'reaction', 'reaccion', 'analisis', 'análisis', 'top 10', 'critica', 'crítica'
+      ];
+
+      const keyWordsEs = normalizeWords(titleEs);
+      const keyWordsOrig = normalizeWords(titleOrig);
 
       for (const qText of queries) {
-        const ytUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=long&videoEmbeddable=true&maxResults=6&q=${encodeURIComponent(qText)}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
+        const ytUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=long&videoEmbeddable=true&maxResults=8&q=${encodeURIComponent(qText)}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
         const ytRes = await fetch(ytUrl, { headers: { Accept: 'application/json' } });
         if (!ytRes.ok) continue;
         const ytJson = await ytRes.json();
         const items = Array.isArray(ytJson?.items) ? ytJson.items : [];
 
-        const match = items.find((it: any) => {
-          const vTitle = String(it?.snippet?.title || '').toLowerCase();
-          const normEs = titleEs.toLowerCase();
-          const normOrig = titleOrig.toLowerCase();
-          const hasTitle = (normEs && vTitle.includes(normEs)) || (normOrig && vTitle.includes(normOrig));
-          if (!hasTitle) return false;
-          if (bannedWords.some((bw) => vTitle.includes(bw))) return false;
-          return vTitle.includes('completa') || vTitle.includes('full movie') || vTitle.includes('español') || vTitle.includes('subtitulada');
-        });
+        for (const it of items) {
+          const videoId = String(it?.id?.videoId || '').trim();
+          if (!videoId) continue;
+          const rawVideoTitle = String(it?.snippet?.title || '');
+          const normVideoTitle = rawVideoTitle
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
 
-        if (match?.id?.videoId) {
+          if (bannedTerms.some((bt) => normVideoTitle.includes(bt))) continue;
+
+          const videoWords = normalizeWords(rawVideoTitle);
+          const matchEs = keyWordsEs.length > 0 && keyWordsEs.every((w) => videoWords.includes(w));
+          const matchOrig = keyWordsOrig.length > 0 && keyWordsOrig.every((w) => videoWords.includes(w));
+
+          if (matchEs || matchOrig) {
+            youtubeFree = {
+              videoId,
+              title: rawVideoTitle,
+              channelTitle: String(it?.snippet?.channelTitle || 'YouTube'),
+              url: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+              source: 'youtube_api',
+            };
+            break;
+          }
+        }
+
+        if (youtubeFree) break;
+      }
+    }
+
+    // 2. Respaldo via TMDB Watch Providers (YouTube / YouTube Free en MX o US)
+    if (!youtubeFree) {
+      const wpResults = data?.['watch/providers']?.results || {};
+      for (const region of ['MX', 'US']) {
+        const regionData = wpResults[region];
+        if (!regionData) continue;
+        const freeList = [
+          ...(Array.isArray(regionData.free) ? regionData.free : []),
+          ...(Array.isArray(regionData.ads) ? regionData.ads : []),
+        ];
+        const ytProv = freeList.find(
+          (p: any) => [192, 235].includes(Number(p?.provider_id)) || String(p?.provider_name || '').toLowerCase().includes('youtube')
+        );
+        if (ytProv) {
           youtubeFree = {
-            videoId: String(match.id.videoId),
-            title: String(match.snippet?.title || titleEs),
-            channelTitle: String(match.snippet?.channelTitle || 'YouTube'),
-            url: `https://www.youtube.com/watch?v=${encodeURIComponent(match.id.videoId)}`,
-            source: 'youtube_api',
+            videoId: '',
+            title: `${titleEs || titleOrig} (YouTube ${region})`,
+            channelTitle: String(ytProv.provider_name || 'YouTube Free'),
+            url: String(regionData.link || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${titleEs || titleOrig} pelicula completa`)}&sp=EgIYAg%253D%253D`),
+            source: 'tmdb_provider',
           };
           break;
         }
