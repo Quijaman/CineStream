@@ -75,7 +75,16 @@ export default function App() {
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
   const [awardsOnly, setAwardsOnly] = useState(false);
-  const [collectionView, setCollectionView] = useState<'all' | 'watchlist'>('all');
+  const [collectionView, setCollectionView] = useState<'all' | 'watchlist' | 'hyped'>('all');
+  const [hypedItems, setHypedItems] = useState<Record<string, { item: MediaItem; score: number; updatedAt: number }>>(() => {
+    try {
+      const raw = localStorage.getItem('cinestream_hyped');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [heroSeed, setHeroSeed] = useState<number>(() => Math.floor(Math.random() * 1000));
 
@@ -141,6 +150,45 @@ export default function App() {
       localStorage.setItem('cinestream_watchlist', JSON.stringify(watchlist));
     } catch {}
   }, [watchlist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cinestream_hyped', JSON.stringify(hypedItems));
+    } catch {}
+  }, [hypedItems]);
+
+  const getHypeKey = (item: MediaItem) => `${item.mediaType}-${item.id}`;
+
+  const getHypeScore = (item: MediaItem) => hypedItems[getHypeKey(item)]?.score || 0;
+
+  const isHyped = (item: MediaItem) => getHypeScore(item) > 0;
+
+  const handleHype = (item: MediaItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const key = getHypeKey(item);
+    setHypedItems((prev) => {
+      const current = prev[key];
+      const nextScore = (current?.score || 0) + 1;
+      return {
+        ...prev,
+        [key]: {
+          item,
+          score: nextScore,
+          updatedAt: Date.now(),
+        },
+      };
+    });
+  };
+
+  const removeHype = (item: MediaItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const key = getHypeKey(item);
+    setHypedItems((prev) => {
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  };
 
   useEffect(() => {
     try {
@@ -240,7 +288,13 @@ export default function App() {
   }, [fetchCatalog]);
 
   const displayedItems = useMemo(() => {
-    let list = collectionView === 'watchlist' ? [...watchlist] : [...items];
+    const hypedEntries = Object.values(hypedItems).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
+    let list =
+      collectionView === 'watchlist'
+        ? [...watchlist]
+        : collectionView === 'hyped'
+          ? hypedEntries.map((entry) => entry.item)
+          : [...items];
 
     if (collectionView === 'all' && tab === 'popular') {
       list = list.filter((it) => it.accessModel !== 'unavailable');
@@ -275,11 +329,11 @@ export default function App() {
     }
 
     return list;
-  }, [items, watchlist, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly]);
+  }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it.backdrop || it.poster));
-    if (!pool.length || debouncedQuery.trim() || collectionView === 'watchlist') return null;
+    if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
     const topRatedPool = [...pool]
       .filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh)
@@ -423,9 +477,13 @@ export default function App() {
     setTimeout(() => setCopiedTitle(false), 2200);
   };
 
-  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist') => {
+  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist' | 'hyped') => {
     if (preset === 'watchlist') {
       setCollectionView((prev) => (prev === 'watchlist' ? 'all' : 'watchlist'));
+      return;
+    }
+    if (preset === 'hyped') {
+      setCollectionView((prev) => (prev === 'hyped' ? 'all' : 'hyped'));
       return;
     }
     setCollectionView('all');
@@ -659,6 +717,26 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => applyQuickCollection('hyped')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
+              collectionView === 'hyped'
+                ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-rose-600 border-amber-300/70 text-zinc-950 shadow-md shadow-orange-500/30'
+                : (isLight
+                  ? 'bg-amber-50/90 border-amber-300/80 text-amber-900 hover:bg-amber-100/80'
+                  : 'bg-zinc-900/85 border-amber-500/30 text-amber-200 hover:bg-amber-950/40')
+            }`}
+          >
+            <Flame className={`w-3.5 h-3.5 ${collectionView === 'hyped' ? 'fill-zinc-950 text-zinc-950' : 'text-orange-400'}`} />
+            <span>Más Hypeadas</span>
+            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+              collectionView === 'hyped' ? 'bg-black/20 text-zinc-950' : 'bg-orange-500/20 text-orange-400'
+            }`}>
+              {Object.keys(hypedItems).length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => applyQuickCollection('watchlist')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
               collectionView === 'watchlist'
@@ -669,6 +747,25 @@ export default function App() {
             <Bookmark className="w-3.5 h-3.5" /> Mi Lista ({watchlist.length})
           </button>
         </div>
+
+                {/* Banner Distintivo cuando está activa la sección Más Hypeadas */}
+        {collectionView === 'hyped' && (
+          <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+            isLight
+              ? 'bg-gradient-to-r from-amber-50 via-orange-50/80 to-rose-50/60 border-amber-300 text-amber-950'
+              : 'bg-gradient-to-r from-orange-950/55 via-amber-950/35 to-rose-950/30 border-amber-500/35 text-amber-100'
+          }`}>
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-orange-400 fill-orange-400 shrink-0" />
+              <span>
+                <strong>Apartado Más Hypeadas:</strong> Títulos impulsados con tu Hype, ordenados por nivel de emoción.
+              </span>
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">
+              Top Hype Personal
+            </span>
+          </div>
+        )}
 
         {/* Banner Distintivo cuando está activa la sección Terror y Culto */}
         {isHorrorCultActive && (
@@ -964,12 +1061,16 @@ export default function App() {
             <p className="text-sm font-semibold">
               {collectionView === 'watchlist'
                 ? 'Tu lista «Por ver» todavía está vacía'
-                : 'No se encontraron títulos con estos filtros'}
+                : collectionView === 'hyped'
+                  ? 'Aún no has hypeado ninguna película o serie'
+                  : 'No se encontraron títulos con estos filtros'}
             </p>
             <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
               {collectionView === 'watchlist'
                 ? 'Usa el icono de marcador en cualquier película o serie para guardarla aquí.'
-                : 'Prueba limpiando la plataforma, el género o cargando más resultados.'}
+                : collectionView === 'hyped'
+                  ? 'Toca el botón de fuego (Hype) en cualquier tarjeta o ficha para subirla a este ranking.'
+                  : 'Prueba limpiando la plataforma, el género o cargando más resultados.'}
             </p>
           </div>
         ) : (
@@ -1008,7 +1109,20 @@ export default function App() {
                         </div>
                       )}
 
-                      <div className="absolute top-2 right-2 flex items-center gap-1.5 z-10">
+                      <div className="absolute top-2 right-2 flex items-center gap-1 sm:gap-1.5 z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => handleHype(item, e)}
+                          title={getHypeScore(item) > 0 ? `Hype: ${getHypeScore(item)} (toca para subir más)` : 'Hypear título'}
+                          className={`h-8 sm:h-7 px-2 rounded-full backdrop-blur-md border flex items-center gap-1 text-[11px] font-bold active:scale-[0.92] transition ${
+                            getHypeScore(item) > 0
+                              ? 'bg-gradient-to-r from-orange-500 to-amber-500 border-amber-300 text-zinc-950 shadow-sm'
+                              : 'bg-black/65 border-white/20 text-orange-300 hover:bg-black'
+                          }`}
+                        >
+                          <Flame className={`w-3.5 h-3.5 ${getHypeScore(item) > 0 ? 'fill-zinc-950 text-zinc-950' : ''}`} />
+                          {getHypeScore(item) > 0 && <span>{getHypeScore(item)}</span>}
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => toggleWatched(item.id, e)}
@@ -1038,6 +1152,12 @@ export default function App() {
                       {isHorrorCultActive && (
                         <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-purple-950/85 backdrop-blur-md border border-fuchsia-400/40 text-[10px] font-semibold text-fuchsia-200 flex items-center gap-1">
                           <Skull className="w-3 h-3 text-fuchsia-300" /> Culto
+                        </div>
+                      )}
+
+                      {collectionView === 'hyped' && (
+                        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-zinc-950 text-[10px] font-extrabold flex items-center gap-1 shadow">
+                          <Flame className="w-3 h-3 fill-zinc-950" /> #{idx + 1} · {getHypeScore(item)} Hype
                         </div>
                       )}
 
@@ -1174,6 +1294,30 @@ export default function App() {
 
             <div className="p-4 sm:p-6 space-y-5 overflow-y-auto overscroll-contain">
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleHype(selected)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold border active:scale-[0.96] transition-all duration-200 ${
+                    isHyped(selected)
+                      ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 border-amber-300 text-zinc-950 shadow-md shadow-orange-500/25'
+                      : 'bg-orange-500/15 border-orange-400/35 text-orange-300 hover:bg-orange-500/25'
+                  }`}
+                >
+                  <Flame className={`w-3.5 h-3.5 ${isHyped(selected) ? 'fill-zinc-950 text-zinc-950' : ''}`} />
+                  {isHyped(selected) ? `Hypeada (${getHypeScore(selected)}) +1` : 'Hypear'}
+                </button>
+
+                {isHyped(selected) && (
+                  <button
+                    type="button"
+                    onClick={() => removeHype(selected)}
+                    title="Quitar Hype"
+                    className="inline-flex items-center gap-1 px-2.5 py-2 sm:py-1.5 rounded-xl text-[11px] font-medium bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 border border-white/10 transition"
+                  >
+                    Quitar Hype
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => toggleWatchlist(selected)}
