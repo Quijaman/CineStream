@@ -610,7 +610,7 @@ export default function App() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-70 text-white shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all duration-200 shrink-0"
           >
             {loadingRandom ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Dices className="w-3.5 h-3.5" />}
-            {loadingRandom ? 'Buscando...' : '¿Qué ponemos?'}
+            {loadingRandom ? 'Buscando...' : 'Recomiéndame algo'}
           </button>
 
           <button
