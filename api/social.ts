@@ -39,6 +39,23 @@ function cleanText(raw: string, maxLen = 340): string {
   return text.length > maxLen ? `${text.slice(0, maxLen - 3)}...` : text;
 }
 
+function isRelevantToTitle(text: string, title: string, mediaType: 'movie' | 'tv'): boolean {
+  const normText = text.toLowerCase();
+  const normTitle = title.toLowerCase().trim();
+  if (!normTitle || !normText.includes(normTitle)) return false;
+
+  // Para titulos cortos (1 palabra o menos de 7 caracteres), exigir contexto audiovisual
+  if (normTitle.length < 7 || !normTitle.includes(' ')) {
+    const mediaKeywords =
+      mediaType === 'tv'
+        ? ['series', 'serie', 'season', 'temporada', 'episode', 'episodio', 'show', 'tv', 'netflix', 'hbo', 'max', 'prime', 'disney', 'apple tv', 'watch', 'ver']
+        : ['movie', 'film', 'película', 'pelicula', 'cinema', 'cine', 'director', 'actor', 'actress', 'trailer', 'watch', 'ver', 'review', 'reseña', 'rotten', 'imdb', 'letterboxd', 'oscar'];
+    return mediaKeywords.some((kw) => normText.includes(kw));
+  }
+
+  return true;
+}
+
 async function translateToSpanish(text: string): Promise<{ text: string; translated: boolean }> {
   const clean = text.trim();
   if (!clean) return { text: clean, translated: false };
@@ -90,54 +107,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const rawHighlights: SocialHighlight[] = [];
 
-    // 1. TMDB Reviews (prioriza es-MX, luego en-US)
+    // 1. TMDB Reviews (100% especificas de la pelicula o serie)
     if (TMDB_KEY && id) {
       for (const lang of ['es-MX', 'en-US']) {
         const url = `https://api.themoviedb.org/3/${mediaType}/${encodeURIComponent(id)}/reviews?api_key=${encodeURIComponent(TMDB_KEY)}&language=${lang}&page=1`;
         const r = await fetchWithStatus(url);
-        const rev = Array.isArray(r.data?.results)
-          ? r.data.results.find((item: any) => typeof item?.content === 'string' && item.content.trim().length > 20)
-          : null;
-        if (rev) {
-          const rating = Number(rev?.author_details?.rating);
-          rawHighlights.push({
-            source: rating > 0 ? `Comunidad TMDB · ★ ${rating}/10` : 'Comunidad TMDB',
-            author: String(rev.author || 'Espectador'),
-            upvotes: rating > 0 ? Math.round(rating * 10) : 10,
-            headline: `Reseña de ${String(rev.author || 'un espectador')}`,
-            quote: cleanText(rev.content, 340),
-            permalink: String(rev.url || `https://www.themoviedb.org/${mediaType}/${id}/reviews`),
-          });
+        const reviews = Array.isArray(r.data?.results)
+          ? r.data.results.filter((item: any) => typeof item?.content === 'string' && item.content.trim().length > 20).slice(0, 2)
+          : [];
+        if (reviews.length > 0) {
+          for (const rev of reviews) {
+            const rating = Number(rev?.author_details?.rating);
+            rawHighlights.push({
+              source: rating > 0 ? `Comunidad TMDB · ★ ${rating}/10` : 'Comunidad TMDB',
+              author: String(rev.author || 'Espectador'),
+              upvotes: rating > 0 ? Math.round(rating * 10) : 10,
+              headline: `Reseña de ${String(rev.author || 'un espectador')}`,
+              quote: cleanText(rev.content, 340),
+              permalink: String(rev.url || `https://www.themoviedb.org/${mediaType}/${id}/reviews`),
+            });
+          }
           break;
         }
       }
     }
 
     if (title) {
-      // 2. Bluesky
-      const bskyUrl = `https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(title)}&sort=top&limit=6`;
-      const b = await fetchWithStatus(bskyUrl);
-      const bPosts = Array.isArray(b.data?.posts) ? b.data.posts : [];
-      const bValid = bPosts.find((p: any) => typeof p?.record?.text === 'string' && p.record.text.trim().length > 25);
-      if (bValid) {
-        const handle = String(bValid?.author?.handle || 'usuario.bsky.social');
-        const rkey = String(bValid?.uri || '').split('/').pop() || '';
-        rawHighlights.push({
-          source: 'Bluesky',
-          author: `@${handle}`,
-          upvotes: (Number(bValid?.likeCount) || 0) + (Number(bValid?.repostCount) || 0) || 1,
-          headline: String(bValid?.author?.displayName || handle),
-          quote: cleanText(bValid.record.text, 320),
-          permalink: rkey ? `https://bsky.app/profile/${handle}/post/${rkey}` : `https://bsky.app/search?q=${encodeURIComponent(title)}`,
-        });
-      }
+      const contextQuery = `${title} ${year || (mediaType === 'tv' ? 'series' : 'movie')}`.trim();
 
-      // 3. Reddit (PullPush)
+      // 2. Reddit (subreddits dedicados a cine y television)
       const sub = mediaType === 'tv' ? 'television' : 'movies';
-      const rUrl = `https://api.pullpush.io/reddit/search/submission/?subreddit=${sub}&q=${encodeURIComponent(title)}&sort=desc&sort_type=score&size=5`;
+      const rUrl = `https://api.pullpush.io/reddit/search/submission/?subreddit=${sub}&q=${encodeURIComponent(title)}&sort=desc&sort_type=score&size=8`;
       const rd = await fetchWithStatus(rUrl);
       const rPosts = Array.isArray(rd.data?.data) ? rd.data.data : [];
-      const rValid = rPosts.find((p: any) => typeof p?.title === 'string' && p.title.trim().length > 10);
+      const rValid = rPosts.find((p: any) => {
+        const pTitle = typeof p?.title === 'string' ? p.title.trim() : '';
+        return pTitle.length > 10 && pTitle.toLowerCase().includes(title.toLowerCase());
+      });
       if (rValid) {
         const rawBody = typeof rValid.selftext === 'string' ? rValid.selftext.trim() : '';
         const validBody = rawBody.length > 20 && rawBody !== '[removed]' && rawBody !== '[deleted]';
@@ -151,11 +157,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      // 4. Mastodon
-      const mUrl = `https://mastodon.social/api/v2/search?q=${encodeURIComponent(title)}&type=statuses&limit=5`;
+      // 3. Bluesky (con filtro de relevancia audiovisual)
+      const bskyUrl = `https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(contextQuery)}&sort=top&limit=10`;
+      const b = await fetchWithStatus(bskyUrl);
+      const bPosts = Array.isArray(b.data?.posts) ? b.data.posts : [];
+      const bValid = bPosts.find((p: any) => {
+        const txt = typeof p?.record?.text === 'string' ? p.record.text.trim() : '';
+        return txt.length > 25 && isRelevantToTitle(txt, title, mediaType);
+      });
+      if (bValid) {
+        const handle = String(bValid?.author?.handle || 'usuario.bsky.social');
+        const rkey = String(bValid?.uri || '').split('/').pop() || '';
+        rawHighlights.push({
+          source: 'Bluesky',
+          author: `@${handle}`,
+          upvotes: (Number(bValid?.likeCount) || 0) + (Number(bValid?.repostCount) || 0) || 1,
+          headline: String(bValid?.author?.displayName || handle),
+          quote: cleanText(bValid.record.text, 320),
+          permalink: rkey ? `https://bsky.app/profile/${handle}/post/${rkey}` : `https://bsky.app/search?q=${encodeURIComponent(title)}`,
+        });
+      }
+
+      // 4. Mastodon (con filtro de relevancia audiovisual)
+      const mUrl = `https://mastodon.social/api/v2/search?q=${encodeURIComponent(contextQuery)}&type=statuses&limit=8`;
       const md = await fetchWithStatus(mUrl);
       const mPosts = Array.isArray(md.data?.statuses) ? md.data.statuses : [];
-      const mValid = mPosts.find((s: any) => String(s?.content || '').replace(/<[^>]*>?/gm, ' ').trim().length > 30);
+      const mValid = mPosts.find((s: any) => {
+        const txt = String(s?.content || '').replace(/<[^>]*>?/gm, ' ').trim();
+        return txt.length > 30 && isRelevantToTitle(txt, title, mediaType);
+      });
       if (mValid) {
         rawHighlights.push({
           source: 'Mastodon',
@@ -166,26 +196,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           permalink: String(mValid.url || 'https://mastodon.social/explore'),
         });
       }
-
-      // 5. Hacker News
-      const hnUrl = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(`${title} ${mediaType === 'tv' ? 'series' : 'movie'}`)}&tags=story&hitsPerPage=3`;
-      const hnData = await fetchWithStatus(hnUrl);
-      const hit = Array.isArray(hnData.data?.hits)
-        ? hnData.data.hits.find((h: any) => typeof h?.title === 'string' && h.title.trim().length > 8)
-        : null;
-      if (hit) {
-        rawHighlights.push({
-          source: 'Hacker News',
-          author: String(hit.author || 'usuario'),
-          upvotes: Number(hit.points) || 1,
-          headline: String(hit.title),
-          quote: cleanText(String(hit.story_text || hit.title), 320),
-          permalink: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
-        });
-      }
     }
 
-    // Traducir todas las reseñas encontradas al español en paralelo
     const highlights = await Promise.all(
       rawHighlights.map(async (item) => {
         const tr = await translateToSpanish(item.quote);
