@@ -43,6 +43,9 @@ const STREAMING_PLATFORMS = [
   { id: 'max', label: 'Max' },
   { id: 'disney', label: 'Disney+' },
   { id: 'apple', label: 'Apple TV+' },
+  { id: 'mercado play', label: 'Mercado Play' },
+  { id: 'tubi', label: 'Tubi' },
+  { id: 'mubi', label: 'Mubi' },
   { id: 'vix', label: 'ViX' },
   { id: 'claro', label: 'Claro Video' },
 ];
@@ -406,7 +409,7 @@ export default function App() {
     if (internationalOnly && collectionView === 'all') {
       list = list.filter((it: any) => {
         const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase().trim();
-        if (originLang) return !lang || lang === originLang.toLowerCase();
+        if (originLang) return lang === originLang.toLowerCase();
         return lang !== 'en';
       });
     }
@@ -518,7 +521,7 @@ export default function App() {
         if (internationalOnly && collectionView === 'all') {
       list = list.filter((it: any) => {
         const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase().trim();
-        if (originLang) return !lang || lang === originLang.toLowerCase();
+        if (originLang) return lang === originLang.toLowerCase();
         return lang !== 'en';
       });
     }
