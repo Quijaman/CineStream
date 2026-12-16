@@ -403,6 +403,14 @@ export default function App() {
       list = list.filter((it) => !watchedIds.includes(it.id));
     }
 
+    if (internationalOnly && collectionView === 'all') {
+      list = list.filter((it: any) => {
+        const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase();
+        if (originLang) return lang === originLang.toLowerCase();
+        return Boolean(lang) && lang !== 'en';
+      });
+    }
+
     if (bestRtOnly) {
       list = list
         .filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh)
@@ -410,7 +418,7 @@ export default function App() {
     }
 
     return list;
-  }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly]);
+  }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, internationalOnly, originLang]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it.backdrop || it.poster));
@@ -507,7 +515,15 @@ export default function App() {
         if (hideWatched) {
           pool = pool.filter((it) => !watchedIds.includes(it.id));
         }
-        if (bestRtOnly) {
+        if (internationalOnly && collectionView === 'all') {
+      list = list.filter((it: any) => {
+        const lang = String(it?.originalLanguage || it?.original_language || '').toLowerCase();
+        if (originLang) return lang === originLang.toLowerCase();
+        return Boolean(lang) && lang !== 'en';
+      });
+    }
+
+    if (bestRtOnly) {
           pool = pool.filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh);
         }
         if (preferUnseenInScreen && visibleKeys.size > 0) {
