@@ -107,6 +107,7 @@ export default function App() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingRandom, setLoadingRandom] = useState(false);
   const [error, setError] = useState('');
 
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -325,13 +326,96 @@ export default function App() {
       .finally(() => setLoadingSocial(false));
   };
 
-  const handleSurprisePick = () => {
-    const pool = displayedItems.length > 0 ? displayedItems : items;
-    if (!pool.length) return;
-    const randomPick = pool[Math.floor(Math.random() * pool.length)];
-    openDetails(randomPick);
-  };
+  const handleSurprisePick = async () => {
+    if (loadingRandom) return;
+    setLoadingRandom(true);
 
+    try {
+      const visibleKeys = new Set(displayedItems.map((it) => `${it.mediaType}-${it.id}`));
+      const effectiveAccess = tab === 'popular' && !access ? 'streaming' : access;
+
+      const filterCandidates = (list: MediaItem[], preferUnseenInScreen: boolean) => {
+        let pool = Array.isArray(list) ? [...list] : [];
+        if (tab === 'popular') {
+          pool = pool.filter((it) => it.accessModel !== 'unavailable');
+        }
+        if (platformFilter) {
+          const needle = platformFilter.toLowerCase();
+          pool = pool.filter((it) => {
+            const allProviders = [
+              ...(it.providers?.free || []),
+              ...(it.providers?.flatrate || []),
+              ...(it.providers?.rent || []),
+            ].map((p) => p.toLowerCase());
+            return allProviders.some((p) => p.includes(needle));
+          });
+        }
+        if (awardsOnly) {
+          pool = pool.filter(
+            (it) => Boolean(it.awards && it.awards.trim().length > 2) || it.certifiedFresh || (it.rtScore || 0) >= 80
+          );
+        }
+        if (hideWatched) {
+          pool = pool.filter((it) => !watchedIds.includes(it.id));
+        }
+        if (bestRtOnly) {
+          pool = pool.filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh);
+        }
+        if (preferUnseenInScreen && visibleKeys.size > 0) {
+          const offScreen = pool.filter((it) => !visibleKeys.has(`${it.mediaType}-${it.id}`));
+          if (offScreen.length > 0) return offScreen;
+        }
+        return pool;
+      };
+
+      const fetchRandomPage = async (targetPage: number) => {
+        const params = new URLSearchParams({
+          mediaType,
+          tab: tab === 'newest' ? 'discover' : tab,
+          query: debouncedQuery,
+          genre,
+          yearFrom,
+          yearTo,
+          access: effectiveAccess,
+          certifiedOnly: String(certifiedOnly || bestRtOnly),
+          page: String(targetPage),
+        });
+        const res = await fetch(`/api/catalog?${params.toString()}`);
+        if (!res.ok) return null;
+        return res.json();
+      };
+
+      const initialData = await fetchRandomPage(1);
+      const maxPages = Math.max(1, Math.min(Number(initialData?.totalPages) || 1, 15));
+      const candidatePages = [1];
+      if (maxPages > 1) {
+        const randPage = Math.floor(Math.random() * maxPages) + 1;
+        if (!candidatePages.includes(randPage)) candidatePages.unshift(randPage);
+      }
+
+      let chosenPool: MediaItem[] = [];
+      for (const p of candidatePages) {
+        const pageData = p === 1 && initialData ? initialData : await fetchRandomPage(p);
+        const filtered = filterCandidates(pageData?.results || [], true);
+        if (filtered.length > 0) {
+          chosenPool = filtered;
+          break;
+        }
+      }
+
+      if (chosenPool.length === 0) {
+        const fallbackLocal = filterCandidates(items, true);
+        chosenPool = fallbackLocal.length > 0 ? fallbackLocal : items;
+      }
+
+      if (chosenPool.length > 0) {
+        const randomPick = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+        await openDetails(randomPick);
+      }
+    } finally {
+      setLoadingRandom(false);
+    }
+  };
   const handleCopyForTv = (item: MediaItem) => {
     const label = `${item.originalTitle || item.title} (${item.year})`;
     navigator.clipboard?.writeText(label);
@@ -522,9 +606,11 @@ export default function App() {
           <button
             type="button"
             onClick={handleSurprisePick}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all duration-200 shrink-0"
+            disabled={loadingRandom}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-70 text-white shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all duration-200 shrink-0"
           >
-            <Dices className="w-3.5 h-3.5" /> ¿Qué ponemos?
+            {loadingRandom ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Dices className="w-3.5 h-3.5" />}
+            {loadingRandom ? 'Buscando...' : '¿Qué ponemos?'}
           </button>
 
           <button
