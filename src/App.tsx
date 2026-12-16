@@ -3,7 +3,7 @@ import {
   Film, Tv, Flame, Trophy, Sparkles, Search, Subtitles, ExternalLink,
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
   Gift, X, Loader2, ChevronRight, Play, SlidersHorizontal, Sun, Moon,
-  TrendingUp, Shuffle,
+  TrendingUp, Shuffle, Bookmark, Eye, EyeOff, Copy, Check, Dices, Youtube,
 } from 'lucide-react';
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
@@ -35,9 +35,30 @@ const TV_GENRES = [
   { id: '99', label: 'Documental' },
 ];
 
+const STREAMING_PLATFORMS = [
+  { id: '', label: 'Todas las plataformas' },
+  { id: 'netflix', label: 'Netflix' },
+  { id: 'amazon', label: 'Prime Video' },
+  { id: 'max', label: 'Max' },
+  { id: 'disney', label: 'Disney+' },
+  { id: 'apple', label: 'Apple TV+' },
+  { id: 'vix', label: 'ViX' },
+  { id: 'claro', label: 'Claro Video' },
+];
+
 function getThemeByHour(): 'light' | 'dark' {
   const hour = new Date().getHours();
   return hour >= 7 && hour < 19 ? 'light' : 'dark';
+}
+
+function readStoredList(key: string): MediaItem[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function App() {
@@ -49,9 +70,24 @@ export default function App() {
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
   const [access, setAccess] = useState('');
+  const [platformFilter, setPlatformFilter] = useState('');
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
+  const [awardsOnly, setAwardsOnly] = useState(false);
+  const [collectionView, setCollectionView] = useState<'all' | 'watchlist'>('all');
+  const [hideWatched, setHideWatched] = useState(false);
   const [heroSeed, setHeroSeed] = useState<number>(() => Math.floor(Math.random() * 1000));
+
+  const [watchlist, setWatchlist] = useState<MediaItem[]>(() => readStoredList('cinestream_watchlist'));
+  const [watchedIds, setWatchedIds] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem('cinestream_watched');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -74,13 +110,27 @@ export default function App() {
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [socialHighlights, setSocialHighlights] = useState<any[]>([]);
   const [subs, setSubs] = useState<SubdivxItem[]>([]);
+  const [subFilter, setSubFilter] = useState<'ALL' | '1080P' | 'WEB-DL' | 'BLURAY'>('ALL');
   const [subSearchUrl, setSubSearchUrl] = useState('');
   const [loadingSubs, setLoadingSubs] = useState(false);
   const [social, setSocial] = useState<SocialHighlight | null>(null);
   const [loadingSocial, setLoadingSocial] = useState(false);
+  const [copiedTitle, setCopiedTitle] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
 
   const isLight = theme === 'light';
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cinestream_watchlist', JSON.stringify(watchlist));
+    } catch {}
+  }, [watchlist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cinestream_watched', JSON.stringify(watchedIds));
+    } catch {}
+  }, [watchedIds]);
 
   const handleToggleTheme = () => {
     setTheme((prev) => {
@@ -108,6 +158,27 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [query]);
 
+  const toggleWatchlist = (item: MediaItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setWatchlist((prev) => {
+      const exists = prev.some((x) => x.id === item.id && x.mediaType === item.mediaType);
+      if (exists) {
+        return prev.filter((x) => !(x.id === item.id && x.mediaType === item.mediaType));
+      }
+      return [item, ...prev];
+    });
+  };
+
+  const toggleWatched = (id: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setWatchedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const isInWatchlist = (item: MediaItem) =>
+    watchlist.some((x) => x.id === item.id && x.mediaType === item.mediaType);
+
+  const isWatched = (id: number) => watchedIds.includes(id);
+
   const fetchCatalog = useCallback(
     async (targetPage: number, append = false) => {
       if (append) setLoadingMore(true);
@@ -115,6 +186,7 @@ export default function App() {
       setError('');
 
       try {
+        const effectiveAccess = tab === 'popular' && !access ? 'streaming' : access;
         const params = new URLSearchParams({
           mediaType,
           tab,
@@ -122,7 +194,7 @@ export default function App() {
           genre,
           yearFrom,
           yearTo,
-          access,
+          access: effectiveAccess,
           certifiedOnly: String(certifiedOnly),
           page: String(targetPage),
         });
@@ -152,36 +224,66 @@ export default function App() {
   }, [fetchCatalog]);
 
   const displayedItems = useMemo(() => {
-    let list = items;
-    if (tab === 'popular') {
+    let list = collectionView === 'watchlist' ? [...watchlist] : [...items];
+
+    if (collectionView === 'all' && tab === 'popular') {
       list = list.filter((it) => it.accessModel !== 'unavailable');
     }
-    if (!bestRtOnly) return list;
-    return [...list]
-      .filter((it) => (it.rtScore || 0) >= 75 || it.certifiedFresh)
-      .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
-  }, [items, bestRtOnly, tab]);
+
+    if (platformFilter) {
+      const needle = platformFilter.toLowerCase();
+      list = list.filter((it) => {
+        const allProviders = [
+          ...(it.providers?.free || []),
+          ...(it.providers?.flatrate || []),
+          ...(it.providers?.rent || []),
+        ].map((p) => p.toLowerCase());
+        return allProviders.some((p) => p.includes(needle));
+      });
+    }
+
+    if (awardsOnly) {
+      list = list.filter((it) => Boolean(it.awards && it.awards.trim().length > 2) || it.certifiedFresh);
+    }
+
+    if (hideWatched) {
+      list = list.filter((it) => !watchedIds.includes(it.id));
+    }
+
+    if (bestRtOnly) {
+      list = list
+        .filter((it) => (it.rtScore || 0) >= 75 || it.certifiedFresh)
+        .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
+    }
+
+    return list;
+  }, [items, watchlist, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it.backdrop || it.poster));
-    if (!pool.length || debouncedQuery.trim()) return null;
+    if (!pool.length || debouncedQuery.trim() || collectionView === 'watchlist') return null;
 
     const topRatedPool = [...pool]
       .filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh)
       .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
 
-    const candidates = topRatedPool.length >= 2 ? topRatedPool.slice(0, Math.min(8, topRatedPool.length)) : pool.slice(0, Math.min(8, pool.length));
+    const candidates =
+      topRatedPool.length >= 2
+        ? topRatedPool.slice(0, Math.min(8, topRatedPool.length))
+        : pool.slice(0, Math.min(8, pool.length));
     const currentId = selected?.id;
     const filteredCandidates = candidates.filter((it) => it.id !== currentId);
     const finalPool = filteredCandidates.length > 0 ? filteredCandidates : candidates;
 
     const index = Math.abs(heroSeed) % finalPool.length;
     return finalPool[index];
-  }, [items, debouncedQuery, heroSeed, selected?.id]);
+  }, [items, debouncedQuery, collectionView, heroSeed, selected?.id]);
 
   const openDetails = async (item: MediaItem) => {
     setSelected(item);
     setSubs([]);
+    setSubFilter('ALL');
+    setCopiedTitle(false);
     setSocial(null);
     setSocialHighlights([]);
     setLoadingSubs(true);
@@ -205,6 +307,49 @@ export default function App() {
       })
       .finally(() => setLoadingSocial(false));
   };
+
+  const handleSurprisePick = () => {
+    const pool = displayedItems.length > 0 ? displayedItems : items;
+    if (!pool.length) return;
+    const randomPick = pool[Math.floor(Math.random() * pool.length)];
+    openDetails(randomPick);
+  };
+
+  const handleCopyForTv = (item: MediaItem) => {
+    const label = `${item.originalTitle || item.title} (${item.year})`;
+    navigator.clipboard?.writeText(label);
+    setCopiedTitle(true);
+    setTimeout(() => setCopiedTitle(false), 2200);
+  };
+
+  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist') => {
+    if (preset === 'watchlist') {
+      setCollectionView((prev) => (prev === 'watchlist' ? 'all' : 'watchlist'));
+      return;
+    }
+    setCollectionView('all');
+    if (preset === 'horror') {
+      setMediaType('movie');
+      setGenre((prev) => (prev === '27' ? '' : '27'));
+    } else if (preset === 'home_rt') {
+      setTab('newest');
+      setAccess('flatrate');
+      setBestRtOnly(true);
+    } else if (preset === 'awards') {
+      setAwardsOnly((prev) => !prev);
+    }
+  };
+
+  const filteredSubs = useMemo(() => {
+    if (subFilter === 'ALL') return subs;
+    return subs.filter((s) => {
+      const hay = `${s.title} ${s.description}`.toUpperCase();
+      if (subFilter === '1080P') return hay.includes('1080P') || hay.includes('1080');
+      if (subFilter === 'WEB-DL') return hay.includes('WEB-DL') || hay.includes('WEBRIP') || hay.includes('WEB');
+      if (subFilter === 'BLURAY') return hay.includes('BLURAY') || hay.includes('BDRIP') || hay.includes('BRRIP');
+      return true;
+    });
+  }, [subs, subFilter]);
 
   const renderAccessBadge = (model: MediaItem['accessModel']) => {
     switch (model) {
@@ -253,7 +398,7 @@ export default function App() {
               <h1 className={`text-base sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
                 CineStream
               </h1>
-              <p className={`text-[11px] hidden lg:block mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+              <p className={`text-[11px] hidden md:block mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
                 ¿¡Qué vemos hoy!?
               </p>
             </div>
@@ -263,9 +408,9 @@ export default function App() {
             isLight ? 'bg-stone-100 border-stone-200' : 'bg-zinc-900/90 border-white/10'
           }`}>
             <button
-              onClick={() => { setMediaType('movie'); setGenre(''); }}
+              onClick={() => { setCollectionView('all'); setMediaType('movie'); setGenre(''); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                mediaType === 'movie'
+                mediaType === 'movie' && collectionView === 'all'
                   ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
                   : (isLight ? 'text-stone-600 hover:text-stone-950' : 'text-zinc-400 hover:text-white')
               }`}
@@ -273,9 +418,9 @@ export default function App() {
               <Film className="w-3.5 h-3.5" /> Películas
             </button>
             <button
-              onClick={() => { setMediaType('tv'); setGenre(''); }}
+              onClick={() => { setCollectionView('all'); setMediaType('tv'); setGenre(''); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                mediaType === 'tv'
+                mediaType === 'tv' && collectionView === 'all'
                   ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
                   : (isLight ? 'text-stone-600 hover:text-stone-950' : 'text-zinc-400 hover:text-white')
               }`}
@@ -285,12 +430,12 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative w-32 sm:w-56 lg:w-64">
+            <div className="relative w-32 sm:w-52 lg:w-64">
               <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? 'text-stone-400' : 'text-zinc-400'}`} />
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setCollectionView('all'); setQuery(e.target.value); }}
                 placeholder="Buscar título..."
                 className={`w-full border rounded-full pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight
@@ -318,9 +463,67 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        {/* Colecciones Rápidas + Selector Aleatorio */}
+        <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => applyQuickCollection('horror')}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+                genre === '27' && collectionView === 'all'
+                  ? 'bg-purple-600 border-purple-500 text-white'
+                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+              }`}
+            >
+              Terror y Culto
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickCollection('home_rt')}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+                bestRtOnly && access === 'flatrate' && collectionView === 'all'
+                  ? 'bg-rose-600 border-rose-500 text-white'
+                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+              }`}
+            >
+              Estrenos en Casa (RT)
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickCollection('awards')}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+                awardsOnly && collectionView === 'all'
+                  ? 'bg-amber-500 border-amber-400 text-zinc-950 font-semibold'
+                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+              }`}
+            >
+              Temporada de Premios
+            </button>
+            <button
+              type="button"
+              onClick={() => applyQuickCollection('watchlist')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
+                collectionView === 'watchlist'
+                  ? 'bg-emerald-600 border-emerald-500 text-white'
+                  : (isLight ? 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100' : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800')
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" /> Mi Lista ({watchlist.length})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSurprisePick}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md transition shrink-0"
+          >
+            <Dices className="w-3.5 h-3.5" /> ¿Qué ponemos?
+          </button>
+        </div>
+
         {heroItem && !loading && (
-          <section className={`relative overflow-hidden rounded-3xl border min-h-[270px] sm:min-h-[325px] flex items-end shadow-xl ${
+          <section className={`relative overflow-hidden rounded-3xl border min-h-[260px] sm:min-h-[320px] flex items-end shadow-xl ${
             isLight ? 'border-stone-200 bg-stone-900 text-white' : 'border-white/10 bg-zinc-900 text-white'
           }`}>
             {(heroItem.backdrop || heroItem.poster) && (
@@ -380,6 +583,7 @@ export default function App() {
           </section>
         )}
 
+        {/* Pestañas principales */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {[
             { id: 'newest', label: 'Recién llegadas', icon: Sparkles },
@@ -388,11 +592,11 @@ export default function App() {
             { id: 'discover', label: 'Catálogo Completo (1920–2026)', icon: Calendar },
           ].map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id;
+            const active = tab === item.id && collectionView === 'all';
             return (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id as any)}
+                onClick={() => { setCollectionView('all'); setTab(item.id as any); }}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition border ${
                   active
                     ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-500/70 text-white shadow-lg shadow-rose-600/20'
@@ -408,6 +612,29 @@ export default function App() {
           })}
         </div>
 
+        {/* Filtro directo por plataforma de streaming en México */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          {STREAMING_PLATFORMS.map((plat) => {
+            const active = platformFilter === plat.id;
+            return (
+              <button
+                key={plat.id || 'all-plat'}
+                type="button"
+                onClick={() => setPlatformFilter(plat.id)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap border transition ${
+                  active
+                    ? 'bg-sky-600 border-sky-500 text-white shadow-sm'
+                    : (isLight
+                      ? 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                      : 'bg-zinc-900/70 border-white/10 text-zinc-400 hover:text-white')
+                }`}
+              >
+                {plat.label}
+              </button>
+            );
+          })}
+        </div>
+
         <section className={`p-4 rounded-2xl border space-y-3 ${
           isLight ? 'bg-white border-stone-200 shadow-sm' : 'bg-zinc-900/60 border-white/10'
         }`}>
@@ -418,19 +645,36 @@ export default function App() {
               <SlidersHorizontal className="w-3.5 h-3.5 text-rose-500" /> Filtros avanzados
             </div>
 
-            <button
-              type="button"
-              onClick={() => setBestRtOnly(!bestRtOnly)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
-                bestRtOnly
-                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
-                  : (isLight
-                    ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
-                    : 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25')
-              }`}
-            >
-              <TrendingUp className="w-3.5 h-3.5" /> Mejores reseñadas en Rotten Tomatoes
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHideWatched(!hideWatched)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition ${
+                  hideWatched
+                    ? 'bg-emerald-600 border-emerald-500 text-white'
+                    : (isLight
+                      ? 'bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200'
+                      : 'bg-zinc-800 border-white/10 text-zinc-300 hover:bg-zinc-700')
+                }`}
+              >
+                {hideWatched ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {hideWatched ? 'Ocultando vistas' : 'Ocultar ya vistas'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBestRtOnly(!bestRtOnly)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                  bestRtOnly
+                    ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
+                    : (isLight
+                      ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                      : 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25')
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5" /> Mejores reseñadas en Rotten Tomatoes
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -502,7 +746,18 @@ export default function App() {
 
             <div className="flex items-end">
               <button
-                onClick={() => { setGenre(''); setAccess(''); setYearFrom(''); setYearTo(''); setCertifiedOnly(false); setBestRtOnly(false); setQuery(''); }}
+                onClick={() => {
+                  setGenre('');
+                  setAccess('');
+                  setPlatformFilter('');
+                  setYearFrom('');
+                  setYearTo('');
+                  setCertifiedOnly(false);
+                  setBestRtOnly(false);
+                  setAwardsOnly(false);
+                  setCollectionView('all');
+                  setQuery('');
+                }}
                 className={`w-full py-2 px-3 rounded-xl text-xs border transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900' : 'bg-zinc-950 border-white/10 text-zinc-400 hover:text-white'
                 }`}
@@ -519,7 +774,7 @@ export default function App() {
           <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">{error}</div>
         )}
 
-        {loading ? (
+        {loading && collectionView === 'all' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className={`aspect-[2/3] rounded-2xl border animate-pulse ${
@@ -531,92 +786,126 @@ export default function App() {
           <div className={`p-10 rounded-3xl border text-center space-y-3 ${
             isLight ? 'bg-white border-stone-200' : 'bg-zinc-900/50 border-white/10'
           }`}>
-            <p className="text-sm font-semibold">No se encontraron títulos con estos filtros</p>
+            <p className="text-sm font-semibold">
+              {collectionView === 'watchlist'
+                ? 'Tu lista «Por ver» todavía está vacía'
+                : 'No se encontraron títulos con estos filtros'}
+            </p>
             <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-              Prueba desactivar el filtro de mejores reseñadas en Rotten Tomatoes o limpiar otros filtros.
+              {collectionView === 'watchlist'
+                ? 'Usa el icono de marcador en cualquier película o serie para guardarla aquí.'
+                : 'Prueba limpiando la plataforma, el género o cargando más resultados.'}
             </p>
           </div>
         ) : (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
-              {displayedItems.map((item, idx) => (
-                <article
-                  key={`${item.id}-${idx}`}
-                  onClick={() => openDetails(item)}
-                  className={`group cursor-pointer rounded-2xl border overflow-hidden hover:border-rose-500/50 hover:-translate-y-1 transition-all duration-300 flex flex-col ${
-                    isLight
-                      ? 'bg-white border-stone-200 shadow-sm hover:shadow-md'
-                      : 'bg-zinc-900/70 border-white/10 hover:shadow-xl hover:shadow-black/50'
-                  }`}
-                >
-                  <div className="relative aspect-[2/3] bg-zinc-950 overflow-hidden">
-                    {item.poster ? (
-                      <img
-                        src={item.poster}
-                        alt={item.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-zinc-500 text-xs p-4 text-center">
-                        {item.title}
-                      </div>
-                    )}
+              {displayedItems.map((item, idx) => {
+                const saved = isInWatchlist(item);
+                const watched = isWatched(item.id);
+                return (
+                  <article
+                    key={`${item.id}-${idx}`}
+                    onClick={() => openDetails(item)}
+                    className={`group cursor-pointer rounded-2xl border overflow-hidden hover:border-rose-500/50 hover:-translate-y-1 transition-all duration-300 flex flex-col ${
+                      watched ? 'opacity-65' : ''
+                    } ${
+                      isLight
+                        ? 'bg-white border-stone-200 shadow-sm hover:shadow-md'
+                        : 'bg-zinc-900/70 border-white/10 hover:shadow-xl hover:shadow-black/50'
+                    }`}
+                  >
+                    <div className="relative aspect-[2/3] bg-zinc-950 overflow-hidden">
+                      {item.poster ? (
+                        <img
+                          src={item.poster}
+                          alt={item.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-zinc-500 text-xs p-4 text-center">
+                          {item.title}
+                        </div>
+                      )}
 
-                    {(tab === 'popular' || tab === 'top_rated' || bestRtOnly) && idx < 10 && (
-                      <div className="absolute top-2.5 left-2.5 h-7 w-7 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-xs font-bold text-white">
-                        #{idx + 1}
+                      {/* Acciones rápidas en tarjeta: Guardar en Por ver / Marcar como vista */}
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => toggleWatched(item.id, e)}
+                          title={watched ? 'Marcar como no vista' : 'Marcar como ya vista'}
+                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center transition ${
+                            watched
+                              ? 'bg-emerald-500 border-emerald-400 text-zinc-950'
+                              : 'bg-black/65 border-white/20 text-white hover:bg-black'
+                          }`}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => toggleWatchlist(item, e)}
+                          title={saved ? 'Quitar de Mi Lista' : 'Guardar en Mi Lista'}
+                          className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center transition ${
+                            saved
+                              ? 'bg-rose-600 border-rose-400 text-white'
+                              : 'bg-black/65 border-white/20 text-white hover:bg-black'
+                          }`}
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-white' : ''}`} />
+                        </button>
                       </div>
-                    )}
 
-                    {item.certifiedFresh && (
-                      <div className="absolute top-2.5 right-2.5 bg-amber-500 text-zinc-950 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
-                        <Award className="w-3 h-3" /> Fresh
+                      {(tab === 'popular' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
+                        <div className="absolute top-2.5 left-2.5 h-7 w-7 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-xs font-bold text-white">
+                          #{idx + 1}
+                        </div>
+                      )}
+
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent p-3 pt-10 flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-xs font-semibold">
+                          <span className="text-rose-400">RT {item.rtScore}%</span>
+                          <span className="text-amber-400 flex items-center gap-0.5">
+                            <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-zinc-300 font-medium">{item.year}</span>
                       </div>
-                    )}
+                    </div>
 
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent p-3 pt-10 flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold">
-                        <span className="text-rose-400">RT {item.rtScore}%</span>
-                        <span className="text-amber-400 flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
+                    <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
+                      <div>
+                        <h2 className={`text-sm font-semibold line-clamp-1 group-hover:text-rose-500 transition ${
+                          isLight ? 'text-stone-900' : 'text-white'
+                        }`}>
+                          {item.title}
+                        </h2>
+                        {item.originalTitle && item.originalTitle !== item.title && (
+                          <p className={`text-[11px] italic line-clamp-1 mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                            {item.originalTitle}
+                          </p>
+                        )}
+                        <p className={`text-xs line-clamp-2 mt-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
+                          {item.overview}
+                        </p>
+                      </div>
+
+                      <div className={`pt-2 border-t flex items-center justify-between gap-2 ${
+                        isLight ? 'border-stone-100' : 'border-white/5'
+                      }`}>
+                        {renderAccessBadge(item.accessModel)}
+                        <span className={`text-[11px] truncate max-w-[115px] ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                          {item.providers.free[0] || item.providers.flatrate[0] || item.providers.rent[0] || 'Ver ficha'}
                         </span>
                       </div>
-                      <span className="text-[11px] text-zinc-300 font-medium">{item.year}</span>
                     </div>
-                  </div>
-
-                  <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
-                    <div>
-                      <h2 className={`text-sm font-semibold line-clamp-1 group-hover:text-rose-500 transition ${
-                        isLight ? 'text-stone-900' : 'text-white'
-                      }`}>
-                        {item.title}
-                      </h2>
-                      {item.originalTitle && item.originalTitle !== item.title && (
-                        <p className={`text-[11px] italic line-clamp-1 mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                          {item.originalTitle}
-                        </p>
-                      )}
-                      <p className={`text-xs line-clamp-2 mt-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
-                        {item.overview}
-                      </p>
-                    </div>
-
-                    <div className={`pt-2 border-t flex items-center justify-between gap-2 ${
-                      isLight ? 'border-stone-100' : 'border-white/5'
-                    }`}>
-                      {renderAccessBadge(item.accessModel)}
-                      <span className={`text-[11px] truncate max-w-[115px] ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                        {item.providers.free[0] || item.providers.flatrate[0] || item.providers.rent[0] || 'Ver ficha'}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
 
-            {page < totalPages && (
+            {page < totalPages && collectionView === 'all' && (
               <div className="flex justify-center pt-6">
                 <button
                   onClick={() => fetchCatalog(page + 1, true)}
@@ -698,6 +987,60 @@ export default function App() {
             </div>
 
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              {/* Barra de utilidades rápidas: Mi Lista, Ya vista, Tráiler y Copiar para TV */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleWatchlist(selected)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    isInWatchlist(selected)
+                      ? 'bg-rose-600 border-rose-500 text-white'
+                      : 'bg-zinc-800 border-white/10 text-zinc-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  {isInWatchlist(selected) ? 'En Mi Lista' : 'Guardar en Mi Lista'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => toggleWatched(selected.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    isWatched(selected.id)
+                      ? 'bg-emerald-600 border-emerald-500 text-white'
+                      : 'bg-zinc-800 border-white/10 text-zinc-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  {isWatched(selected.id) ? 'Ya vista' : 'Marcar vista'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopyForTv(selected)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition"
+                >
+                  {copiedTitle ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedTitle ? 'Copiado para TV/Box' : 'Copiar título + año'}
+                </button>
+
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} official trailer`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-red-950/70 hover:bg-red-900/70 text-red-200 border border-red-500/30 transition"
+                >
+                  <Youtube className="w-3.5 h-3.5" /> Ver tráiler
+                </a>
+              </div>
+
+              {selected.awards && selected.awards !== 'N/A' && (
+                <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-2">
+                  <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{selected.awards}</span>
+                </div>
+              )}
+
               <p className="text-sm text-zinc-300 leading-relaxed">{selected.overview}</p>
 
               <div className="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
@@ -844,24 +1187,42 @@ export default function App() {
               </div>
 
               <div className="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                     <Subtitles className="w-4 h-4 text-rose-500" /> Subtítulos en Español (Subdivx)
                   </h4>
-                  <a
-                    href={subSearchUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-rose-400 hover:underline flex items-center gap-1"
-                  >
-                    Abrir búsqueda en Subdivx <ExternalLink className="w-3 h-3" />
-                  </a>
+
+                  <div className="flex items-center gap-1.5">
+                    {(['ALL', '1080P', 'WEB-DL', 'BLURAY'] as const).map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setSubFilter(tag)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition ${
+                          subFilter === tag
+                            ? 'bg-rose-600 border-rose-500 text-white'
+                            : 'bg-zinc-900 border-white/10 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {tag === 'ALL' ? 'Todos' : tag}
+                      </button>
+                    ))}
+                    <a
+                      href={subSearchUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-rose-400 hover:underline flex items-center gap-1 ml-1"
+                    >
+                      Subdivx <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
                 </div>
+
                 {loadingSubs ? (
                   <p className="text-xs text-zinc-400">Consultando Subdivx...</p>
-                ) : subs.length > 0 ? (
+                ) : filteredSubs.length > 0 ? (
                   <div className="space-y-2">
-                    {subs.map((s) => (
+                    {filteredSubs.map((s) => (
                       <a
                         key={s.id}
                         href={s.url}
@@ -879,8 +1240,9 @@ export default function App() {
                   </div>
                 ) : (
                   <p className="text-xs text-zinc-400">
-                    Haz clic en «Abrir búsqueda en Subdivx» para ver los archivos `.srt` disponibles para{' '}
-                    <strong className="text-zinc-200">{selected.originalTitle}</strong>.
+                    {subs.length > 0
+                      ? 'No hay coincidencias con ese filtro de calidad; selecciona «Todos» o abre la búsqueda directa en Subdivx.'
+                      : <>Haz clic en «Subdivx» para ver los archivos `.srt` disponibles para <strong className="text-zinc-200">{selected.originalTitle}</strong>.</>}
                   </p>
                 )}
               </div>
