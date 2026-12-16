@@ -122,7 +122,7 @@ export default function App() {
       })
       .finally(() => setLoadingSubs(false));
 
-    fetch(`/api/social?title=${encodeURIComponent(item.originalTitle)}&year=${item.year}&mediaType=${item.mediaType}`)
+    fetch(`/api/social?id=${item.id}&title=${encodeURIComponent(item.originalTitle)}&year=${item.year}&mediaType=${item.mediaType}`)
       .then((r) => r.json())
       .then((d) => setSocial(d.highlight || null))
       .finally(() => setLoadingSocial(false));
