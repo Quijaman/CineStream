@@ -210,7 +210,7 @@ export default function App() {
           yearFrom,
           yearTo,
           access: effectiveAccess,
-          certifiedOnly: String(certifiedOnly),
+          certifiedOnly: String(certifiedOnly || bestRtOnly),
           page: String(targetPage),
         });
 
@@ -269,7 +269,7 @@ export default function App() {
 
     if (bestRtOnly) {
       list = list
-        .filter((it) => (it.rtScore || 0) >= 75 || it.certifiedFresh)
+        .filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh)
         .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
     }
 
@@ -349,7 +349,9 @@ export default function App() {
       setMediaType('movie');
       setGenre((prev) => (prev === '27' ? '' : '27'));
     } else if (preset === 'home_rt') {
-      setTab('newest');
+      setTab('discover');
+      setYearFrom('2025');
+      setYearTo('2026');
       setAccess('flatrate');
       setBestRtOnly(true);
     } else if (preset === 'awards') {
@@ -750,7 +752,7 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setBestRtOnly(!bestRtOnly)}
+                onClick={() => { const next = !bestRtOnly; setBestRtOnly(next); if (next && tab === 'newest') { setTab('discover'); if (!yearFrom) setYearFrom('2025'); if (!yearTo) setYearTo('2026'); } }}
                 className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${
                   bestRtOnly
                     ? 'bg-gradient-to-r from-rose-600 to-orange-600 border-rose-400/60 text-white shadow-xs'
