@@ -59,6 +59,63 @@ const INTERNATIONAL_LANGS = [
   { id: 'hi', label: 'India (Hindi)' },
 ];
 
+const MOOD_PRESETS = [
+  {
+    id: 'tension',
+    emoji: '😰',
+    label: 'Tensión al borde',
+    description: 'Suspenso, misterio y thrillers que atrapan',
+    movieGenre: '53',
+    tvGenre: '9648',
+    minRt: false,
+  },
+  {
+    id: 'laugh',
+    emoji: '😂',
+    label: 'Para reír y relajarse',
+    description: 'Comedias ligeras para desconectar',
+    movieGenre: '35',
+    tvGenre: '35',
+    minRt: false,
+  },
+  {
+    id: 'mindbend',
+    emoji: '🤯',
+    label: 'Volar la cabeza',
+    description: 'Ciencia ficción, giros y tramas complejas',
+    movieGenre: '878',
+    tvGenre: '10765',
+    minRt: true,
+  },
+  {
+    id: 'adrenaline',
+    emoji: '⚡',
+    label: 'Adrenalina pura',
+    description: 'Acción intensa y ritmo sin descanso',
+    movieGenre: '28',
+    tvGenre: '10759',
+    minRt: false,
+  },
+  {
+    id: 'cozy_drama',
+    emoji: '🍷',
+    label: 'Buena historia',
+    description: 'Drama bien escrito y aclamado por la crítica',
+    movieGenre: '18',
+    tvGenre: '18',
+    minRt: true,
+  },
+  {
+    id: 'spooky',
+    emoji: '🕯️',
+    label: 'Noche de miedo',
+    description: 'Terror y atmósfera oscura',
+    movieGenre: '27',
+    tvGenre: '9648',
+    minRt: false,
+  },
+];
+
 function getThemeByHour(): 'light' | 'dark' {
   const hour = new Date().getHours();
   return hour >= 7 && hour < 19 ? 'light' : 'dark';
@@ -89,6 +146,7 @@ export default function App() {
   const [awardsOnly, setAwardsOnly] = useState(false);
   const [internationalOnly, setInternationalOnly] = useState(false);
   const [originLang, setOriginLang] = useState('');
+  const [selectedMood, setSelectedMood] = useState('');
   const [collectionView, setCollectionView] = useState<'all' | 'watchlist' | 'hyped'>('all');
   const [hypedItems, setHypedItems] = useState<Record<string, { item: MediaItem; score: number; updatedAt: number }>>(() => {
     try {
@@ -509,6 +567,22 @@ export default function App() {
       setLoadingRandom(false);
     }
   };
+  const handleSelectMood = (moodId: string) => {
+    setCollectionView('all');
+    if (selectedMood === moodId) {
+      setSelectedMood('');
+      setGenre('');
+      setBestRtOnly(false);
+      return;
+    }
+    const preset = MOOD_PRESETS.find((m) => m.id === moodId);
+    if (!preset) return;
+    setSelectedMood(moodId);
+    setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
+    setBestRtOnly(preset.minRt);
+    if (tab === 'newest') setTab('discover');
+  };
+
   const handleCopyForTv = (item: MediaItem) => {
     const label = `${item.originalTitle || item.title} (${item.year})`;
     navigator.clipboard?.writeText(label);
@@ -525,6 +599,7 @@ export default function App() {
         if (tab === 'newest') setTab('discover');
       } else {
         setOriginLang('');
+                  setSelectedMood('');
       }
       return;
     }
@@ -635,7 +710,7 @@ export default function App() {
               isLight ? 'bg-stone-100/90 border-stone-200' : 'bg-zinc-900/90 border-white/10'
             }`}>
               <button
-                onClick={() => { setCollectionView('all'); setMediaType('movie'); setGenre(''); }}
+                onClick={() => { setCollectionView('all'); setMediaType('movie'); const m = MOOD_PRESETS.find((x) => x.id === selectedMood); setGenre(m ? m.movieGenre : ''); }}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                   mediaType === 'movie' && collectionView === 'all'
                     ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
@@ -645,7 +720,7 @@ export default function App() {
                 <Film className="w-3.5 h-3.5" /> Películas
               </button>
               <button
-                onClick={() => { setCollectionView('all'); setMediaType('tv'); setGenre(''); }}
+                onClick={() => { setCollectionView('all'); setMediaType('tv'); const m = MOOD_PRESETS.find((x) => x.id === selectedMood); setGenre(m ? m.tvGenre : ''); }}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                   mediaType === 'tv' && collectionView === 'all'
                     ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
@@ -813,7 +888,51 @@ export default function App() {
           </button>
         </div>
 
-                        {/* Banner Distintivo cuando está activa la sección Internacionales */}
+                                {/* Selector de Mood (Estado de ánimo) */}
+        <div className={`p-2.5 sm:p-3 rounded-2xl border space-y-2 ${
+          isLight ? 'bg-white/90 border-stone-200/90 shadow-xs' : 'bg-zinc-900/55 border-white/10'
+        }`}>
+          <div className="flex items-center justify-between px-1">
+            <span className={`text-[11px] font-semibold uppercase tracking-wider ${
+              isLight ? 'text-stone-500' : 'text-zinc-400'
+            }`}>
+              ¿De qué humor estás hoy?
+            </span>
+            {selectedMood && (
+              <button
+                type="button"
+                onClick={() => handleSelectMood(selectedMood)}
+                className="text-[11px] text-rose-400 hover:underline font-medium"
+              >
+                Quitar mood
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MOOD_PRESETS.map((mood) => {
+              const active = selectedMood === mood.id && collectionView === 'all';
+              return (
+                <button
+                  key={mood.id}
+                  type="button"
+                  onClick={() => handleSelectMood(mood.id)}
+                  title={mood.description}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
+                    active
+                      ? 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-600 border-fuchsia-300/60 text-white shadow-sm shadow-fuchsia-600/25'
+                      : btnSubtle
+                  }`}
+                >
+                  <span className="text-sm leading-none">{mood.emoji}</span>
+                  <span>{mood.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Banner Distintivo cuando está activa la sección Internacionales */}
         {internationalOnly && collectionView === 'all' && (
           <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 text-xs ${
             isLight
@@ -1129,6 +1248,7 @@ export default function App() {
                   setAwardsOnly(false);
                   setInternationalOnly(false);
                   setOriginLang('');
+                  setSelectedMood('');
                   setCollectionView('all');
                   setQuery('');
                 }}
