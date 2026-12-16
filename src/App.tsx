@@ -53,6 +53,7 @@ export default function App() {
   const [error, setError] = useState('');
 
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  const [socialHighlights, setSocialHighlights] = useState<any[]>([]);
   const [subs, setSubs] = useState<SubdivxItem[]>([]);
   const [subSearchUrl, setSubSearchUrl] = useState('');
   const [loadingSubs, setLoadingSubs] = useState(false);
@@ -529,7 +530,7 @@ export default function App() {
                         <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
                           <span className="text-[11px] text-zinc-500">Buscar en:</span>
                           <a
-                            href={`https://letterboxd.com/search/${encodeURIComponent(selectedItem.originalTitle)}/`}
+                            href={`https://letterboxd.com/search/${encodeURIComponent((selected?.originalTitle || selected?.title || ""))}/`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border border-zinc-700/80 transition"
@@ -537,7 +538,7 @@ export default function App() {
                             Letterboxd ↗
                           </a>
                           <a
-                            href={`https://x.com/search?q=${encodeURIComponent(`${selectedItem.originalTitle} ${selectedItem.year} movie OR serie`)}&f=top`}
+                            href={`https://x.com/search?q=${encodeURIComponent(`${(selected?.originalTitle || selected?.title || "")} ${(selected?.year || "")} movie OR serie`)}&f=top`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border border-zinc-700/80 transition"
@@ -545,7 +546,7 @@ export default function App() {
                             X (Twitter) ↗
                           </a>
                           <a
-                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selectedItem.title} ${selectedItem.year} reseña opinion`)}`}
+                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${(selected?.title || "")} ${(selected?.year || "")} reseña opinion`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-rose-950/60 text-rose-300 border border-zinc-700/80 transition"
