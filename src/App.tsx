@@ -213,6 +213,11 @@ export default function App() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
+  const [newReviewText, setNewReviewText] = useState<string>('');
+  const [newReviewRating, setNewReviewRating] = useState<number>(5);
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
 
   // --- HYPE GLOBAL SINCRONIZADO EN SUPABASE ---
   
@@ -252,6 +257,79 @@ export default function App() {
         setIsAdmin(data?.role === 'admin');
       });
   }, [authUser]);
+
+  
+  const loadReviews = useCallback(async (mediaId?: number | null, mediaType?: string) => {
+    if (!supabase || !mediaId) {
+      setReviews([]);
+      return;
+    }
+    setReviewsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select('*')
+        .eq('media_id', Number(mediaId))
+        .eq('media_type', mediaType || 'movie')
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Error cargando reseñas:', error);
+        setReviews([]);
+      } else {
+        setReviews(Array.isArray(data) ? data : []);
+      }
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    const cleanComment = newReviewText.trim();
+    if (!selected?.id || !cleanComment) return;
+
+    setSubmittingReview(true);
+    try {
+      const authorName =
+        (authUser.user_metadata?.full_name as string | undefined)?.trim() ||
+        authUser.email?.split('@')[0] ||
+        'Usuario';
+      const authorAvatarId = (authUser.user_metadata?.avatar_id as string | undefined) || null;
+
+      const { error } = await supabase.from('reviews').insert({
+        user_id: authUser.id,
+        media_id: Number(selected.id),
+        media_type: selected.mediaType || 'movie',
+        author_name: authorName,
+        author_avatar_id: authorAvatarId,
+        rating: newReviewRating,
+        comment: cleanComment,
+      });
+
+      if (error) {
+        console.error('Error publicando reseña:', error);
+      } else {
+        setNewReviewText('');
+        await loadReviews(Number(selected.id), selected.mediaType || 'movie');
+      }
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: number) => {
+    if (!supabase || !authUser) return;
+    const { error } = await supabase.from('reviews').delete().eq('id', reviewId);
+    if (error) {
+      console.error('Error eliminando reseña:', error);
+    } else if (selected?.id) {
+      await loadReviews(Number(selected.id), selected.mediaType || 'movie');
+    }
+  };
 
   const adminRemoveHypedItem = async (mediaId: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -422,6 +500,16 @@ export default function App() {
   const [error, setError] = useState('');
 
   const [selected, setSelected] = useState<MediaItem | null>(null);
+
+  useEffect(() => {
+    if (selected?.id) {
+      loadReviews(Number(selected.id), selected.mediaType || 'movie');
+      setNewReviewText('');
+      setNewReviewRating(5);
+    } else {
+      setReviews([]);
+    }
+  }, [selected?.id, selected?.mediaType, loadReviews]);
   const [socialHighlights, setSocialHighlights] = useState<any[]>([]);
   const [subs, setSubs] = useState<SubdivxItem[]>([]);
   const [subFilter, setSubFilter] = useState<'ALL' | '1080P' | 'WEB-DL' | 'BLURAY'>('ALL');
@@ -2352,6 +2440,126 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    
+                  {/* Reseñas y comentarios de la comunidad */}
+                  <div className={`pt-4 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} space-y-3`}>
+                    <div className="flex items-center justify-between">
+                      <h4 className={`text-sm font-bold ${isLight ? 'text-stone-900' : 'text-white'}`}>
+                        Reseñas de la comunidad ({reviews.length})
+                      </h4>
+                    </div>
+
+                    {authUser ? (
+                      <form onSubmit={handleSubmitReview} className="space-y-2">
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((starVal) => (
+                            <button
+                              key={starVal}
+                              type="button"
+                              onClick={() => setNewReviewRating(starVal)}
+                              className={`text-base leading-none transition ${
+                                starVal <= newReviewRating ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
+                              }`}
+                              title={`${starVal} estrella(s)`}
+                            >
+                              ★
+                            </button>
+                          ))}
+                          <span className={`text-[11px] ml-1.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                            {newReviewRating}/5
+                          </span>
+                        </div>
+                        <textarea
+                          value={newReviewText}
+                          onChange={(e) => setNewReviewText(e.target.value)}
+                          placeholder="Escribe tu opinión o recomendación sobre este título..."
+                          rows={2}
+                          maxLength={500}
+                          className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/40 ${
+                            isLight
+                              ? 'bg-white border-stone-300 text-stone-900 placeholder:text-stone-400'
+                              : 'bg-zinc-900/80 border-white/15 text-white placeholder:text-zinc-500'
+                          }`}
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={submittingReview || !newReviewText.trim()}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white transition"
+                          >
+                            {submittingReview ? 'Publicando...' : 'Publicar reseña'}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAuthModalOpen(true)}
+                        className={`w-full py-2 px-3 rounded-xl border text-xs font-medium text-center transition ${
+                          isLight
+                            ? 'bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-700'
+                            : 'bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300'
+                        }`}
+                      >
+                        Inicia sesión para dejar tu reseña o comentario
+                      </button>
+                    )}
+
+                    {reviewsLoading ? (
+                      <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Cargando reseñas...</p>
+                    ) : reviews.length === 0 ? (
+                      <p className={`text-xs italic ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                        Aún no hay reseñas para este título. ¡Sé el primero en comentar!
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        {reviews.map((rev) => {
+                          const av = getCinemaAvatar(rev.author_avatar_id || undefined);
+                          const canDelete = authUser && (authUser.id === rev.user_id || isAdmin);
+                          return (
+                            <div
+                              key={rev.id}
+                              className={`rounded-xl border p-3 space-y-1.5 ${
+                                isLight ? 'bg-stone-50 border-stone-200' : 'bg-white/5 border-white/10'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  {av && <span className="text-sm leading-none">{av.emoji}</span>}
+                                  <span className={`text-xs font-semibold truncate ${isLight ? 'text-stone-900' : 'text-white'}`}>
+                                    {rev.author_name}
+                                  </span>
+                                  {rev.rating && (
+                                    <span className="text-[11px] font-bold text-amber-500 ml-1">
+                                      {'★'.repeat(Number(rev.rating))}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className={`text-[10px] ${isLight ? 'text-stone-400' : 'text-zinc-500'}`}>
+                                    {new Date(rev.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}
+                                  </span>
+                                  {canDelete && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteReview(rev.id)}
+                                      className="text-[10px] font-semibold text-red-500 hover:underline"
+                                    >
+                                      Eliminar
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              <p className={`text-xs leading-relaxed whitespace-pre-wrap ${isLight ? 'text-stone-700' : 'text-zinc-200'}`}>
+                                {rev.comment}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                     {socialHighlights.length > 0 ? (
                       <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                         {socialHighlights.map((itemRev: any, idx: number) => (
