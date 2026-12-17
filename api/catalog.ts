@@ -189,8 +189,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? (nowMs - new Date(cachedEntry.updated_at).getTime()) / (1000 * 60 * 60 * 24)
           : Infinity;
 
-        const hasFreshRealRt = cachedEntry && cachedEntry.rt_score !== null && ageDays < 30;
-        const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 7;
+        const hasFreshRealRt = cachedEntry && cachedEntry.rt_score !== null && ageDays < 2;
+        const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 1;
 
         if (cachedEntry) {
           if (cachedEntry.rt_score !== null && cachedEntry.rt_score > 0) {
