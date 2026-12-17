@@ -1065,7 +1065,7 @@ export default function App() {
                     : 'bg-zinc-900 border-white/10 text-zinc-200 hover:bg-zinc-800'
                 }`}
               >
-                {authUser.email?.split('@')[0] || 'Cuenta'} · Salir
+                {(authUser.user_metadata?.full_name as string | undefined)?.trim() || authUser.email?.split('@')[0] || 'Cuenta'}
               </button>
             ) : (
               <button
