@@ -317,6 +317,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       first_air_date: data?.first_air_date || null,
       poster_path: data?.poster_path || null,
       mediaType,
+      tv_type: mediaType === 'tv' ? (data?.type || null) : null,
+      in_production: mediaType === 'tv' ? Boolean(data?.in_production) : null,
+      series_status: mediaType === 'tv'
+        ? (() => {
+            const st = String(data?.status || '').trim();
+            const tp = String(data?.type || '').trim();
+            if (['Ended', 'Canceled'].includes(st)) return 'Finalizada';
+            if (tp === 'Miniseries' || st === 'Miniseries') return 'Serie limitada';
+            if (data?.in_production === true || ['Returning Series', 'In Production'].includes(st)) return 'Continúa';
+            return st || null;
+          })()
+        : null,
       number_of_seasons: mediaType === 'tv' ? (Number(data?.number_of_seasons) || null) : null,
       current_season: mediaType === 'tv'
         ? (Number(data?.last_episode_to_air?.season_number || data?.next_episode_to_air?.season_number) || null)
