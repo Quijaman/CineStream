@@ -186,20 +186,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             }
           } catch {}
         }
-
-        // Respaldo estimado cuando OMDb no devuelve RT (evita dejar todo en "RT —")
-        if (rtScore === null) {
-          const numericImdb = parseFloat(imdbRating);
-          const baseRating = Number.isFinite(numericImdb) && numericImdb > 0
-            ? numericImdb
-            : Number(item.vote_average) || 0;
-          if (baseRating > 0) {
-            rtScore = Math.max(10, Math.min(99, Math.round(baseRating * 10)));
-          }
-        }
-
-        const effectiveScore: number | null = rtScore;
-        const certifiedFresh = rtScore !== null ? rtScore >= 75 && (item.vote_count || 0) >= 80 : false;
+        const effectiveScore: number | null = isRealRt ? rtScore : null;
+        const certifiedFresh = effectiveScore !== null ? effectiveScore >= 75 && (item.vote_count || 0) >= 80 : false;
 
         return {
           id: item.id,
