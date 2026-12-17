@@ -925,23 +925,23 @@ export default function App() {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
-    const getScore = (it: any): number => {
-      const val = Number(it?.rtScore);
-      return Number.isFinite(val) && val > 0 ? val : 0;
+    const getRealScore = (it: any): number | null => {
+      if (it && it.isRealRt === false) return null;
+      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
+      const val = Number(raw);
+      return Number.isFinite(val) && val > 0 ? val : null;
     };
 
-    const realGood = [...pool]
-      .filter((it: any) => Boolean(it?.isRealRt) && getScore(it) >= 75)
-      .sort((a, b) => getScore(b) - getScore(a));
+    const goodRealPool = [...pool]
+      .filter((it) => {
+        const score = getRealScore(it);
+        return score !== null && score >= 75;
+      })
+      .sort((a, b) => (getRealScore(b) || 0) - (getRealScore(a) || 0));
 
-    const anyGood = [...pool]
-      .filter((it: any) => getScore(it) >= 75)
-      .sort((a, b) => getScore(b) - getScore(a));
+    if (!goodRealPool.length) return null;
 
-    const sourcePool = realGood.length > 0 ? realGood : anyGood;
-    if (!sourcePool.length) return null;
-
-    const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
+    const candidates = goodRealPool.slice(0, Math.min(8, goodRealPool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
     return candidates[idx] || candidates[0] || null;
   }, [items, debouncedQuery, collectionView, heroSeed]);
