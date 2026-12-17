@@ -1,3 +1,19 @@
+function formatBottomAwards(raw?: string | null): string {
+  const s = String(raw || '').trim();
+  if (!s || s === 'N/A') return '';
+  return s
+    .replace(/\bWon (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 Óscar ganado.' : `${n} Óscares ganados.`))
+    .replace(/\bNominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 nominación al Óscar.' : `${n} nominaciones al Óscar.`))
+    .replace(/\bGanó 1 Óscar\./gi, '1 Óscar ganado.')
+    .replace(/\bGanó (\d+) premios Óscar\./gi, (_, n) => `${n} Óscares ganados.`)
+    .replace(/\bNominada a 1 Óscar\./gi, '1 nominación al Óscar.')
+    .replace(/\bNominada a (\d+) premios Óscar\./gi, (_, n) => `${n} nominaciones al Óscar.`)
+    .replace(/\bAnother (\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
+    .replace(/\b(\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
+    .replace(/\bWon\b/gi, 'Ganó')
+    .replace(/\bNominated for\b/gi, 'Nominada a');
+}
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Film, Tv, Flame, Trophy, Sparkles, Search, Subtitles, ExternalLink,
@@ -1650,7 +1666,7 @@ export default function App() {
               {selected.awards && selected.awards !== 'N/A' && (
                 <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-2">
                   <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>{selected.awards}</span>
+                  <span>{formatBottomAwards(selected.awards)}</span>
                 </div>
               )}
 
@@ -1707,13 +1723,6 @@ export default function App() {
                       <p className="text-[11px] text-zinc-400">
                         <strong className="text-zinc-300 font-medium">Reparto principal:</strong>{' '}
                         {extraDetails.cast.join(' · ')}
-                      </p>
-                    )}
-
-                    {(extraDetails.awards || selected.awards) && (
-                      <p className="text-[11px] text-amber-300/90 leading-relaxed">
-                        <strong className="text-amber-200 font-medium">🏆 Premios:</strong>{' '}
-                        {extraDetails.awards || selected.awards}
                       </p>
                     )}
 
