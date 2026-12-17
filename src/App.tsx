@@ -219,6 +219,9 @@ export default function App() {
     certification: string | null;
     director: string | null;
     cast: string[];
+    genres?: string[];
+    awards?: string | null;
+    trivia?: string[];
     youtubeFree?: {
       videoId: string;
       title: string;
@@ -484,6 +487,9 @@ export default function App() {
           certification: d.certification || null,
           director: d.director || null,
           cast: Array.isArray(d.cast) ? d.cast : [],
+          genres: Array.isArray(d.genres) ? d.genres : [],
+          awards: d.awards || null,
+          trivia: Array.isArray(d.trivia) ? d.trivia : [],
           youtubeFree: d.youtubeFree || null,
         });
       })
@@ -1684,11 +1690,42 @@ export default function App() {
                       )}
                     </div>
 
+                    {extraDetails.genres && extraDetails.genres.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {extraDetails.genres.map((gName) => (
+                          <span
+                            key={gName}
+                            className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/10 text-zinc-200 border border-white/10"
+                          >
+                            {gName}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {extraDetails.cast.length > 0 && (
                       <p className="text-[11px] text-zinc-400">
                         <strong className="text-zinc-300 font-medium">Reparto principal:</strong>{' '}
                         {extraDetails.cast.join(' · ')}
                       </p>
+                    )}
+
+                    {(extraDetails.awards || selected.awards) && (
+                      <p className="text-[11px] text-amber-300/90 leading-relaxed">
+                        <strong className="text-amber-200 font-medium">🏆 Premios:</strong>{' '}
+                        {extraDetails.awards || selected.awards}
+                      </p>
+                    )}
+
+                    {extraDetails.trivia && extraDetails.trivia.length > 0 && (
+                      <div className="pt-1.5 border-t border-white/10 space-y-1">
+                        <p className="text-[11px] font-semibold text-zinc-200">💡 Curiosidades y datos</p>
+                        <ul className="list-disc list-inside space-y-0.5 text-[11px] text-zinc-400">
+                          {extraDetails.trivia.map((fact, idx) => (
+                            <li key={idx}>{fact}</li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
 
                     {selected.mediaType === 'movie' && (
