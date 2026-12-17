@@ -169,7 +169,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (OMDB_KEY && imdbId) {
           try {
             const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}&apikey=${OMDB_KEY}`, {
-              signal: AbortSignal.timeout(2500),
+              signal: AbortSignal.timeout(6000),
             });
             const omdb = await omdbRes.json();
             if (omdb.Response === 'True') {
@@ -184,7 +184,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 }
               }
             }
-          } catch {}
+          } catch (omdbErr: any) { console.error("OMDb error:", imdbId, omdbErr?.message || omdbErr); }
         }
         const effectiveScore: number | null = isRealRt ? rtScore : null;
         const certifiedFresh = effectiveScore !== null ? effectiveScore >= 75 && (item.vote_count || 0) >= 80 : false;
