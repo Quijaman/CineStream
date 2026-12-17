@@ -257,6 +257,59 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     }
   };
 
+  
+  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>({});
+
+  useEffect(() => {
+    if (!isOpen || !watchedIds.length) return;
+    const missingIds = watchedIds.filter((id) => {
+      if (resolvedWatchedMeta[id]) return false;
+      const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
+      const inCat = catalogItems.some((c) => Number(c.id) === Number(id));
+      return !inWatch && !inCat;
+    });
+    if (!missingIds.length) return;
+
+    let cancelled = false;
+    (async () => {
+      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
+      for (const id of missingIds.slice(0, 25)) {
+        try {
+          // Intentar primero como movie y si no, como tv via /api/details
+          let found: any = null;
+          for (const mType of ['movie', 'tv'] as const) {
+            const res = await fetch(`/api/details?id=${id}&mediaType=${mType}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && (data.title || data.name)) {
+                found = { data, isTv: mType === 'tv' };
+                break;
+              }
+            }
+          }
+          if (found) {
+            const d = found.data;
+            const yr = d.year || (d.releaseDate ? String(d.releaseDate).slice(0, 4) : (d.release_date ? String(d.release_date).slice(0, 4) : (d.first_air_date ? String(d.first_air_date).slice(0, 4) : '')));
+            const poster = d.poster || (d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null);
+            updates[id] = {
+              title: d.title || d.name || `Título #${id}`,
+              year: yr,
+              isTv: found.isTv,
+              posterUrl: poster,
+            };
+          }
+        } catch {}
+      }
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setResolvedWatchedMeta((prev) => ({ ...prev, ...updates }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
+
   const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
     const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
@@ -269,6 +322,15 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
         subtitle: `${isTv ? 'Serie' : 'Película'}${yr ? ` · ${yr}` : ''}`,
         isTv,
         posterUrl: getPosterUrl(match),
+      };
+    }
+    const resolved = resolvedWatchedMeta[id];
+    if (resolved) {
+      return {
+        title: resolved.title,
+        subtitle: `${resolved.isTv ? 'Serie' : 'Película'}${resolved.year ? ` · ${resolved.year}` : ''}`,
+        isTv: resolved.isTv,
+        posterUrl: resolved.posterUrl,
       };
     }
     return {
@@ -537,6 +599,29 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
           {activeTab === 'watchlist' && (
             <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('all')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'all' ? 'bg-rose-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Todas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('movie')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'movie' ? 'bg-amber-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Películas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('tv')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'tv' ? 'bg-sky-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Series
+                  </button>
+                </div>
               {watchlist.length === 0 ? (
                 <p className={`py-8 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
                   Aún no tienes títulos en tu lista.
@@ -607,6 +692,30 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                       <span>Limpiar historial de vistos</span>
                     </button>
                   </div>
+                  
+                <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('all')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'all' ? 'bg-rose-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Todas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('movie')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'movie' ? 'bg-amber-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Películas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaFilter('tv')}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'tv' ? 'bg-sky-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  >
+                    Series
+                  </button>
+                </div>
                   <div className="space-y-2">
                     {watchedIds.map((id) => {
                       const info = findMediaInfo(id);
