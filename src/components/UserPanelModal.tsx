@@ -99,6 +99,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   onProfileUpdated,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
   const [signingOut, setSigningOut] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
 
