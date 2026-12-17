@@ -622,7 +622,7 @@ export default function App() {
     setTimeout(() => setCopiedTitle(false), 2200);
   };
 
-  const applyQuickCollection = (preset: 'horror' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => {
+  const applyQuickCollection = (preset: 'horror' | 'romance' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => {
     if (preset === 'international') {
       setCollectionView('all');
       const next = !internationalOnly;
@@ -644,6 +644,12 @@ export default function App() {
       return;
     }
     setCollectionView('all');
+    if (preset === 'romance') {
+      setCollectionView('all');
+      setGenre((prev) => (prev === '10749' ? '' : '10749'));
+      if (tab === 'newest' || tab === 'popular') setTab('discover');
+      return;
+    }
     if (preset === 'horror') {
       setMediaType('movie');
       setGenre((prev) => (prev === '27' ? '' : '27'));
@@ -1430,7 +1436,7 @@ export default function App() {
 
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent p-2.5 sm:p-3 pt-8 sm:pt-10 flex items-center justify-between">
                         <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold">
-                          <span className="text-rose-400">RT {item.rtScore}%</span>
+                          <span className="text-rose-400">RT {typeof item.rtScore === 'number' && item.rtScore > 0 ? `${item.rtScore}%` : '—'}</span>
                           <span className="text-amber-400 flex items-center gap-0.5">
                             <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
                           </span>

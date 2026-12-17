@@ -178,8 +178,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           } catch {}
         }
 
-        const effectiveScore = rtScore ?? Math.round((item.vote_average || 0) * 10);
-        const certifiedFresh = rtScore !== null ? rtScore >= 75 && item.vote_count >= 80 : item.vote_average >= 7.6 && item.vote_count >= 250;
+        const effectiveScore: number | null = rtScore;
+        const certifiedFresh = rtScore !== null ? rtScore >= 75 && item.vote_count >= 80 : false;
 
         return {
           id: item.id,
