@@ -881,20 +881,15 @@ export default function App() {
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
     const topRatedPool = [...pool]
-      .filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh)
+      .filter((it) => typeof it.rtScore === 'number' && it.rtScore >= 80)
       .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
 
-    const candidates =
-      topRatedPool.length >= 2
-        ? topRatedPool.slice(0, Math.min(8, topRatedPool.length))
-        : pool.slice(0, Math.min(8, pool.length));
-    const currentId = selected?.id;
-    const filteredCandidates = candidates.filter((it) => it?.id !== currentId);
-    const finalPool = filteredCandidates.length > 0 ? filteredCandidates : candidates;
+    if (!topRatedPool.length) return null;
 
-    const index = Math.abs(heroSeed) % finalPool.length;
-    return finalPool[index];
-  }, [items, debouncedQuery, collectionView, heroSeed, selected?.id]);
+    const candidates = topRatedPool.slice(0, Math.min(8, topRatedPool.length));
+    const idx = Math.abs(heroSeed) % candidates.length;
+    return candidates[idx] || candidates[0] || null;
+  }, [items, debouncedQuery, collectionView, heroSeed]);
 
   const openDetails = async (item: MediaItem) => {
     setSelected(item);
