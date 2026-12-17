@@ -210,6 +210,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [userPanelOpen, setUserPanelOpen] = useState(false);
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) return;
@@ -227,85 +228,72 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
+  const runCloudSync = useCallback(async () => {
     if (!supabase || !authUser) return;
-    let active = true;
+    const client = supabase;
+    try {
+      const { data: remoteWatchlist } = await client
+        .from('watchlist')
+        .select('media_id, item_data')
+        .eq('user_id', authUser.id);
 
-    const syncUserLists = async () => {
-      const client = supabase;
-      if (!client || !authUser) return;
-      try {
-        const { data: remoteWatchlist } = await client
-          .from('watchlist')
-          .select('media_id, item_data')
-          .eq('user_id', authUser.id);
+      const remoteItems: any[] = (remoteWatchlist || [])
+        .map((r: any) => r.item_data)
+        .filter((it: any) => it && it.id !== undefined);
 
-        const remoteItems: any[] = (remoteWatchlist || [])
-          .map((r: any) => r.item_data)
-          .filter((it: any) => it && it.id !== undefined);
-
-        // Fusionar por id combinando remoto y local para que PC y movil compartan los mismos titulos
-        const mergedMap = new Map<string | number, any>();
-        for (const it of remoteItems) {
+      const mergedMap = new Map<string | number, any>();
+      for (const it of remoteItems) {
+        mergedMap.set(it.id, it);
+      }
+      for (const it of watchlist) {
+        if (it && it.id !== undefined && !mergedMap.has(it.id)) {
           mergedMap.set(it.id, it);
         }
-        for (const it of watchlist) {
-          if (it && it.id !== undefined && !mergedMap.has(it.id)) {
-            mergedMap.set(it.id, it);
-          }
-        }
-        const mergedList = Array.from(mergedMap.values());
-
-        if (active) {
-          setWatchlist(mergedList);
-        }
-
-        // Subir a Supabase los elementos locales que aun no estaban en la nube
-        const remoteIds = new Set(remoteItems.map((it: any) => it.id));
-        const missingInCloud = mergedList.filter((it: any) => !remoteIds.has(it.id));
-        if (missingInCloud.length > 0) {
-          const rows = missingInCloud.map((it: any) => ({
-            user_id: authUser.id,
-            media_id: it.id,
-            media_type: it.mediaType || 'movie',
-            item_data: it,
-          }));
-          await client.from('watchlist').upsert(rows, { onConflict: 'user_id,media_id' });
-        }
-
-        const { data: remoteWatched } = await client
-          .from('watched_items')
-          .select('media_id')
-          .eq('user_id', authUser.id);
-
-        const remoteWatchedNums = (remoteWatched || [])
-          .map((r: any) => Number(r.media_id))
-          .filter(Number.isFinite);
-
-        const mergedWatched = Array.from(new Set([...remoteWatchedNums, ...watchedIds]));
-        if (active) {
-          setWatchedIds(mergedWatched);
-        }
-
-        const remoteWatchedSet = new Set(remoteWatchedNums);
-        const missingWatched = mergedWatched.filter((id) => !remoteWatchedSet.has(id));
-        if (missingWatched.length > 0) {
-          const wRows = missingWatched.map((media_id) => ({
-            user_id: authUser.id,
-            media_id,
-          }));
-          await client.from('watched_items').upsert(wRows, { onConflict: 'user_id,media_id' });
-        }
-      } catch (e) {
-        console.error('Error sincronizando listas con Supabase:', e);
       }
-    };
+      const mergedList = Array.from(mergedMap.values());
+      setWatchlist(mergedList);
 
-    syncUserLists();
-    return () => {
-      active = false;
-    };
-  }, [authUser]);
+      const remoteIds = new Set(remoteItems.map((it: any) => it.id));
+      const missingInCloud = mergedList.filter((it: any) => !remoteIds.has(it.id));
+      if (missingInCloud.length > 0) {
+        const rows = missingInCloud.map((it: any) => ({
+          user_id: authUser.id,
+          media_id: it.id,
+          media_type: it.mediaType || 'movie',
+          item_data: it,
+        }));
+        await client.from('watchlist').upsert(rows, { onConflict: 'user_id,media_id' });
+      }
+
+      const { data: remoteWatched } = await client
+        .from('watched_items')
+        .select('media_id')
+        .eq('user_id', authUser.id);
+
+      const remoteWatchedNums = (remoteWatched || [])
+        .map((r: any) => Number(r.media_id))
+        .filter(Number.isFinite);
+
+      const mergedWatched = Array.from(new Set([...remoteWatchedNums, ...watchedIds]));
+      setWatchedIds(mergedWatched);
+
+      const remoteWatchedSet = new Set(remoteWatchedNums);
+      const missingWatched = mergedWatched.filter((id) => !remoteWatchedSet.has(id));
+      if (missingWatched.length > 0) {
+        const wRows = missingWatched.map((media_id) => ({
+          user_id: authUser.id,
+          media_id,
+        }));
+        await client.from('watched_items').upsert(wRows, { onConflict: 'user_id,media_id' });
+      }
+
+      setLastSyncAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    } catch (e) {
+      console.error('Error sincronizando listas con Supabase:', e);
+    }
+  }, [authUser, watchlist, watchedIds]);
+
+  
   const [hideWatched, setHideWatched] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -2285,10 +2273,19 @@ export default function App() {
         isLight={isLight}
         watchlist={watchlist}
         watchedIds={watchedIds}
+        catalogItems={items}
+        lastSyncAt={lastSyncAt}
+        onForceSync={runCloudSync}
         onRemoveWatchlist={(id) => {
           setWatchlist((prev: any[]) => prev.filter((item) => item.id !== id));
           if (supabase && authUser) {
             supabase.from('watchlist').delete().eq('user_id', authUser.id).eq('media_id', id).then(() => {});
+          }
+        }}
+        onRemoveWatchedItem={(id) => {
+          setWatchedIds((prev: number[]) => prev.filter((itemId) => itemId !== id));
+          if (supabase && authUser) {
+            supabase.from('watched_items').delete().eq('user_id', authUser.id).eq('media_id', id).then(() => {});
           }
         }}
         onClearWatched={() => {

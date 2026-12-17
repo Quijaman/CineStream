@@ -1,5 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { X, Bookmark, CheckCircle2, LogOut, Mail, User as UserIcon, Trash2, Sparkles, Check, Loader2 } from 'lucide-react';
+import {
+  X,
+  Bookmark,
+  CheckCircle2,
+  LogOut,
+  Mail,
+  User as UserIcon,
+  Trash2,
+  Sparkles,
+  Check,
+  Loader2,
+  KeyRound,
+  RefreshCw,
+  Film,
+  Tv,
+} from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -10,6 +25,7 @@ export interface PanelMediaItem {
   mediaType?: string;
   posterPath?: string | null;
   releaseDate?: string;
+  year?: number | string;
 }
 
 interface UserPanelModalProps {
@@ -19,7 +35,11 @@ interface UserPanelModalProps {
   isLight: boolean;
   watchlist: PanelMediaItem[];
   watchedIds: number[];
+  catalogItems?: PanelMediaItem[];
+  lastSyncAt?: string | null;
+  onForceSync?: () => Promise<void> | void;
   onRemoveWatchlist: (id: number | string) => void;
+  onRemoveWatchedItem?: (id: number) => void;
   onClearWatched: () => void;
   onSignOut: () => Promise<void> | void;
   onProfileUpdated?: (updatedUser: User) => void;
@@ -32,13 +52,18 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   isLight,
   watchlist,
   watchedIds,
+  catalogItems = [],
+  lastSyncAt = null,
+  onForceSync,
   onRemoveWatchlist,
+  onRemoveWatchedItem,
   onClearWatched,
   onSignOut,
   onProfileUpdated,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [signingOut, setSigningOut] = useState(false);
+  const [syncingNow, setSyncingNow] = useState(false);
 
   const currentName =
     (user?.user_metadata?.full_name as string | undefined)?.trim() ||
@@ -49,9 +74,17 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   const [savingName, setSavingName] = useState(false);
   const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
   useEffect(() => {
     setNameInput(currentName);
     setNameFeedback(null);
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setPasswordFeedback(null);
   }, [currentName, isOpen]);
 
   if (!isOpen || !user) return null;
@@ -94,6 +127,50 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordFeedback(null);
+
+    if (newPassword.length < 6) {
+      setPasswordFeedback({ type: 'err', text: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordFeedback({ type: 'err', text: 'Las contraseñas no coinciden.' });
+      return;
+    }
+    if (!supabase) {
+      setPasswordFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setPasswordFeedback({ type: 'err', text: error.message || 'No se pudo cambiar la contraseña.' });
+      } else {
+        setNewPassword('');
+        setConfirmNewPassword('');
+        setPasswordFeedback({ type: 'ok', text: 'Contraseña actualizada correctamente.' });
+      }
+    } catch {
+      setPasswordFeedback({ type: 'err', text: 'Error al actualizar la contraseña.' });
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleForceSyncClick = async () => {
+    if (!onForceSync) return;
+    setSyncingNow(true);
+    try {
+      await onForceSync();
+    } finally {
+      setSyncingNow(false);
+    }
+  };
+
   const handleSignOutClick = async () => {
     setSigningOut(true);
     try {
@@ -102,6 +179,26 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     } finally {
       setSigningOut(false);
     }
+  };
+
+  const findMediaLabel = (id: number): { title: string; subtitle: string; isTv: boolean } => {
+    const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
+    const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
+    const match = fromWatchlist || fromCatalog;
+    if (match) {
+      const isTv = match.mediaType === 'tv';
+      const yr = match.year || (match.releaseDate ? String(match.releaseDate).slice(0, 4) : '');
+      return {
+        title: match.title || match.name || `Título #${id}`,
+        subtitle: `${isTv ? 'Serie' : 'Película'}${yr ? ` · ${yr}` : ''}`,
+        isTv,
+      };
+    }
+    return {
+      title: `Título ID #${id}`,
+      subtitle: 'Marcado como visto',
+      isTv: false,
+    };
   };
 
   const surfaceCls = isLight
@@ -167,7 +264,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
               activeTab === 'overview' ? 'bg-rose-600 text-white' : isLight ? 'text-zinc-600' : 'text-zinc-400'
             }`}
           >
-            Resumen
+            Resumen y cuenta
           </button>
           <button
             type="button"
@@ -189,9 +286,9 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-4 max-h-80 overflow-y-auto pr-1">
+        <div className="mt-4 max-h-80 overflow-y-auto pr-1 space-y-3">
           {activeTab === 'overview' && (
-            <div className="space-y-3">
+            <>
               <div className="grid grid-cols-2 gap-3">
                 <div className={`rounded-xl border p-3.5 ${cardSubtleCls}`}>
                   <div className="flex items-center gap-2 text-xs text-rose-500 font-semibold">
@@ -214,6 +311,33 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                     Historial sincronizado
                   </p>
                 </div>
+              </div>
+
+              <div className={`rounded-xl border p-3.5 text-xs flex flex-wrap items-center justify-between gap-2 ${cardSubtleCls}`}>
+                <div className="space-y-0.5">
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                    <span>Sincronización en la nube</span>
+                  </p>
+                  <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                    {lastSyncAt ? `Última sincronización: ${lastSyncAt}` : 'Sincronización activa al iniciar sesión'}
+                  </p>
+                </div>
+                {onForceSync && (
+                  <button
+                    type="button"
+                    disabled={syncingNow}
+                    onClick={handleForceSyncClick}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      isLight
+                        ? 'bg-white border-stone-300 text-zinc-800 hover:bg-stone-100'
+                        : 'bg-zinc-950 border-white/15 text-zinc-100 hover:bg-zinc-800'
+                    }`}
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
+                    <span>{syncingNow ? 'Sincronizando...' : 'Sincronizar ahora'}</span>
+                  </button>
+                )}
               </div>
 
               <form onSubmit={handleSaveName} className={`rounded-xl border p-3.5 text-xs space-y-2 ${cardSubtleCls}`}>
@@ -246,22 +370,49 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                 )}
               </form>
 
-              <div className={`rounded-xl border p-3.5 text-xs space-y-1 ${cardSubtleCls}`}>
-                <p className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
-                  Correo: <span className="font-medium">{user.email}</span>
-                </p>
-                <p className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
-                  Estado de correo:{' '}
-                  <span className="font-medium">
-                    {user.email_confirmed_at ? 'Verificado' : 'Pendiente de verificación'}
+              <form onSubmit={handleChangePassword} className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${cardSubtleCls}`}>
+                <label className="flex items-center gap-1.5 font-semibold">
+                  <KeyRound className="h-3.5 w-3.5 text-rose-500" />
+                  <span>Cambiar contraseña</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Nueva contraseña (mín. 6)"
+                    autoComplete="new-password"
+                    className={`rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
+                  />
+                  <input
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    placeholder="Confirmar contraseña"
+                    autoComplete="new-password"
+                    className={`rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                    Correo: {user.email}
                   </span>
-                </p>
-                <p className={`flex items-center gap-1 pt-1 text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                  <Sparkles className="h-3 w-3 text-amber-500" />
-                  <span>Tus listas se sincronizan entre computadora y móvil con tu cuenta.</span>
-                </p>
-              </div>
-            </div>
+                  <button
+                    type="submit"
+                    disabled={savingPassword}
+                    className="inline-flex items-center gap-1 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition shrink-0"
+                  >
+                    {savingPassword && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Actualizar contraseña</span>
+                  </button>
+                </div>
+                {passwordFeedback && (
+                  <p className={`text-[11px] font-medium ${passwordFeedback.type === 'ok' ? 'text-emerald-500' : 'text-red-500'}`}>
+                    {passwordFeedback.text}
+                  </p>
+                )}
+              </form>
+            </>
           )}
 
           {activeTab === 'watchlist' && (
@@ -273,16 +424,24 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
               ) : (
                 watchlist.map((item) => {
                   const label = item.title || item.name || `Título #${item.id}`;
+                  const isTv = item.mediaType === 'tv';
                   return (
                     <div
                       key={String(item.id)}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${cardSubtleCls}`}
                     >
-                      <div className="min-w-0">
-                        <p className="font-semibold truncate">{label}</p>
-                        <p className={`text-[11px] capitalize ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                          {item.mediaType === 'tv' ? 'Serie' : 'Película'}
-                        </p>
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isTv ? (
+                          <Tv className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                        ) : (
+                          <Film className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{label}</p>
+                          <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                            {isTv ? 'Serie' : 'Película'}
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -317,15 +476,40 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                       <span>Limpiar historial de vistos</span>
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {watchedIds.map((id) => (
-                      <div
-                        key={id}
-                        className={`rounded-xl border px-3 py-2 text-xs font-medium ${cardSubtleCls}`}
-                      >
-                        ID #{id}
-                      </div>
-                    ))}
+                  <div className="space-y-2">
+                    {watchedIds.map((id) => {
+                      const info = findMediaLabel(id);
+                      return (
+                        <div
+                          key={id}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${cardSubtleCls}`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            {info.isTv ? (
+                              <Tv className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                            ) : (
+                              <Film className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-semibold truncate">{info.title}</p>
+                              <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                                {info.subtitle}
+                              </p>
+                            </div>
+                          </div>
+                          {onRemoveWatchedItem && (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveWatchedItem(id)}
+                              title="Quitar de Vistos"
+                              className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 transition"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               )}
