@@ -880,17 +880,21 @@ export default function App() {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
-    const getRt = (it: any) => Number(it?.rtScore) || 0;
+    const getValidRt = (it: any): number | null => {
+      const val = Number(it?.rtScore);
+      return Number.isFinite(val) && val > 0 ? val : null;
+    };
 
-    const goodRtPool = [...pool]
-      .filter((it) => getRt(it) >= 70)
-      .sort((a, b) => getRt(b) - getRt(a));
+    const withRt = pool.filter((it) => getValidRt(it) !== null);
+    if (!withRt.length) return null;
+
+    const goodRtPool = [...withRt]
+      .filter((it) => (getValidRt(it) || 0) >= 70)
+      .sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
 
     const sourcePool = goodRtPool.length > 0
       ? goodRtPool
-      : [...pool].sort((a, b) => getRt(b) - getRt(a));
-
-    if (!sourcePool.length) return null;
+      : [...withRt].sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
 
     const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
@@ -1595,7 +1599,7 @@ export default function App() {
                   Mejor reseñada
                 </span>
                 <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
-                <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>RT {heroItem.rtScore}%</span>
+                <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ''}</span>
                 <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
                   <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
                 </span>
