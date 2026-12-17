@@ -880,22 +880,22 @@ export default function App() {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
-    const getValidRt = (it: any): number | null => {
-      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
-      const val = Number(raw);
-      return Number.isFinite(val) && val > 0 ? val : null;
+    const getScore = (it: any): number => {
+      const val = Number(it?.rtScore);
+      return Number.isFinite(val) && val > 0 ? val : 0;
     };
 
-    const withRt = pool
-      .filter((it) => getValidRt(it) !== null)
-      .sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
+    const realGood = [...pool]
+      .filter((it: any) => Boolean(it?.isRealRt) && getScore(it) >= 75)
+      .sort((a, b) => getScore(b) - getScore(a));
 
-    if (!withRt.length) return null;
+    const anyGood = [...pool]
+      .filter((it: any) => getScore(it) >= 75)
+      .sort((a, b) => getScore(b) - getScore(a));
 
-    const tier75 = withRt.filter((it) => (getValidRt(it) || 0) >= 75);
-    const tier60 = withRt.filter((it) => (getValidRt(it) || 0) >= 60);
+    const sourcePool = realGood.length > 0 ? realGood : anyGood;
+    if (!sourcePool.length) return null;
 
-    const sourcePool = tier75.length > 0 ? tier75 : tier60.length > 0 ? tier60 : withRt;
     const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
     return candidates[idx] || candidates[0] || null;
