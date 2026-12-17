@@ -2380,21 +2380,32 @@ export default function App() {
 
               {(selected?.mediaType === 'tv' || (extraDetails as any)?.series_status || (selected as any)?.series_status) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                    String((extraDetails as any)?.series_status || (selected as any)?.series_status || '') === 'Finalizada'
-                      ? 'bg-zinc-500/15 text-zinc-300 border-zinc-400/30'
-                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                  }`}>
-                    Estado de la serie: {String((extraDetails as any)?.series_status || (selected as any)?.series_status || 'En emisi?n')}
-                  </span>
+                  {(() => {
+                    const rawStatus = String((extraDetails as any)?.series_status || (selected as any)?.series_status || '').trim();
+                    const isEnded = /finaliz|conclu|ended|cancel/i.test(rawStatus);
+                    const labelStatus = rawStatus ? (isEnded ? 'Finalizada' : 'Continúa') : 'Continúa';
+                    return (
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                        isEnded
+                          ? (isLight ? 'bg-zinc-200 text-zinc-900 border-zinc-400' : 'bg-zinc-800 text-zinc-200 border-zinc-600')
+                          : (isLight ? 'bg-emerald-100 text-emerald-950 border-emerald-400' : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40')
+                      }`}>
+                        Estado de la serie: {labelStatus}
+                      </span>
+                    );
+                  })()}
                   {((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons) && (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                      isLight ? 'bg-sky-100 text-sky-950 border-sky-400' : 'bg-sky-500/20 text-sky-200 border-sky-400/40'
+                    }`}>
                       {Number((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons)}{' '}
                       {Number((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons) === 1 ? 'temporada' : 'temporadas'}
                     </span>
                   )}
                   {((extraDetails as any)?.current_season || (selected as any)?.current_season) && (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                      isLight ? 'bg-amber-100 text-amber-950 border-amber-400' : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                    }`}>
                       Temp. actual: T{Number((extraDetails as any)?.current_season || (selected as any)?.current_season)}
                     </span>
                   )}

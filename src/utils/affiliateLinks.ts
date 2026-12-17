@@ -19,7 +19,7 @@ export function buildAffiliateActions(
   const hasPrime = all.some((p) => p.includes('amazon') || p.includes('prime'));
   const hasApple = all.some((p) => p.includes('apple'));
 
-  if (hasPrime || providers.rent.length > 0 || providers.flatrate.length > 0) {
+  if (hasPrime || (providers?.rent || []).length > 0 || (providers?.flatrate || []).length > 0) {
     const base = `https://www.amazon.com.mx/s?k=${query}&i=instant-video`;
     actions.push({
       platform: 'Prime Video MX',
@@ -29,7 +29,7 @@ export function buildAffiliateActions(
     });
   }
 
-  if (hasApple || providers.rent.length > 0) {
+  if (hasApple || (providers?.rent || []).length > 0) {
     const base = `https://tv.apple.com/mx/search?term=${query}`;
     actions.push({
       platform: 'Apple TV MX',
