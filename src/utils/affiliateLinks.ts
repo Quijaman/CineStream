@@ -15,7 +15,7 @@ export function buildAffiliateActions(
   const query = encodeURIComponent(originalTitle || title);
   const actions: AffiliateAction[] = [];
 
-  const all = [...providers.free, ...providers.flatrate, ...providers.rent].map((p) => p.toLowerCase());
+  const all = [...(providers?.free || []), ...(providers?.flatrate || []), ...(providers?.rent || [])].map((p) => p.toLowerCase());
   const hasPrime = all.some((p) => p.includes('amazon') || p.includes('prime'));
   const hasApple = all.some((p) => p.includes('apple'));
 

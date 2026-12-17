@@ -2128,7 +2128,7 @@ export default function App() {
                       }`}>
                         {renderAccessBadge(item.accessModel)}
                         <span className={`text-[10px] sm:text-[11px] truncate max-w-[85px] sm:max-w-[115px] ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                          {item.providers.free[0] || item.providers.flatrate[0] || item.providers.rent[0] || 'Ficha'}
+                          {(item.providers?.free?.[0] || item.providers?.flatrate?.[0] || item.providers?.rent?.[0]) || 'Ficha'}
                         </span>
                       </div>
                     </div>
@@ -2378,6 +2378,28 @@ export default function App() {
                 </div>
               )}
 
+              {(selected?.mediaType === 'tv' || (extraDetails as any)?.series_status || (selected as any)?.series_status) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                    String((extraDetails as any)?.series_status || (selected as any)?.series_status || '') === 'Finalizada'
+                      ? 'bg-zinc-500/15 text-zinc-300 border-zinc-400/30'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                  }`}>
+                    Estado de la serie: {String((extraDetails as any)?.series_status || (selected as any)?.series_status || 'En emisi?n')}
+                  </span>
+                  {((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons) && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                      {Number((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons)}{' '}
+                      {Number((extraDetails as any)?.number_of_seasons || (selected as any)?.number_of_seasons) === 1 ? 'temporada' : 'temporadas'}
+                    </span>
+                  )}
+                  {((extraDetails as any)?.current_season || (selected as any)?.current_season) && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                      Temp. actual: T{Number((extraDetails as any)?.current_season || (selected as any)?.current_season)}
+                    </span>
+                  )}
+                </div>
+              )}
               <p className={`text-xs sm:text-sm ${isLight ? 'text-stone-700' : 'text-zinc-300'} leading-relaxed`}>{selected.overview}</p>
 
               {/* Ficha tecnica: Duracion, Clasificacion, Director y Reparto */}
