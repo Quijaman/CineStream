@@ -1585,6 +1585,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            setCollectionView('all');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
@@ -1610,10 +1611,15 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            setCollectionView('watchlist');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
-            isLight ? 'hover:bg-stone-100 text-rose-700' : 'hover:bg-zinc-900 text-rose-300'
+            collectionView === 'watchlist'
+              ? 'bg-rose-600 text-white'
+              : isLight
+                ? 'hover:bg-stone-100 text-rose-700'
+                : 'hover:bg-zinc-900 text-rose-300'
           }`}
         >
           <span>Por ver ({watchlist.length})</span>
