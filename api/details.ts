@@ -317,6 +317,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       first_air_date: data?.first_air_date || null,
       poster_path: data?.poster_path || null,
       mediaType,
+      number_of_seasons: mediaType === 'tv' ? (Number(data?.number_of_seasons) || null) : null,
+      current_season: mediaType === 'tv'
+        ? (Number(data?.last_episode_to_air?.season_number || data?.next_episode_to_air?.season_number) || null)
+        : null,
     });
   } catch {
     return res.status(200).json({

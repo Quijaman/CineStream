@@ -100,7 +100,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
-  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>(() => {
+  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null }>>(() => {
     try {
       const raw = localStorage.getItem('cinestream_resolved_watched_v1');
       return raw ? JSON.parse(raw) : {};
@@ -129,12 +129,12 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
     let cancelled = false;
     (async () => {
-      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
+      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null }> = {};
 
       for (const id of missingIds.slice(0, 60)) {
         if (cancelled) break;
         try {
-          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null } | null = null;
+          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null } | null = null;
 
           for (const mType of ['movie', 'tv'] as const) {
             const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
@@ -151,8 +151,10 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                 title: String(titleVal).trim(),
                 year: yr,
                 isTv: mType === 'tv',
-                posterUrl: posterVal,
-              };
+                  posterUrl: posterVal,
+                  seasonsCount: mType === 'tv' ? (Number(d?.number_of_seasons) || null) : null,
+                  currentSeason: mType === 'tv' ? (Number(d?.current_season) || null) : null,
+                };
               break;
             }
           }
@@ -346,7 +348,18 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
     if (resolved) {
       return {
         title: resolved.title,
-        subtitle: `${resolved.isTv ? 'Serie' : 'Película'}${resolved.year ? ` · ${resolved.year}` : ''}`,
+        subtitle: (() => {
+          const base = `${resolved.isTv ? 'Serie' : 'Película'}${resolved.year ? ` · ${resolved.year}` : ''}`;
+          if (!resolved.isTv) return base;
+          const parts: string[] = [base];
+          if (resolved.seasonsCount && resolved.seasonsCount > 0) {
+            parts.push(`${resolved.seasonsCount} ${resolved.seasonsCount === 1 ? 'temporada' : 'temporadas'}`);
+          }
+          if (resolved.currentSeason && resolved.currentSeason > 0) {
+            parts.push(`Temp. actual: T${resolved.currentSeason}`);
+          }
+          return parts.join(' · ');
+        })(),
         isTv: resolved.isTv,
         posterUrl: resolved.posterUrl,
       };
@@ -673,7 +686,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{label}</p>
                           <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                            {isTv ? 'Serie' : 'Película'}{item.year ? ` · ${item.year}` : ''}
+                            {isTv ? 'Serie' : 'Película'}{item.year ? ` · ${item.year}` : ''}{isTv && ((item as any).number_of_seasons || (item as any).seasons) ? ` · ${(item as any).number_of_seasons || (item as any).seasons} ${Number((item as any).number_of_seasons || (item as any).seasons) === 1 ? 'temporada' : 'temporadas'}` : ''}{isTv && ((item as any).current_season || (item as any).season_number) ? ` · Temp. actual: T${(item as any).current_season || (item as any).season_number}` : ''}
                           </p>
                         </div>
                       </div>
