@@ -1377,7 +1377,7 @@ export default function App() {
         )}
 
         {loading && collectionView === 'all' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className={`aspect-[2/3] rounded-2xl border animate-pulse ${
                 isLight ? 'bg-stone-200/80 border-stone-200' : 'bg-zinc-900/80 border-white/5'
