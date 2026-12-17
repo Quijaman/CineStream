@@ -22,6 +22,7 @@ const MOVIE_GENRES = [
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
   { id: '80', label: 'Crimen' },
+  { id: '10749', label: 'Romance' },
 ];
 
 const TV_GENRES = [
@@ -34,6 +35,7 @@ const TV_GENRES = [
   { id: '9648', label: 'Misterio' },
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
+  { id: '10749', label: 'Romance' },
 ];
 
 const STREAMING_PLATFORMS = [
