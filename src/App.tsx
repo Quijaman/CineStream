@@ -118,6 +118,15 @@ const MOOD_PRESETS = [
     tvGenre: '9648',
     minRt: false,
   },
+  {
+    id: 'romance',
+    emoji: '💘',
+    label: 'Romance',
+    description: 'Historias de amor, química y emociones intensas',
+    movieGenre: '10749',
+    tvGenre: '10749',
+    minRt: false,
+  },
 ];
 
 function getThemeByHour(): 'light' | 'dark' {
@@ -646,7 +655,7 @@ export default function App() {
     setCollectionView('all');
     if (preset === 'romance') {
       setCollectionView('all');
-      setGenre((prev) => (prev === '10749' ? '' : '10749'));
+      setGenre((prev) => { const nextG = prev === '10749' ? '' : '10749'; setSelectedMood(nextG === '10749' ? 'romance' : ''); return nextG; });
       if (tab === 'newest' || tab === 'popular') setTab('discover');
       return;
     }
