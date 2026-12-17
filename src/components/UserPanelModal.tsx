@@ -110,16 +110,10 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem('cinestream_resolved_watched_v1', JSON.stringify(resolvedWatchedMeta));
-    } catch {}
-  }, [resolvedWatchedMeta]);
-
-  useEffect(() => {
     if (!isOpen || !watchedIds.length) return;
-    const tmdbKey = (import.meta as any).env?.VITE_TMDB_API_KEY || '';
     const missingIds = watchedIds.filter((id) => {
-      if (resolvedWatchedMeta[id] && resolvedWatchedMeta[id].title && !resolvedWatchedMeta[id].title.startsWith('Título ID #')) {
+      const existing = resolvedWatchedMeta[id];
+      if (existing && existing.title && !existing.title.startsWith('Título ID #')) {
         return false;
       }
       const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
@@ -131,49 +125,28 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     let cancelled = false;
     (async () => {
       const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 35)) {
+      for (const id of missingIds.slice(0, 50)) {
         try {
           let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null } | null = null;
-          if (tmdbKey) {
-            for (const mType of ['movie', 'tv'] as const) {
-              const r = await fetch(`https://api.themoviedb.org/3/${mType}/${id}?api_key=${encodeURIComponent(tmdbKey)}&language=es-MX`);
-              if (r.ok) {
-                const d = await r.json();
-                const titleVal = d.title || d.name;
-                if (titleVal) {
-                  const dateVal = d.release_date || d.first_air_date || '';
-                  resolved = {
-                    title: titleVal,
-                    year: dateVal ? String(dateVal).slice(0, 4) : '',
-                    isTv: mType === 'tv',
-                    posterUrl: d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null,
-                  };
-                  break;
-                }
+          for (const mType of ['movie', 'tv'] as const) {
+            const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
+            if (res.ok) {
+              const d = await res.json();
+              const titleVal = d?.title || d?.name;
+              if (titleVal) {
+                const dateVal = d?.release_date || d?.first_air_date || '';
+                const yr = dateVal ? String(dateVal).slice(0, 4) : '';
+                const posterVal = d?.poster_path
+                  ? `https://image.tmdb.org/t/p/w200${d.poster_path}`
+                  : null;
+                resolved = {
+                  title: titleVal,
+                  year: yr,
+                  isTv: mType === 'tv',
+                  posterUrl: posterVal,
+                };
+                break;
               }
-            }
-          }
-          if (!resolved) {
-            for (const mType of ['movie', 'tv'] as const) {
-              for (const pg of [1, 2, 3]) {
-                const res = await fetch(`/api/catalog?mediaType=${mType}&page=${pg}`);
-                if (res.ok) {
-                  const payload = await res.json();
-                  const list = Array.isArray(payload?.results) ? payload.results : [];
-                  const hit = list.find((item: any) => Number(item?.id) === Number(id));
-                  if (hit) {
-                    const yr = hit.year || (hit.releaseDate ? String(hit.releaseDate).slice(0, 4) : '');
-                    resolved = {
-                      title: hit.title || hit.name || `Título #${id}`,
-                      year: yr,
-                      isTv: mType === 'tv',
-                      posterUrl: hit.poster || null,
-                    };
-                    break;
-                  }
-                }
-              }
-              if (resolved) break;
             }
           }
           if (resolved) {
