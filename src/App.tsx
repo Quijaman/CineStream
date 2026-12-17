@@ -449,7 +449,14 @@ export default function App() {
 
   const getHypeKey = (item: MediaItem) => `${item.mediaType}-${item.id}`;
 
-  const getHypeScore = (item: MediaItem) => hypedItems[getHypeKey(item)]?.score || 0;
+  const getHypeScore = (item?: MediaItem | null) => {
+    if (!item || item.id === undefined) return 0;
+    const byId = hypedItems?.[String(item.id)];
+    const byKey = hypedItems?.[getHypeKey(item)];
+    const entry = byId ?? byKey;
+    if (typeof entry === 'number') return entry;
+    return Number((entry as any)?.hypeScore ?? (entry as any)?.score ?? (entry as any)?.count ?? 0) || 0;
+  };
 
   const isHyped = (item: MediaItem) => getHypeScore(item) > 0;
 
@@ -701,7 +708,9 @@ export default function App() {
       collectionView === 'watchlist'
         ? [...watchlist]
         : collectionView === 'hyped'
-          ? hypedEntries.map((entry) => entry?.item).filter((it): it is MediaItem => Boolean(it && it.id !== undefined))
+          ? hypedEntries
+            .map((entry: any) => (entry && entry.item && entry.item.id !== undefined ? entry.item : entry))
+            .filter((it: any): it is MediaItem => Boolean(it && it.id !== undefined))
           : [...items];
 
     if (collectionView === 'all' && tab === 'popular') {
@@ -2051,7 +2060,7 @@ export default function App() {
                   }`}
                 >
                   <Flame className={`w-3.5 h-3.5 ${isHyped(selected) ? 'fill-zinc-950 text-zinc-950' : ''}`} />
-                  {isHyped(selected) ? `Hypeada (${getHypeScore(selected)}) +1` : 'Hypear'}
+                  {myHypeIds.includes(Number(selected?.id)) ? `Hypeada (${getHypeScore(selected)})` : getHypeScore(selected) > 0 ? `Hypear (${getHypeScore(selected)})` : 'Hypear'}
                 </button>
 
                 {isHyped(selected) && (
