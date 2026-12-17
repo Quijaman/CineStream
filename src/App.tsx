@@ -457,6 +457,8 @@ export default function App() {
     };
   }, []);
 
+  const lastSyncedUserRef = useRef<string | null>(null);
+
   const runCloudSync = useCallback(async () => {
     if (!supabase || !authUser) return;
     const client = supabase;
@@ -468,22 +470,23 @@ export default function App() {
 
       const remoteItems: any[] = (remoteWatchlist || [])
         .map((r: any) => r.item_data)
-        .filter((it: any) => it && it?.id !== undefined);
+        .filter((it: any) => it && it?.id !== undefined && it?.id !== null);
 
-      const mergedMap = new Map<string | number, any>();
+      const mergedMap = new Map<string, any>();
       for (const it of remoteItems) {
-        mergedMap.set(it?.id, it);
+        mergedMap.set(String(it.id), it);
       }
       for (const it of watchlist) {
-        if (it && it?.id !== undefined && !mergedMap.has(it?.id)) {
-          mergedMap.set(it?.id, it);
+        const key = String(it?.id ?? '');
+        if (key && !mergedMap.has(key)) {
+          mergedMap.set(key, it);
         }
       }
       const mergedList = Array.from(mergedMap.values());
       setWatchlist(mergedList);
 
-      const remoteIds = new Set(remoteItems.map((it: any) => it?.id));
-      const missingInCloud = mergedList.filter((it: any) => !remoteIds.has(it?.id));
+      const remoteKeySet = new Set(remoteItems.map((it: any) => String(it.id)));
+      const missingInCloud = mergedList.filter((it: any) => !remoteKeySet.has(String(it?.id ?? '')));
       if (missingInCloud.length > 0) {
         const rows = missingInCloud.map((it: any) => ({
           user_id: authUser.id,
@@ -503,7 +506,11 @@ export default function App() {
         .map((r: any) => Number(r.media_id))
         .filter(Number.isFinite);
 
-      const mergedWatched = Array.from(new Set([...remoteWatchedNums, ...watchedIds]));
+      const localWatchedNums = (watchedIds || [])
+        .map((id: any) => Number(id))
+        .filter(Number.isFinite);
+
+      const mergedWatched = Array.from(new Set([...remoteWatchedNums, ...localWatchedNums]));
       setWatchedIds(mergedWatched);
 
       const remoteWatchedSet = new Set(remoteWatchedNums);
@@ -521,6 +528,16 @@ export default function App() {
       console.error('Error sincronizando listas con Supabase:', e);
     }
   }, [authUser, watchlist, watchedIds]);
+
+  useEffect(() => {
+    if (!authUser?.id || !supabase) {
+      lastSyncedUserRef.current = null;
+      return;
+    }
+    if (lastSyncedUserRef.current === authUser.id) return;
+    lastSyncedUserRef.current = authUser.id;
+    runCloudSync();
+  }, [authUser?.id, runCloudSync]);
 
   
   const [hideWatched, setHideWatched] = useState(false);
