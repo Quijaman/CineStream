@@ -1551,9 +1551,9 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl rounded-t-3xl sm:rounded-3xl bg-zinc-900 text-zinc-100 border-t sm:border border-white/15 overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col"
+            className={`relative w-full max-w-3xl rounded-t-3xl sm:rounded-3xl ${isLight ? 'bg-white text-stone-900 border-stone-200' : 'bg-zinc-900 text-zinc-100 border-white/15'} border-t sm:border overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col`}
           >
-            <div className="relative h-44 sm:h-60 bg-zinc-950 shrink-0">
+            <div className={`relative h-44 sm:h-60 ${isLight ? 'bg-stone-200' : 'bg-zinc-950'} shrink-0`}>
               {selected.backdrop && (
                 <img
                   src={selected.backdrop}
@@ -1575,12 +1575,12 @@ export default function App() {
                   <img
                     src={selected.poster}
                     alt={selected.title}
-                    className="w-20 sm:w-28 rounded-xl shadow-xl border border-white/15 shrink-0"
+                    className={`w-20 sm:w-28 rounded-xl shadow-xl border ${isLight ? 'border-white' : 'border-white/15'} shrink-0`}
                   />
                 )}
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[11px] sm:text-xs px-2 py-0.5 rounded bg-white/10 text-zinc-200">{selected.year}</span>
+                    <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
                     <span className="text-[11px] sm:text-xs font-bold text-rose-400">RT {selected.rtScore}%</span>
                     <span className="text-[11px] sm:text-xs font-bold text-amber-400">★ {selected.imdbRating}</span>
                   </div>
@@ -1670,7 +1670,7 @@ export default function App() {
                 </div>
               )}
 
-              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">{selected.overview}</p>
+              <p className={`text-xs sm:text-sm ${isLight ? 'text-stone-700' : 'text-zinc-300'} leading-relaxed`}>{selected.overview}</p>
 
               {/* Ficha tecnica: Duracion, Clasificacion, Director y Reparto */}
               {loadingDetails ? (
@@ -1681,7 +1681,7 @@ export default function App() {
                 </div>
               ) : (
                 extraDetails && (extraDetails.runtime || extraDetails.certification || extraDetails.director || extraDetails.cast.length > 0) && (
-                  <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-white/10 space-y-2.5 text-xs">
+                  <div className={`p-3.5 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/60 border-white/10'} border space-y-2.5 text-xs`}>
                     <div className="flex flex-wrap items-center gap-2">
                       {extraDetails.certification && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
@@ -1689,15 +1689,15 @@ export default function App() {
                         </span>
                       )}
                       {extraDetails.runtime && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200 font-medium">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : 'bg-zinc-900 border-white/10 text-zinc-200'} border font-medium`}>
                           <Clock className="w-3.5 h-3.5 text-sky-400" /> {extraDetails.runtime}
                         </span>
                       )}
                       {extraDetails.director && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-200">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : 'bg-zinc-900 border-white/10 text-zinc-200'} border`}>
                           <Clapperboard className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span>
-                            <strong className="text-zinc-400 font-medium">
+                            <strong className={`${isLight ? 'text-stone-500' : 'text-zinc-400'} font-medium`}>
                               {selected.mediaType === 'tv' ? 'Creador:' : 'Dirección:'}
                             </strong>{' '}
                             {extraDetails.director}
@@ -1711,7 +1711,7 @@ export default function App() {
                         {extraDetails.genres.map((gName) => (
                           <span
                             key={gName}
-                            className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/10 text-zinc-200 border border-white/10"
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${isLight ? 'bg-stone-200/80 text-stone-800 border-stone-300/70' : 'bg-white/10 text-zinc-200 border-white/10'} border`}
                           >
                             {gName}
                           </span>
@@ -1720,16 +1720,16 @@ export default function App() {
                     )}
 
                     {extraDetails.cast.length > 0 && (
-                      <p className="text-[11px] text-zinc-400">
-                        <strong className="text-zinc-300 font-medium">Reparto principal:</strong>{' '}
+                      <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
+                        <strong className={`${isLight ? 'text-stone-800' : 'text-zinc-300'} font-medium`}>Reparto principal:</strong>{' '}
                         {extraDetails.cast.join(' · ')}
                       </p>
                     )}
 
                     {extraDetails.trivia && extraDetails.trivia.length > 0 && (
-                      <div className="pt-1.5 border-t border-white/10 space-y-1">
-                        <p className="text-[11px] font-semibold text-zinc-200">💡 Curiosidades y datos</p>
-                        <ul className="list-disc list-inside space-y-0.5 text-[11px] text-zinc-400">
+                      <div className={`pt-1.5 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} space-y-1`}>
+                        <p className={`text-[11px] font-semibold ${isLight ? 'text-stone-800' : 'text-zinc-200'}`}>💡 Curiosidades y datos</p>
+                        <ul className={`list-disc list-inside space-y-0.5 text-[11px] ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
                           {extraDetails.trivia.map((fact, idx) => (
                             <li key={idx}>{fact}</li>
                           ))}
@@ -1738,7 +1738,7 @@ export default function App() {
                     )}
 
                     {selected.mediaType === 'movie' && (
-                      <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <div className={`pt-2 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} flex flex-wrap items-center justify-between gap-2`}>
                         {extraDetails.youtubeFree ? (
                           <a
                             href={extraDetails.youtubeFree.url}
@@ -1765,7 +1765,7 @@ export default function App() {
                 )
               )}
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
+              <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">Dónde ver en México</h4>
                   <a
@@ -1915,7 +1915,7 @@ export default function App() {
                 )}
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
+              <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                     <Subtitles className="w-4 h-4 text-rose-500" /> Subtítulos (Subdivx)
