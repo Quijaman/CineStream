@@ -2819,6 +2819,11 @@ export default function App() {
           if (supabase) await supabase.auth.signOut();
         }}
         onProfileUpdated={(updatedUser) => setAuthUser(updatedUser)}
+      
+        onOpenMedia={(media) => {
+          setUserPanelOpen(false);
+          openDetails(media as any);
+        }}
       />
 </div>
   );

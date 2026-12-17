@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   X,
   Bookmark,
@@ -37,16 +37,16 @@ export interface CinemaAvatar {
 }
 
 export const CINEMA_AVATARS: CinemaAvatar[] = [
-  { id: 'clapper', label: 'Claqueta', emoji: '🎬', bg: 'from-rose-600 to-orange-500' },
-  { id: 'popcorn', label: 'Palomitas', emoji: '🍿', bg: 'from-amber-400 to-rose-500' },
-  { id: 'camera', label: 'Cámara', emoji: '🎥', bg: 'from-sky-500 to-indigo-600' },
-  { id: 'reel', label: 'Rollo 35mm', emoji: '🎞️', bg: 'from-zinc-700 to-slate-900' },
-  { id: 'masks', label: 'Drama', emoji: '🎭', bg: 'from-purple-600 to-fuchsia-600' },
-  { id: 'ticket', label: 'Boleto VIP', emoji: '🎟️', bg: 'from-emerald-500 to-teal-600' },
-  { id: 'oscar', label: 'Premio', emoji: '🏆', bg: 'from-yellow-400 to-amber-600' },
-  { id: 'scifi', label: 'Sci-Fi', emoji: '🛸', bg: 'from-cyan-500 to-blue-700' },
-  { id: 'horror', label: 'Terror', emoji: '👻', bg: 'from-violet-700 to-zinc-900' },
-  { id: 'glasses', label: '3D / Culto', emoji: '🕶️', bg: 'from-pink-600 to-rose-700' },
+  { id: 'clapper', label: 'Claqueta', emoji: 'ðŸŽ¬', bg: 'from-rose-600 to-orange-500' },
+  { id: 'popcorn', label: 'Palomitas', emoji: 'ðŸ¿', bg: 'from-amber-400 to-rose-500' },
+  { id: 'camera', label: 'CÃ¡mara', emoji: 'ðŸŽ¥', bg: 'from-sky-500 to-indigo-600' },
+  { id: 'reel', label: 'Rollo 35mm', emoji: 'ðŸŽžï¸', bg: 'from-zinc-700 to-slate-900' },
+  { id: 'masks', label: 'Drama', emoji: 'ðŸŽ­', bg: 'from-purple-600 to-fuchsia-600' },
+  { id: 'ticket', label: 'Boleto VIP', emoji: 'ðŸŽŸï¸', bg: 'from-emerald-500 to-teal-600' },
+  { id: 'oscar', label: 'Premio', emoji: 'ðŸ†', bg: 'from-yellow-400 to-amber-600' },
+  { id: 'scifi', label: 'Sci-Fi', emoji: 'ðŸ›¸', bg: 'from-cyan-500 to-blue-700' },
+  { id: 'horror', label: 'Terror', emoji: 'ðŸ‘»', bg: 'from-violet-700 to-zinc-900' },
+  { id: 'glasses', label: '3D / Culto', emoji: 'ðŸ•¶ï¸', bg: 'from-pink-600 to-rose-700' },
 ];
 
 export function getCinemaAvatar(avatarId?: string | null): CinemaAvatar | null {
@@ -80,6 +80,15 @@ interface UserPanelModalProps {
   onClearWatched: () => void;
   onSignOut: () => Promise<void> | void;
   onProfileUpdated?: (updatedUser: User) => void;
+  onOpenMedia?: (media: {
+    id: number | string;
+    title?: string;
+    name?: string;
+    mediaType?: 'movie' | 'tv';
+    poster?: string | null;
+    posterPath?: string | null;
+    year?: string;
+  }) => void;
 }
 
 export const UserPanelModal: React.FC<UserPanelModalProps> = ({
@@ -97,10 +106,11 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   onClearWatched,
   onSignOut,
   onProfileUpdated,
+  onOpenMedia,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
-  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null }>>(() => {
+  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null }>>(() => {
     try {
       const raw = localStorage.getItem('cinestream_resolved_watched_v1');
       return raw ? JSON.parse(raw) : {};
@@ -117,7 +127,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       .filter((id) => {
         if (!Number.isFinite(id)) return false;
         const existing = resolvedWatchedMeta[id];
-        if (existing && existing.title && !existing.title.startsWith('Título ID #')) {
+        if (existing && existing.title && !existing.title.startsWith('TÃ­tulo ID #')) {
           return false;
         }
         const inWatch = watchlist.some((w) => Number(w.id) === id);
@@ -129,12 +139,12 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
     let cancelled = false;
     (async () => {
-      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null }> = {};
+      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null }> = {};
 
       for (const id of missingIds.slice(0, 60)) {
         if (cancelled) break;
         try {
-          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null } | null = null;
+          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null } | null = null;
 
           for (const mType of ['movie', 'tv'] as const) {
             const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
@@ -154,6 +164,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                   posterUrl: posterVal,
                   seasonsCount: mType === 'tv' ? (Number(d?.number_of_seasons) || null) : null,
                   currentSeason: mType === 'tv' ? (Number(d?.current_season) || null) : null,
+                  seriesStatus: mType === 'tv' ? (d?.series_status || null) : null,
                 };
               break;
             }
@@ -216,7 +227,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
     const trimmed = nameInput.trim();
     if (!trimmed) {
-      setNameFeedback({ type: 'err', text: 'Escribe un nombre de usuario válido.' });
+      setNameFeedback({ type: 'err', text: 'Escribe un nombre de usuario vÃ¡lido.' });
       return;
     }
     if (trimmed.length > 40) {
@@ -224,7 +235,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       return;
     }
     if (!supabase) {
-      setNameFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      setNameFeedback({ type: 'err', text: 'Supabase no estÃ¡ disponible en este entorno.' });
       return;
     }
 
@@ -253,7 +264,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     setAvatarFeedback(null);
 
     if (!supabase) {
-      setAvatarFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      setAvatarFeedback({ type: 'err', text: 'Supabase no estÃ¡ disponible en este entorno.' });
       return;
     }
 
@@ -282,15 +293,15 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     setPasswordFeedback(null);
 
     if (newPassword.length < 6) {
-      setPasswordFeedback({ type: 'err', text: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+      setPasswordFeedback({ type: 'err', text: 'La nueva contraseÃ±a debe tener al menos 6 caracteres.' });
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setPasswordFeedback({ type: 'err', text: 'Las contraseñas no coinciden.' });
+      setPasswordFeedback({ type: 'err', text: 'Las contraseÃ±as no coinciden.' });
       return;
     }
     if (!supabase) {
-      setPasswordFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      setPasswordFeedback({ type: 'err', text: 'Supabase no estÃ¡ disponible en este entorno.' });
       return;
     }
 
@@ -298,14 +309,14 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        setPasswordFeedback({ type: 'err', text: error.message || 'No se pudo cambiar la contraseña.' });
+        setPasswordFeedback({ type: 'err', text: error.message || 'No se pudo cambiar la contraseÃ±a.' });
       } else {
         setNewPassword('');
         setConfirmNewPassword('');
-        setPasswordFeedback({ type: 'ok', text: 'Contraseña actualizada correctamente.' });
+        setPasswordFeedback({ type: 'ok', text: 'ContraseÃ±a actualizada correctamente.' });
       }
     } catch {
-      setPasswordFeedback({ type: 'err', text: 'Error al actualizar la contraseña.' });
+      setPasswordFeedback({ type: 'err', text: 'Error al actualizar la contraseÃ±a.' });
     } finally {
       setSavingPassword(false);
     }
@@ -338,8 +349,8 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
       const isTv = match.mediaType === 'tv';
       const yr = match.year || (match.releaseDate ? String(match.releaseDate).slice(0, 4) : '');
       return {
-        title: match.title || match.name || `Título #${id}`,
-        subtitle: `${isTv ? 'Serie' : 'Película'}${yr ? ` · ${yr}` : ''}`,
+        title: match.title || match.name || `TÃ­tulo #${id}`,
+        subtitle: `${isTv ? 'Serie' : 'PelÃ­cula'}${yr ? ` Â· ${yr}` : ''}`,
         isTv,
         posterUrl: getPosterUrl(match),
       };
@@ -349,7 +360,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
       return {
         title: resolved.title,
         subtitle: (() => {
-          const base = `${resolved.isTv ? 'Serie' : 'Película'}${resolved.year ? ` · ${resolved.year}` : ''}`;
+          const base = `${resolved.isTv ? 'Serie' : 'PelÃ­cula'}${resolved.year ? ` Â· ${resolved.year}` : ''}`;
           if (!resolved.isTv) return base;
           const parts: string[] = [base];
           if (resolved.seasonsCount && resolved.seasonsCount > 0) {
@@ -358,14 +369,17 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
           if (resolved.currentSeason && resolved.currentSeason > 0) {
             parts.push(`Temp. actual: T${resolved.currentSeason}`);
           }
-          return parts.join(' · ');
+          if (resolved.seriesStatus) {
+            parts.push(String(resolved.seriesStatus));
+          }
+          return parts.join(' Â· ');
         })(),
         isTv: resolved.isTv,
         posterUrl: resolved.posterUrl,
       };
     }
     return {
-      title: `Título ID #${id}`,
+      title: `TÃ­tulo ID #${id}`,
       subtitle: 'Marcado como visto',
       isTv: false,
       posterUrl: null,
@@ -432,7 +446,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
             }`}
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>{signingOut ? 'Saliendo...' : 'Cerrar sesión'}</span>
+            <span>{signingOut ? 'Saliendo...' : 'Cerrar sesiÃ³n'}</span>
           </button>
         </div>
 
@@ -477,7 +491,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                   </div>
                   <p className="mt-1.5 text-2xl font-bold">{watchlist.length}</p>
                   <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                    Títulos guardados para ver
+                    TÃ­tulos guardados para ver
                   </p>
                 </div>
 
@@ -496,7 +510,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
               <div className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${cardSubtleCls}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold flex items-center gap-1.5">
-                    <span>Avatar cinéfilo</span>
+                    <span>Avatar cinÃ©filo</span>
                   </span>
                   {savingAvatar && <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" />}
                 </div>
@@ -530,10 +544,10 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                 <div className="space-y-0.5">
                   <p className="font-semibold flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                    <span>Sincronización en la nube</span>
+                    <span>SincronizaciÃ³n en la nube</span>
                   </p>
                   <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                    {lastSyncAt ? `Última sincronización: ${lastSyncAt}` : 'Sincronización activa al iniciar sesión'}
+                    {lastSyncAt ? `Ãšltima sincronizaciÃ³n: ${lastSyncAt}` : 'SincronizaciÃ³n activa al iniciar sesiÃ³n'}
                   </p>
                 </div>
                 {onForceSync && (
@@ -586,14 +600,14 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
               <form onSubmit={handleChangePassword} className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${cardSubtleCls}`}>
                 <label className="flex items-center gap-1.5 font-semibold">
                   <KeyRound className="h-3.5 w-3.5 text-rose-500" />
-                  <span>Cambiar contraseña</span>
+                  <span>Cambiar contraseÃ±a</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Nueva contraseña (mín. 6)"
+                    placeholder="Nueva contraseÃ±a (mÃ­n. 6)"
                     autoComplete="new-password"
                     className={`rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
                   />
@@ -601,7 +615,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                     type="password"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Confirmar contraseña"
+                    placeholder="Confirmar contraseÃ±a"
                     autoComplete="new-password"
                     className={`rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
                   />
@@ -616,7 +630,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                     className="inline-flex items-center gap-1 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition shrink-0"
                   >
                     {savingPassword && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>Actualizar contraseña</span>
+                    <span>Actualizar contraseÃ±a</span>
                   </button>
                 </div>
                 {passwordFeedback && (
@@ -643,7 +657,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                     onClick={() => setMediaFilter('movie')}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'movie' ? 'bg-amber-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
                   >
-                    Películas
+                    PelÃ­culas
                   </button>
                   <button
                     type="button"
@@ -655,11 +669,11 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                 </div>
               {watchlist.length === 0 ? (
                 <p className={`py-8 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                  Aún no tienes títulos en tu lista.
+                  AÃºn no tienes tÃ­tulos en tu lista.
                 </p>
               ) : (
                 watchlist.map((item) => {
-                  const label = item.title || item.name || `Título #${item.id}`;
+                  const label = item.title || item.name || `TÃ­tulo #${item.id}`;
                   const isTv = item.mediaType === 'tv';
                   const posterUrl = getPosterUrl(item);
                   return (
@@ -686,7 +700,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{label}</p>
                           <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                            {isTv ? 'Serie' : 'Película'}{item.year ? ` · ${item.year}` : ''}{isTv && ((item as any).number_of_seasons || (item as any).seasons) ? ` · ${(item as any).number_of_seasons || (item as any).seasons} ${Number((item as any).number_of_seasons || (item as any).seasons) === 1 ? 'temporada' : 'temporadas'}` : ''}{isTv && ((item as any).current_season || (item as any).season_number) ? ` · Temp. actual: T${(item as any).current_season || (item as any).season_number}` : ''}
+                            {isTv ? 'Serie' : 'PelÃ­cula'}{item.year ? ` Â· ${item.year}` : ''}{isTv && ((item as any).number_of_seasons || (item as any).seasons) ? ` Â· ${(item as any).number_of_seasons || (item as any).seasons} ${Number((item as any).number_of_seasons || (item as any).seasons) === 1 ? 'temporada' : 'temporadas'}` : ''}{isTv && ((item as any).current_season || (item as any).season_number) ? ` Â· Temp. actual: T${(item as any).current_season || (item as any).season_number}` : ''}
                           </p>
                         </div>
                       </div>
@@ -709,7 +723,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
             <div className="space-y-2.5">
               {watchedIds.length === 0 ? (
                 <p className={`py-8 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                  No has marcado títulos como vistos todavía.
+                  No has marcado tÃ­tulos como vistos todavÃ­a.
                 </p>
               ) : (
                 <>
@@ -737,7 +751,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                     onClick={() => setMediaFilter('movie')}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${mediaFilter === 'movie' ? 'bg-amber-600 text-white' : isLight ? 'bg-stone-200/80 text-stone-700 hover:bg-stone-300' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
                   >
-                    Películas
+                    PelÃ­culas
                   </button>
                   <button
                     type="button"
@@ -775,7 +789,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <p className="font-semibold truncate">{info.title}</p>
                                 <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${info.isTv ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}`}>
-                                  {info.isTv ? 'Serie' : 'Película'}
+                                  {info.isTv ? 'Serie' : 'PelÃ­cula'}
                                 </span>
                               </div>
                               <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
