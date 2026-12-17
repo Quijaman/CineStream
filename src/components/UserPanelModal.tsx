@@ -23,9 +23,46 @@ export interface PanelMediaItem {
   title?: string;
   name?: string;
   mediaType?: string;
+  poster?: string | null;
   posterPath?: string | null;
   releaseDate?: string;
   year?: number | string;
+}
+
+export interface CinemaAvatar {
+  id: string;
+  label: string;
+  emoji: string;
+  bg: string;
+}
+
+export const CINEMA_AVATARS: CinemaAvatar[] = [
+  { id: 'clapper', label: 'Claqueta', emoji: '🎬', bg: 'from-rose-600 to-orange-500' },
+  { id: 'popcorn', label: 'Palomitas', emoji: '🍿', bg: 'from-amber-400 to-rose-500' },
+  { id: 'camera', label: 'Cámara', emoji: '🎥', bg: 'from-sky-500 to-indigo-600' },
+  { id: 'reel', label: 'Rollo 35mm', emoji: '🎞️', bg: 'from-zinc-700 to-slate-900' },
+  { id: 'masks', label: 'Drama', emoji: '🎭', bg: 'from-purple-600 to-fuchsia-600' },
+  { id: 'ticket', label: 'Boleto VIP', emoji: '🎟️', bg: 'from-emerald-500 to-teal-600' },
+  { id: 'oscar', label: 'Premio', emoji: '🏆', bg: 'from-yellow-400 to-amber-600' },
+  { id: 'scifi', label: 'Sci-Fi', emoji: '🛸', bg: 'from-cyan-500 to-blue-700' },
+  { id: 'horror', label: 'Terror', emoji: '👻', bg: 'from-violet-700 to-zinc-900' },
+  { id: 'glasses', label: '3D / Culto', emoji: '🕶️', bg: 'from-pink-600 to-rose-700' },
+];
+
+export function getCinemaAvatar(avatarId?: string | null): CinemaAvatar | null {
+  if (!avatarId) return null;
+  return CINEMA_AVATARS.find((a) => a.id === avatarId) || null;
+}
+
+function getPosterUrl(item?: PanelMediaItem | null): string | null {
+  if (!item) return null;
+  if (item.poster) return item.poster;
+  if (item.posterPath) {
+    return item.posterPath.startsWith('http')
+      ? item.posterPath
+      : `https://image.tmdb.org/t/p/w185${item.posterPath}`;
+  }
+  return null;
 }
 
 interface UserPanelModalProps {
@@ -69,10 +106,15 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     (user?.user_metadata?.full_name as string | undefined)?.trim() ||
     user?.email?.split('@')[0] ||
     'Miembro';
+  const currentAvatarId = (user?.user_metadata?.avatar_id as string | undefined) || '';
 
   const [nameInput, setNameInput] = useState(currentName);
   const [savingName, setSavingName] = useState(false);
   const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [selectedAvatar, setSelectedAvatar] = useState(currentAvatarId);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -81,13 +123,17 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
   useEffect(() => {
     setNameInput(currentName);
+    setSelectedAvatar(currentAvatarId);
     setNameFeedback(null);
+    setAvatarFeedback(null);
     setNewPassword('');
     setConfirmNewPassword('');
     setPasswordFeedback(null);
-  }, [currentName, isOpen]);
+  }, [currentName, currentAvatarId, isOpen]);
 
   if (!isOpen || !user) return null;
+
+  const activeAvatar = getCinemaAvatar(selectedAvatar || currentAvatarId);
 
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +170,35 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       setNameFeedback({ type: 'err', text: 'Error al guardar el nuevo nombre.' });
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const handleSelectAvatar = async (avatarId: string) => {
+    setSelectedAvatar(avatarId);
+    setAvatarFeedback(null);
+
+    if (!supabase) {
+      setAvatarFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      return;
+    }
+
+    setSavingAvatar(true);
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        data: { avatar_id: avatarId },
+      });
+      if (error) {
+        setAvatarFeedback({ type: 'err', text: error.message || 'No se pudo guardar el avatar.' });
+      } else {
+        if (data.user && onProfileUpdated) {
+          onProfileUpdated(data.user);
+        }
+        setAvatarFeedback({ type: 'ok', text: 'Avatar actualizado.' });
+      }
+    } catch {
+      setAvatarFeedback({ type: 'err', text: 'Error al actualizar el avatar.' });
+    } finally {
+      setSavingAvatar(false);
     }
   };
 
@@ -181,7 +256,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     }
   };
 
-  const findMediaLabel = (id: number): { title: string; subtitle: string; isTv: boolean } => {
+  const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
     const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
     const match = fromWatchlist || fromCatalog;
@@ -192,12 +267,14 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
         title: match.title || match.name || `Título #${id}`,
         subtitle: `${isTv ? 'Serie' : 'Película'}${yr ? ` · ${yr}` : ''}`,
         isTv,
+        posterUrl: getPosterUrl(match),
       };
     }
     return {
       title: `Título ID #${id}`,
       subtitle: 'Marcado como visto',
       isTv: false,
+      posterUrl: null,
     };
   };
 
@@ -229,9 +306,18 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-current/10 pr-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600/15 text-rose-500 font-bold text-base">
-              {currentName.charAt(0).toUpperCase()}
-            </div>
+            {activeAvatar ? (
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${activeAvatar.bg} text-2xl shadow-md ring-2 ring-white/20`}
+                title={activeAvatar.label}
+              >
+                {activeAvatar.emoji}
+              </div>
+            ) : (
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-600/15 text-rose-500 font-bold text-lg">
+                {currentName.charAt(0).toUpperCase()}
+              </div>
+            )}
             <div>
               <h2 className="text-lg font-bold leading-tight">{currentName}</h2>
               <p className={`flex items-center gap-1.5 text-xs ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
@@ -311,6 +397,39 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                     Historial sincronizado
                   </p>
                 </div>
+              </div>
+
+              <div className={`rounded-xl border p-3.5 text-xs space-y-2.5 ${cardSubtleCls}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold flex items-center gap-1.5">
+                    <span>Avatar cinéfilo</span>
+                  </span>
+                  {savingAvatar && <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" />}
+                </div>
+                <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                  {CINEMA_AVATARS.map((av) => {
+                    const isActive = (selectedAvatar || currentAvatarId) === av.id;
+                    return (
+                      <button
+                        key={av.id}
+                        type="button"
+                        disabled={savingAvatar}
+                        onClick={() => handleSelectAvatar(av.id)}
+                        title={av.label}
+                        className={`flex aspect-square items-center justify-center rounded-full bg-gradient-to-br ${av.bg} text-lg transition transform hover:scale-105 ${
+                          isActive ? 'ring-2 ring-rose-500 ring-offset-2 ring-offset-zinc-950 scale-105' : 'opacity-85 hover:opacity-100'
+                        }`}
+                      >
+                        {av.emoji}
+                      </button>
+                    );
+                  })}
+                </div>
+                {avatarFeedback && (
+                  <p className={`text-[11px] font-medium ${avatarFeedback.type === 'ok' ? 'text-emerald-500' : 'text-red-500'}`}>
+                    {avatarFeedback.text}
+                  </p>
+                )}
               </div>
 
               <div className={`rounded-xl border p-3.5 text-xs flex flex-wrap items-center justify-between gap-2 ${cardSubtleCls}`}>
@@ -425,21 +544,32 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                 watchlist.map((item) => {
                   const label = item.title || item.name || `Título #${item.id}`;
                   const isTv = item.mediaType === 'tv';
+                  const posterUrl = getPosterUrl(item);
                   return (
                     <div
                       key={String(item.id)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${cardSubtleCls}`}
+                      className={`flex items-center justify-between gap-2.5 rounded-xl border p-2 text-xs ${cardSubtleCls}`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {isTv ? (
-                          <Tv className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {posterUrl ? (
+                          <img
+                            src={posterUrl}
+                            alt={label}
+                            className="h-14 w-10 rounded-lg object-cover shrink-0 bg-zinc-800"
+                          />
                         ) : (
-                          <Film className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                          <div className="flex h-14 w-10 items-center justify-center rounded-lg bg-zinc-800/70 shrink-0">
+                            {isTv ? (
+                              <Tv className="h-4 w-4 text-sky-400" />
+                            ) : (
+                              <Film className="h-4 w-4 text-rose-400" />
+                            )}
+                          </div>
                         )}
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{label}</p>
                           <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                            {isTv ? 'Serie' : 'Película'}
+                            {isTv ? 'Serie' : 'Película'}{item.year ? ` · ${item.year}` : ''}
                           </p>
                         </div>
                       </div>
@@ -447,7 +577,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                         type="button"
                         onClick={() => onRemoveWatchlist(item.id)}
                         title="Quitar de Mi Lista"
-                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 transition"
+                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 transition shrink-0"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -478,17 +608,27 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                   </div>
                   <div className="space-y-2">
                     {watchedIds.map((id) => {
-                      const info = findMediaLabel(id);
+                      const info = findMediaInfo(id);
                       return (
                         <div
                           key={id}
-                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${cardSubtleCls}`}
+                          className={`flex items-center justify-between gap-2.5 rounded-xl border p-2 text-xs ${cardSubtleCls}`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {info.isTv ? (
-                              <Tv className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {info.posterUrl ? (
+                              <img
+                                src={info.posterUrl}
+                                alt={info.title}
+                                className="h-14 w-10 rounded-lg object-cover shrink-0 bg-zinc-800"
+                              />
                             ) : (
-                              <Film className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                              <div className="flex h-14 w-10 items-center justify-center rounded-lg bg-zinc-800/70 shrink-0">
+                                {info.isTv ? (
+                                  <Tv className="h-4 w-4 text-sky-400" />
+                                ) : (
+                                  <Film className="h-4 w-4 text-emerald-400" />
+                                )}
+                              </div>
                             )}
                             <div className="min-w-0">
                               <p className="font-semibold truncate">{info.title}</p>
@@ -502,7 +642,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                               type="button"
                               onClick={() => onRemoveWatchedItem(id)}
                               title="Quitar de Vistos"
-                              className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 transition"
+                              className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 transition shrink-0"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
