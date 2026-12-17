@@ -1055,16 +1055,7 @@ export default function App() {
               >
                 {(() => {
                   const av = getCinemaAvatar(authUser.user_metadata?.avatar_id as string | undefined);
-                {(() => {
-                  const av = getCinemaAvatar(authUser.user_metadata?.avatar_id as string | undefined);
                   const displayName = (authUser.user_metadata?.full_name as string | undefined)?.trim() || authUser.email?.split('@')[0] || 'Cuenta';
-                  return (
-                    <span className="inline-flex items-center gap-1.5">
-                      {av && <span className="text-sm leading-none">{av.emoji}</span>}
-                      <span>{displayName}</span>
-                    </span>
-                  );
-                })()}
                   return (
                     <span className="inline-flex items-center gap-1.5">
                       {av && <span className="text-sm leading-none">{av.emoji}</span>}
