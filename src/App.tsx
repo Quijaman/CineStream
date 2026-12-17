@@ -226,7 +226,7 @@ export default function App() {
       .eq('user_id', authUser.id)
       .then(({ data }) => {
         if (Array.isArray(data)) {
-          setMyHypeIds(data.map((r: any) => Number(r.media_id)).filter(Number.isFinite));
+          setMyHypeIds((data || []).filter(Boolean).map((r: any) => Number(r.media_id)).filter(Number.isFinite));
         }
       });
   }, [authUser]);
@@ -569,7 +569,7 @@ export default function App() {
   const toggleWatchlist = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setWatchlist((prev) => {
-      const exists = prev.some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
+      const exists = (prev || []).filter(Boolean).some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
       const next = exists
         ? prev.filter((x) => !(x?.id === item.id && x.mediaType === item.mediaType))
         : [...prev, item];
@@ -643,7 +643,7 @@ export default function App() {
   };
 
   const isInWatchlist = (item: MediaItem) =>
-    watchlist.some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
+    (watchlist || []).filter(Boolean).some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
 
   const isWatched = (id: number) => watchedIds.includes(id);
 
@@ -715,7 +715,7 @@ export default function App() {
           ...(it.providers?.flatrate || []),
           ...(it.providers?.rent || []),
         ].map((p) => p.toLowerCase());
-        return allProviders.some((p) => p.includes(needle));
+        return (allProviders || []).filter(Boolean).some((p) => p.includes(needle));
       });
     }
 
@@ -836,7 +836,7 @@ export default function App() {
               ...(it.providers?.flatrate || []),
               ...(it.providers?.rent || []),
             ].map((p) => p.toLowerCase());
-            return allProviders.some((p) => p.includes(needle));
+            return (allProviders || []).filter(Boolean).some((p) => p.includes(needle));
           });
         }
         if (awardsOnly) {
