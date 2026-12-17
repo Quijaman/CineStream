@@ -877,16 +877,22 @@ export default function App() {
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, internationalOnly, originLang]);
 
   const heroItem = useMemo(() => {
-    const pool = items.filter((it) => Boolean(it.backdrop || it.poster));
+    const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
-    const topRatedPool = [...pool]
-      .filter((it) => typeof it.rtScore === 'number' && it.rtScore >= 80)
-      .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
+    const getRt = (it: any) => Number(it?.rtScore) || 0;
 
-    if (!topRatedPool.length) return null;
+    const goodRtPool = [...pool]
+      .filter((it) => getRt(it) >= 70)
+      .sort((a, b) => getRt(b) - getRt(a));
 
-    const candidates = topRatedPool.slice(0, Math.min(8, topRatedPool.length));
+    const sourcePool = goodRtPool.length > 0
+      ? goodRtPool
+      : [...pool].sort((a, b) => getRt(b) - getRt(a));
+
+    if (!sourcePool.length) return null;
+
+    const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
     return candidates[idx] || candidates[0] || null;
   }, [items, debouncedQuery, collectionView, heroSeed]);
