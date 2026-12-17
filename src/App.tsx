@@ -1600,7 +1600,7 @@ export default function App() {
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold border active:scale-[0.96] transition-all duration-200 ${
                     isHyped(selected)
                       ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 border-amber-300 text-zinc-950 shadow-md shadow-orange-500/25'
-                      : 'bg-orange-500/15 border-orange-400/35 text-orange-300 hover:bg-orange-500/25'
+                      : isLight ? 'bg-orange-50 border-orange-300 text-orange-900 hover:bg-orange-100' : 'bg-orange-500/15 border-orange-400/35 text-orange-300 hover:bg-orange-500/25'
                   }`}
                 >
                   <Flame className={`w-3.5 h-3.5 ${isHyped(selected) ? 'fill-zinc-950 text-zinc-950' : ''}`} />
@@ -1647,7 +1647,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleCopyForTv(selected)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-white/10 active:scale-[0.98] transition-all duration-200"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300' : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border-white/10'} border active:scale-[0.98] transition-all duration-200`}
                 >
                   {copiedTitle ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedTitle ? 'Copiado' : 'Copiar título'}
@@ -1657,15 +1657,15 @@ export default function App() {
                   href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} official trailer`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium bg-red-950/75 hover:bg-red-900/75 text-red-200 border border-red-500/30 active:scale-[0.98] transition-all duration-200"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium ${isLight ? 'bg-red-50 hover:bg-red-100 text-red-900 border-red-300' : 'bg-red-950/75 hover:bg-red-900/75 text-red-200 border-red-500/30'} border active:scale-[0.98] transition-all duration-200`}
                 >
                   <Youtube className="w-3.5 h-3.5" /> Tráiler
                 </a>
               </div>
 
               {selected.awards && selected.awards !== 'N/A' && (
-                <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className={`px-3.5 py-2 rounded-xl ${isLight ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-amber-500/10 border-amber-500/25 text-amber-200'} border text-xs flex items-center gap-2`}>
+                  <Award className={`w-4 h-4 ${isLight ? 'text-amber-700' : 'text-amber-400'} shrink-0`} />
                   <span>{formatBottomAwards(selected.awards)}</span>
                 </div>
               )}
@@ -1675,16 +1675,16 @@ export default function App() {
               {/* Ficha tecnica: Duracion, Clasificacion, Director y Reparto */}
               {loadingDetails ? (
                 <div className="flex flex-wrap gap-2 animate-pulse">
-                  <div className="h-7 w-24 rounded-lg bg-zinc-800" />
-                  <div className="h-7 w-28 rounded-lg bg-zinc-800" />
-                  <div className="h-7 w-40 rounded-lg bg-zinc-800" />
+                  <div className={`h-7 w-24 rounded-lg ${isLight ? 'bg-stone-200' : 'bg-zinc-800'}`} />
+                  <div className={`h-7 w-28 rounded-lg ${isLight ? 'bg-stone-200' : 'bg-zinc-800'}`} />
+                  <div className={`h-7 w-40 rounded-lg ${isLight ? 'bg-stone-200' : 'bg-zinc-800'}`} />
                 </div>
               ) : (
                 extraDetails && (extraDetails.runtime || extraDetails.certification || extraDetails.director || extraDetails.cast.length > 0) && (
                   <div className={`p-3.5 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/60 border-white/10'} border space-y-2.5 text-xs`}>
                     <div className="flex flex-wrap items-center gap-2">
                       {extraDetails.certification && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${isLight ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-amber-500/15 border-amber-400/35 text-amber-300'} border font-bold`}>
                           <ShieldAlert className="w-3.5 h-3.5" /> Clasif. {extraDetails.certification}
                         </span>
                       )}
@@ -1754,7 +1754,7 @@ export default function App() {
                             href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.title} ${selected.year} pelicula completa`)}&sp=EgIYAg%253D%253D`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 text-xs font-medium transition"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${isLight ? 'bg-red-50 hover:bg-red-100 border-red-300 text-red-900' : 'bg-red-500/15 hover:bg-red-500/25 border-red-400/30 text-red-300'} border text-xs font-medium transition`}
                           >
                             <span>▶ Buscar película completa en YouTube (+20 min)</span>
                           </a>
@@ -1767,7 +1767,7 @@ export default function App() {
 
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">Dónde ver en México</h4>
+                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Dónde ver en México</h4>
                   <a
                     href={selected.rtSearchUrl}
                     target="_blank"
