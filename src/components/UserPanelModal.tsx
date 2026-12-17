@@ -100,6 +100,56 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
+  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>({});
+
+  useEffect(() => {
+    if (!isOpen || !watchedIds.length) return;
+    const missingIds = watchedIds.filter((id) => {
+      if (resolvedWatchedMeta[id]) return false;
+      const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
+      const inCat = catalogItems.some((c) => Number(c.id) === Number(id));
+      return !inWatch && !inCat;
+    });
+    if (!missingIds.length) return;
+
+    let cancelled = false;
+    (async () => {
+      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
+      for (const id of missingIds.slice(0, 25)) {
+        try {
+          let found: any = null;
+          for (const mType of ['movie', 'tv'] as const) {
+            const res = await fetch(`/api/details?id=${id}&mediaType=${mType}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && (data.title || data.name)) {
+                found = { data, isTv: mType === 'tv' };
+                break;
+              }
+            }
+          }
+          if (found) {
+            const d = found.data;
+            const yr = d.year || (d.releaseDate ? String(d.releaseDate).slice(0, 4) : (d.release_date ? String(d.release_date).slice(0, 4) : (d.first_air_date ? String(d.first_air_date).slice(0, 4) : '')));
+            const poster = d.poster || (d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null);
+            updates[id] = {
+              title: d.title || d.name || `Título #${id}`,
+              year: yr,
+              isTv: found.isTv,
+              posterUrl: poster,
+            };
+          }
+        } catch {}
+      }
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setResolvedWatchedMeta((prev) => ({ ...prev, ...updates }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
   const [signingOut, setSigningOut] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
 
@@ -256,61 +306,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       setSigningOut(false);
     }
   };
-
-  
-  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>({});
-
-  useEffect(() => {
-    if (!isOpen || !watchedIds.length) return;
-    const missingIds = watchedIds.filter((id) => {
-      if (resolvedWatchedMeta[id]) return false;
-      const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
-      const inCat = catalogItems.some((c) => Number(c.id) === Number(id));
-      return !inWatch && !inCat;
-    });
-    if (!missingIds.length) return;
-
-    let cancelled = false;
-    (async () => {
-      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 25)) {
-        try {
-          // Intentar primero como movie y si no, como tv via /api/details
-          let found: any = null;
-          for (const mType of ['movie', 'tv'] as const) {
-            const res = await fetch(`/api/details?id=${id}&mediaType=${mType}`);
-            if (res.ok) {
-              const data = await res.json();
-              if (data && (data.title || data.name)) {
-                found = { data, isTv: mType === 'tv' };
-                break;
-              }
-            }
-          }
-          if (found) {
-            const d = found.data;
-            const yr = d.year || (d.releaseDate ? String(d.releaseDate).slice(0, 4) : (d.release_date ? String(d.release_date).slice(0, 4) : (d.first_air_date ? String(d.first_air_date).slice(0, 4) : '')));
-            const poster = d.poster || (d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null);
-            updates[id] = {
-              title: d.title || d.name || `Título #${id}`,
-              year: yr,
-              isTv: found.isTv,
-              posterUrl: poster,
-            };
-          }
-        } catch {}
-      }
-      if (!cancelled && Object.keys(updates).length > 0) {
-        setResolvedWatchedMeta((prev) => ({ ...prev, ...updates }));
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
-
-  const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
+const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
     const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
     const match = fromWatchlist || fromCatalog;
