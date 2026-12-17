@@ -211,8 +211,26 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [userPanelOpen, setUserPanelOpen] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
+  const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
 
   // --- HYPE GLOBAL SINCRONIZADO EN SUPABASE ---
+  
+  useEffect(() => {
+    if (!supabase || !authUser) {
+      setMyHypeIds([]);
+      return;
+    }
+    supabase
+      .from('hype_votes')
+      .select('media_id')
+      .eq('user_id', authUser.id)
+      .then(({ data }) => {
+        if (Array.isArray(data)) {
+          setMyHypeIds(data.map((r: any) => Number(r.media_id)).filter(Number.isFinite));
+        }
+      });
+  }, [authUser]);
+
   const loadGlobalHyped = useCallback(async () => {
     if (!supabase) return;
     try {
@@ -441,60 +459,76 @@ export default function App() {
 
   const isHyped = (item: MediaItem) => getHypeScore(item) > 0;
 
-  const handleHype = (item: MediaItem, e?: React.MouseEvent) => {
+  const handleHype = async (item: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const key = getHypeKey(item);
-    setHypedItems((prev) => {
-      const current = prev[key];
-      const nextScore = (current?.score || 0) + 1;
-      return {
-        ...prev,
-        [key]: {
-          item,
-          score: nextScore,
-          updatedAt: Date.now(),
-        },
-      };
-    });
     const targetItem = typeof item === 'object' && item !== null ? item : null;
     const mediaId = Number(targetItem ? targetItem.id : item);
-    if (!Number.isFinite(mediaId) || !supabase) return;
+    if (!Number.isFinite(mediaId)) return;
 
+    if (!supabase || !authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const alreadyVoted = myHypeIds.includes(mediaId);
     const existingEntry = hypedItems?.[String(mediaId)];
     const currentScore = typeof existingEntry === 'number'
       ? existingEntry
       : Number((existingEntry as any)?.hypeScore ?? (existingEntry as any)?.score ?? (existingEntry as any)?.count ?? 0) || 0;
-    const nextScore = currentScore + 1;
 
-    setHypedItems((prev: any) => ({
-      ...prev,
-      [String(mediaId)]: {
-        ...(typeof prev?.[String(mediaId)] === 'object' && prev[String(mediaId)] !== null ? prev[String(mediaId)] : {}),
-        ...(targetItem || {}),
-        id: mediaId,
-        hypeScore: nextScore,
-        score: nextScore,
-        count: nextScore,
-      },
-    }));
+    if (alreadyVoted) {
+      setMyHypeIds((prev) => prev.filter((id) => id !== mediaId));
+      const nextScore = Math.max(0, currentScore - 1);
+      setHypedItems((prev: any) => {
+        const next = { ...prev };
+        if (nextScore === 0) {
+          delete next[String(mediaId)];
+        } else {
+          next[String(mediaId)] = {
+            ...(typeof next[String(mediaId)] === 'object' && next[String(mediaId)] !== null ? next[String(mediaId)] : {}),
+            ...(targetItem || {}),
+            id: mediaId,
+            hypeScore: nextScore,
+            score: nextScore,
+            count: nextScore,
+          };
+        }
+        return next;
+      });
 
-    supabase
-      .from('hyped_items')
-      .upsert(
-        {
+      const { error } = await supabase
+        .from('hype_votes')
+        .delete()
+        .eq('user_id', authUser.id)
+        .eq('media_id', mediaId);
+
+      if (error) console.error('Error quitando voto de hype:', error);
+    } else {
+      setMyHypeIds((prev) => [...prev, mediaId]);
+      const nextScore = currentScore + 1;
+      setHypedItems((prev: any) => ({
+        ...prev,
+        [String(mediaId)]: {
+          ...(typeof prev?.[String(mediaId)] === 'object' && prev[String(mediaId)] !== null ? prev[String(mediaId)] : {}),
+          ...(targetItem || {}),
+          id: mediaId,
+          hypeScore: nextScore,
+          score: nextScore,
+          count: nextScore,
+        },
+      }));
+
+      const { error } = await supabase
+        .from('hype_votes')
+        .insert({
+          user_id: authUser.id,
           media_id: mediaId,
           media_type: targetItem?.mediaType || 'movie',
-          hype_score: nextScore,
           item_data: targetItem || { id: mediaId },
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'media_id' }
-      )
-      .then(({ error }) => {
-        if (error) {
-          console.error('Error sincronizando hype global en Supabase:', error);
-        }
-      });
+        });
+
+      if (error) console.error('Error registrando voto de hype:', error);
+    }
   };
   const removeHype = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -1373,11 +1407,11 @@ export default function App() {
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-400 fill-orange-400 shrink-0" />
               <span>
-                <strong>Apartado Más Hypeadas:</strong> Títulos impulsados con tu Hype, ordenados por nivel de emoción.
+                <strong>Apartado Más Hypeadas:</strong> Ranking general de títulos más hypeados por toda la comunidad.
               </span>
             </div>
             <span className="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">
-              Top Hype Personal
+              Top Hype Global
             </span>
           </div>
         )}
