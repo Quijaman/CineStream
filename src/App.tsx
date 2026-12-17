@@ -1810,21 +1810,21 @@ export default function App() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900 border border-white/5">
-                    <span className="text-emerald-400 font-semibold block mb-0.5">Gratis / Anuncios</span>
-                    <span className="text-zinc-300">
+                  <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
+                    <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} font-semibold block mb-0.5`}>Gratis / Anuncios</span>
+                    <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
                       {selected.providers.free.length ? selected.providers.free.join(', ') : 'No disponible'}
                     </span>
                   </div>
-                  <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900 border border-white/5">
-                    <span className="text-sky-400 font-semibold block mb-0.5">Con Suscripción</span>
-                    <span className="text-zinc-300">
+                  <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
+                    <span className={`${isLight ? 'text-sky-800' : 'text-sky-400'} font-semibold block mb-0.5`}>Con Suscripción</span>
+                    <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
                       {selected.providers.flatrate.length ? selected.providers.flatrate.join(', ') : 'No disponible'}
                     </span>
                   </div>
-                  <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900 border border-white/5">
-                    <span className="text-amber-400 font-semibold block mb-0.5">Renta / Compra</span>
-                    <span className="text-zinc-300">
+                  <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
+                    <span className={`${isLight ? 'text-amber-900' : 'text-amber-400'} font-semibold block mb-0.5`}>Renta / Compra</span>
+                    <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
                       {selected.providers.rent.length ? selected.providers.rent.join(', ') : 'No disponible'}
                     </span>
                   </div>
@@ -1858,9 +1858,9 @@ export default function App() {
                 })()}
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 space-y-3">
+              <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border-indigo-500/20'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+                  <span className={`text-xs font-semibold ${isLight ? 'text-stone-800' : 'text-indigo-300'} flex items-center gap-1.5`}>
                     <MessageSquareQuote className="w-4 h-4" /> Comunidad (Español)
                   </span>
                   {social && (
@@ -1868,7 +1868,7 @@ export default function App() {
                       href={social.permalink}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] text-indigo-300 hover:underline truncate"
+                      className={`text-[11px] ${isLight ? 'text-rose-700' : 'text-indigo-300'} hover:underline truncate`}
                     >
                       {social.source} · ▲ {social.upvotes}
                     </a>
@@ -1890,20 +1890,20 @@ export default function App() {
                             href={itemRev.permalink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-rose-500/50 transition group"
+                            className={`block p-3 rounded-lg ${isLight ? 'bg-white border-stone-200 hover:border-rose-300' : 'bg-zinc-900/90 border-zinc-800 hover:border-rose-500/50'} border transition group`}
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
                               <span className="font-semibold text-rose-400 flex items-center gap-1.5">
                                 {itemRev.source}
                                 {itemRev.translated && (
-                                  <span className="text-[10px] font-normal px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                  <span className={`text-[10px] font-normal px-1.5 py-0.2 rounded ${isLight ? 'bg-stone-100 text-stone-700 border-stone-200' : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'} border`}>
                                     Traducido
                                   </span>
                                 )}
                               </span>
-                              <span className="text-zinc-500 truncate">{itemRev.author} · ▲ {itemRev.upvotes}</span>
+                              <span className={`${isLight ? 'text-stone-500' : 'text-zinc-500'} truncate`}>{itemRev.author} · ▲ {itemRev.upvotes}</span>
                             </div>
-                            <p className="text-xs text-zinc-200 leading-relaxed line-clamp-4 group-hover:text-white">
+                            <p className={`text-xs ${isLight ? 'text-stone-800 group-hover:text-stone-950' : 'text-zinc-200 group-hover:text-white'} leading-relaxed line-clamp-4`}>
                               "{itemRev.quote}"
                             </p>
                           </a>
@@ -1915,13 +1915,13 @@ export default function App() {
                       </p>
                     )}
 
-                    <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                    <div className={`pt-2 border-t ${isLight ? 'border-stone-200' : 'border-zinc-800/80'} flex flex-wrap items-center gap-2`}>
                       <span className="text-[11px] text-zinc-500">Buscar en:</span>
                       <a
                         href={`https://letterboxd.com/search/${encodeURIComponent(selected.originalTitle || selected.title)}/`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border border-zinc-700/80 transition"
+                        className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border-zinc-700/80'} border transition`}
                       >
                         Letterboxd ↗
                       </a>
@@ -1929,7 +1929,7 @@ export default function App() {
                         href={`https://x.com/search?q=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} movie OR serie`)}&f=top`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border border-zinc-700/80 transition"
+                        className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border-zinc-700/80'} border transition`}
                       >
                         X (Twitter) ↗
                       </a>
@@ -1950,7 +1950,7 @@ export default function App() {
 
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'} flex items-center gap-1.5`}>
                     <Subtitles className="w-4 h-4 text-rose-500" /> Subtítulos (Subdivx)
                   </h4>
 
@@ -1973,7 +1973,7 @@ export default function App() {
                       href={subSearchUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-rose-400 hover:underline flex items-center gap-1 ml-1"
+                      className={`text-xs ${isLight ? 'text-rose-700' : 'text-rose-400'} hover:underline flex items-center gap-1 ml-1`}
                     >
                       Subdivx <ExternalLink className="w-3 h-3" />
                     </a>
@@ -1990,11 +1990,11 @@ export default function App() {
                         href={s.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block p-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/5 transition"
+                        className={`block p-3 rounded-xl ${isLight ? 'bg-white hover:bg-stone-100 border-stone-200' : 'bg-zinc-900 hover:bg-zinc-800 border-white/5'} border transition`}
                       >
-                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-white">
+                        <div className={`flex items-center justify-between gap-2 text-xs font-medium ${isLight ? 'text-stone-900' : 'text-white'}`}>
                           <span className="line-clamp-1">{s.title}</span>
-                          <span className="text-emerald-400 text-[11px] shrink-0">↓ {s.downloads}</span>
+                          <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} text-[11px] shrink-0`}>↓ {s.downloads}</span>
                         </div>
                         <p className="text-[11px] text-zinc-400 line-clamp-2 mt-1">{s.description}</p>
                       </a>
@@ -2004,7 +2004,7 @@ export default function App() {
                   <p className="text-xs text-zinc-400">
                     {subs.length > 0
                       ? 'Sin coincidencias con ese filtro de calidad; selecciona «Todos» o abre Subdivx.'
-                      : <>Haz clic en «Subdivx» para ver los archivos `.srt` de <strong className="text-zinc-200">{selected.originalTitle}</strong>.</>}
+                      : <>Haz clic en «Subdivx» para ver los archivos `.srt` de <strong className={isLight ? 'text-stone-900' : 'text-zinc-200'}>{selected.originalTitle}</strong>.</>}
                   </p>
                 )}
               </div>
