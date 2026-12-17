@@ -1377,7 +1377,7 @@ export default function App() {
         )}
 
         {loading && collectionView === 'all' ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className={`aspect-[2/3] rounded-2xl border animate-pulse ${
                 isLight ? 'bg-stone-200/80 border-stone-200' : 'bg-zinc-900/80 border-white/5'
@@ -1405,7 +1405,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5">
+            <div className={collectionView === 'watchlist' ? 'flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-5' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5'}>
               {displayedItems.map((item, idx) => {
                 const saved = isInWatchlist(item);
                 const watched = isWatched(item.id);
@@ -1413,7 +1413,7 @@ export default function App() {
                   <article
                     key={`${item.id}-${idx}`}
                     onClick={() => openDetails(item)}
-                    className={`group cursor-pointer rounded-2xl border overflow-hidden hover:-translate-y-1 active:scale-[0.99] transition-all duration-300 flex flex-col ${
+                    className={`group cursor-pointer rounded-2xl border overflow-hidden hover:-translate-y-1 active:scale-[0.99] transition-all duration-300 flex flex-col ${collectionView === 'watchlist' ? 'shrink-0 w-[44vw] max-w-[190px] snap-start sm:w-auto sm:max-w-none' : ''} ${
                       watched ? 'opacity-65' : ''
                     } ${
                       isHorrorCultActive
