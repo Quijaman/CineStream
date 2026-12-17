@@ -162,24 +162,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         else if (rentList.length > 0) accessModel = 'rent';
 
         let rtScore: number | null = null;
+        let isRealRt = false;
         let imdbRating: string = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
         let awards = '';
 
         if (OMDB_KEY && imdbId) {
           try {
-            const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}&apikey=${OMDB_KEY}`);
+            const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}&apikey=${OMDB_KEY}`, {
+              signal: AbortSignal.timeout(2500),
+            });
             const omdb = await omdbRes.json();
             if (omdb.Response === 'True') {
               if (omdb.imdbRating && omdb.imdbRating !== 'N/A') imdbRating = omdb.imdbRating;
               awards = omdb.Awards || '';
               const rtEntry = (omdb.Ratings || []).find((r: any) => r.Source === 'Rotten Tomatoes');
-              if (rtEntry?.Value) rtScore = parseInt(rtEntry.Value.replace('%', ''), 10);
+              if (rtEntry?.Value) {
+                const parsed = parseInt(rtEntry.Value.replace('%', ''), 10);
+                if (Number.isFinite(parsed) && parsed > 0) {
+                  rtScore = parsed;
+                  isRealRt = true;
+                }
+              }
             }
           } catch {}
         }
 
+        // Respaldo estimado cuando OMDb no devuelve RT (evita dejar todo en "RT —")
+        if (rtScore === null) {
+          const numericImdb = parseFloat(imdbRating);
+          const baseRating = Number.isFinite(numericImdb) && numericImdb > 0
+            ? numericImdb
+            : Number(item.vote_average) || 0;
+          if (baseRating > 0) {
+            rtScore = Math.max(10, Math.min(99, Math.round(baseRating * 10)));
+          }
+        }
+
         const effectiveScore: number | null = rtScore;
-        const certifiedFresh = rtScore !== null ? rtScore >= 75 && item.vote_count >= 80 : false;
+        const certifiedFresh = rtScore !== null ? rtScore >= 75 && (item.vote_count || 0) >= 80 : false;
 
         return {
           id: item.id,
@@ -194,7 +214,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
           backdrop: item.backdrop_path ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}` : null,
           rtScore: effectiveScore,
-          isRealRt: rtScore !== null,
+          isRealRt,
           imdbRating,
           certifiedFresh,
           awards,
