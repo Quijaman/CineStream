@@ -16,6 +16,7 @@ function formatBottomAwards(raw?: string | null): string {
 
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AuthModal } from './components/AuthModal';
+import { UserPanelModal } from './components/UserPanelModal';
 import type { User } from '@supabase/supabase-js';
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {
@@ -208,6 +209,7 @@ export default function App() {
 
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [userPanelOpen, setUserPanelOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) return;
@@ -963,9 +965,7 @@ export default function App() {
             {authUser ? (
               <button
                 type="button"
-                onClick={async () => {
-                  if (supabase) await supabase.auth.signOut();
-                }}
+                onClick={() => setUserPanelOpen(true)}
                 title="Cerrar sesión"
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition touch-manipulation ${
                   isLight
@@ -2186,7 +2186,30 @@ export default function App() {
         onClose={() => setAuthModalOpen(false)}
         isLight={isLight}
       />
-    </div>
+          <UserPanelModal
+        isOpen={userPanelOpen}
+        onClose={() => setUserPanelOpen(false)}
+        user={authUser}
+        isLight={isLight}
+        watchlist={watchlist}
+        watchedIds={watchedIds}
+        onRemoveWatchlist={(id) => {
+          setWatchlist((prev: any[]) => prev.filter((item) => item.id !== id));
+          if (supabase && authUser) {
+            supabase.from('watchlist').delete().eq('user_id', authUser.id).eq('media_id', id).then(() => {});
+          }
+        }}
+        onClearWatched={() => {
+          setWatchedIds([]);
+          if (supabase && authUser) {
+            supabase.from('watched_items').delete().eq('user_id', authUser.id).then(() => {});
+          }
+        }}
+        onSignOut={async () => {
+          if (supabase) await supabase.auth.signOut();
+        }}
+      />
+</div>
   );
 }
 

@@ -1,6 +1,6 @@
-﻿import React, { useState } from 'react';
-import { X, Mail, Lock, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import React, { useState, useEffect } from 'react';
+import { X, Mail, Lock, User, Loader2, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -8,199 +8,265 @@ interface AuthModalProps {
   isLight: boolean;
 }
 
-export function AuthModal({ isOpen, onClose, isLight }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }) => {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setErrorMsg(null);
+      setInfoMsg(null);
+      setPassword('');
+      setConfirmPassword('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const switchMode = (nextMode: 'login' | 'register') => {
+    setMode(nextMode);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setPassword('');
+    setConfirmPassword('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setMessage(null);
+    setErrorMsg(null);
+    setInfoMsg(null);
 
-    if (!supabase) {
-      setError('Supabase no está configurado. Revisa tus variables VITE_SUPABASE_.');
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg('La conexión con Supabase no está configurada en este entorno.');
       return;
     }
 
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = fullName.trim();
+
+    if (!cleanEmail || !password) {
+      setErrorMsg('Ingresa tu correo electrónico y contraseña.');
       return;
+    }
+
+    if (mode === 'register') {
+      if (password.length < 6) {
+        setErrorMsg('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('Las contraseñas no coinciden. Verifícalas antes de continuar.');
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      if (mode === 'signup') {
-        const { error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
           password,
         });
-        if (signUpError) throw signUpError;
-        setMessage('¡Cuenta creada! Revisa tu correo si Supabase solicita confirmación, o inicia sesión.');
+        if (error) {
+          setErrorMsg(error.message || 'No fue posible iniciar sesión.');
+        } else {
+          onClose();
+        }
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
           password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: cleanName ? { full_name: cleanName } : undefined,
+          },
         });
-        if (signInError) throw signInError;
-        onClose();
+
+        if (error) {
+          setErrorMsg(error.message || 'No fue posible completar el registro.');
+        } else if (data.session) {
+          onClose();
+        } else {
+          setInfoMsg(
+            'Cuenta registrada. Te enviamos un enlace de confirmación a ' +
+              cleanEmail +
+              '. Revisa tu bandeja de entrada o carpeta de spam para activar tu acceso.'
+          );
+          setPassword('');
+          setConfirmPassword('');
+        }
       }
-    } catch (err: any) {
-      const msg = err?.message || 'Ocurrió un error al autenticar.';
-      if (msg.includes('Invalid login credentials')) {
-        setError('Correo o contraseña incorrectos.');
-      } else if (msg.includes('User already registered')) {
-        setError('Este correo ya está registrado. Intenta iniciar sesión.');
-      } else {
-        setError(msg);
-      }
+    } catch {
+      setErrorMsg('Ocurrió un error inesperado al comunicarte con el servicio de autenticación.');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border shadow-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 transition-all ${
-          isLight
-            ? 'bg-white border-stone-200 text-stone-900'
-            : 'bg-zinc-950 border-white/10 text-zinc-100'
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">
-              {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
-            </h2>
-            <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-              Sincroniza tu lista «Por ver» y vistos en todos tus dispositivos.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className={`p-2 rounded-full transition touch-manipulation ${
-              isLight ? 'hover:bg-stone-100 text-stone-600' : 'hover:bg-zinc-800 text-zinc-400'
-            }`}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+  const surfaceCls = isLight
+    ? 'bg-white text-zinc-900 border-stone-200'
+    : 'bg-zinc-950 text-zinc-100 border-white/10';
 
-        <div
-          className={`grid grid-cols-2 p-1 rounded-2xl border ${
-            isLight ? 'bg-stone-100 border-stone-200' : 'bg-zinc-900 border-white/10'
+  const inputCls = isLight
+    ? 'bg-stone-50 border-stone-300 text-zinc-900 placeholder:text-zinc-400 focus:border-rose-500'
+    : 'bg-zinc-900/90 border-white/10 text-zinc-100 placeholder:text-zinc-500 focus:border-rose-500';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className={`relative w-full max-w-md rounded-2xl border p-6 shadow-2xl transition-colors ${surfaceCls}`}>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar ventana de acceso"
+          className={`absolute right-4 top-4 rounded-full p-1.5 transition ${
+            isLight ? 'text-zinc-500 hover:bg-stone-100 hover:text-zinc-800' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'
           }`}
         >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="mb-5">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-500 mb-2">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Cuenta CineStream</span>
+          </div>
+          <h2 className="text-xl font-bold tracking-tight">
+            {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta de miembro'}
+          </h2>
+          <p className={`mt-1 text-xs leading-relaxed ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+            {mode === 'login'
+              ? 'Accede a tu panel personal y mantén sincronizadas tu lista y tus vistos.'
+              : 'Registra tu cuenta para guardar tu lista de seguimiento y tus títulos vistos en la nube.'}
+          </p>
+        </div>
+
+        <div className={`grid grid-cols-2 gap-1 rounded-xl p-1 mb-5 text-xs font-semibold ${isLight ? 'bg-stone-100' : 'bg-zinc-900'}`}>
           <button
             type="button"
-            onClick={() => { setMode('login'); setError(null); setMessage(null); }}
-            className={`py-2 text-xs font-semibold rounded-xl transition ${
+            onClick={() => switchMode('login')}
+            className={`rounded-lg py-2 transition ${
               mode === 'login'
-                ? 'bg-rose-600 text-white shadow'
+                ? 'bg-rose-600 text-white shadow-sm'
                 : isLight
-                  ? 'text-stone-600 hover:text-stone-900'
-                  : 'text-zinc-400 hover:text-white'
+                ? 'text-zinc-600 hover:text-zinc-900'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             Iniciar sesión
           </button>
           <button
             type="button"
-            onClick={() => { setMode('signup'); setError(null); setMessage(null); }}
-            className={`py-2 text-xs font-semibold rounded-xl transition ${
-              mode === 'signup'
-                ? 'bg-rose-600 text-white shadow'
+            onClick={() => switchMode('register')}
+            className={`rounded-lg py-2 transition ${
+              mode === 'register'
+                ? 'bg-rose-600 text-white shadow-sm'
                 : isLight
-                  ? 'text-stone-600 hover:text-stone-900'
-                  : 'text-zinc-400 hover:text-white'
+                ? 'text-zinc-600 hover:text-zinc-900'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
-            Registrarme
+            Crear cuenta
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div className="space-y-1">
-            <label className={`text-xs font-medium ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
-              Correo electrónico
-            </label>
-            <div className="relative">
-              <Mail className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? 'text-stone-400' : 'text-zinc-500'}`} />
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@correo.com"
-                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:border-rose-500 transition ${
-                  isLight
-                    ? 'bg-stone-50 border-stone-200 text-stone-900 placeholder:text-stone-400'
-                    : 'bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500'
-                }`}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className={`text-xs font-medium ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
-              Contraseña
-            </label>
-            <div className="relative">
-              <Lock className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? 'text-stone-400' : 'text-zinc-500'}`} />
-              <input
-                type="password"
-                required
-                minLength={6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:border-rose-500 transition ${
-                  isLight
-                    ? 'bg-stone-50 border-stone-200 text-stone-900 placeholder:text-stone-400'
-                    : 'bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500'
-                }`}
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+          {mode === 'register' && (
+            <div>
+              <label className="block text-xs font-medium mb-1">Nombre completo o apodo</label>
+              <div className="relative">
+                <User className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Ej. Alan Morales"
+                  autoComplete="name"
+                  className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+                />
+              </div>
             </div>
           )}
 
-          {message && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{message}</span>
+          <div>
+            <label className="block text-xs font-medium mb-1">Correo electrónico</label>
+            <div className="relative">
+              <Mail className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="correo@ejemplo.com"
+                autoComplete="email"
+                className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1">Contraseña</label>
+            <div className="relative">
+              <Lock className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : 'Tu contraseña'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+              />
+            </div>
+          </div>
+
+          {mode === 'register' && (
+            <div>
+              <label className="block text-xs font-medium mb-1">Confirmar contraseña</label>
+              <div className="relative">
+                <Lock className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repite tu contraseña"
+                  autoComplete="new-password"
+                  className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+                />
+              </div>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-500">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{infoMsg}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-sm font-semibold transition flex items-center justify-center gap-2 touch-manipulation active:scale-[0.99]"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 py-2.5 text-sm font-semibold text-white transition"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {mode === 'login' ? 'Entrar a CineStream' : 'Crear mi cuenta'}
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {mode === 'login' ? 'Entrar a mi cuenta' : 'Registrarme'}
           </button>
         </form>
       </div>
     </div>
   );
-}
+};
