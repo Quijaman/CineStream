@@ -212,6 +212,7 @@ export default function App() {
   const [userPanelOpen, setUserPanelOpen] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   // --- HYPE GLOBAL SINCRONIZADO EN SUPABASE ---
   
@@ -230,6 +231,36 @@ export default function App() {
         }
       });
   }, [authUser]);
+
+  
+  useEffect(() => {
+    if (!supabase || !authUser) {
+      setIsAdmin(false);
+      return;
+    }
+    supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', authUser.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Error comprobando rol de admin:', error);
+          setIsAdmin(false);
+          return;
+        }
+        setIsAdmin(data?.role === 'admin');
+      });
+  }, [authUser]);
+
+  const adminRemoveHypedItem = async (mediaId: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!supabase || !isAdmin || !Number.isFinite(mediaId)) return;
+
+    await supabase.from('hype_votes').delete().eq('media_id', mediaId);
+    await supabase.from('hyped_items').delete().eq('media_id', mediaId);
+    await loadGlobalHyped();
+  };
 
   const loadGlobalHyped = useCallback(async () => {
     if (!supabase) return;
@@ -1842,8 +1873,20 @@ export default function App() {
                       )}
 
                       {collectionView === 'hyped' && (
-                        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-zinc-950 text-[10px] font-extrabold flex items-center gap-1 shadow">
-                          <Flame className="w-3 h-3 fill-zinc-950" /> #{idx + 1} · {getHypeScore(item)} Hype
+                        <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                          <div className="px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-zinc-950 text-[10px] font-extrabold flex items-center gap-1 shadow">
+                            <Flame className="w-3 h-3 fill-zinc-950" /> #{idx + 1} · {getHypeScore(item)} Hype
+                          </div>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => adminRemoveHypedItem(Number(item.id), e)}
+                              title="Admin: quitar del ranking global"
+                              className="px-2 py-0.5 rounded-full bg-red-600/90 hover:bg-red-600 text-white text-[10px] font-bold shadow"
+                            >
+                              Quitar
+                            </button>
+                          )}
                         </div>
                       )}
 
