@@ -452,16 +452,76 @@ export default function App() {
     if (e) e.stopPropagation();
     setWatchlist((prev) => {
       const exists = prev.some((x) => x.id === item.id && x.mediaType === item.mediaType);
-      if (exists) {
-        return prev.filter((x) => !(x.id === item.id && x.mediaType === item.mediaType));
+      const next = exists
+        ? prev.filter((x) => !(x.id === item.id && x.mediaType === item.mediaType))
+        : [...prev, item];
+
+      if (supabase && authUser) {
+        if (exists) {
+          supabase
+            .from('watchlist')
+            .delete()
+            .eq('user_id', authUser.id)
+            .eq('media_id', item.id)
+            .then(({ error }) => {
+              if (error) console.error('Error eliminando de watchlist en Supabase:', error);
+            });
+        } else {
+          supabase
+            .from('watchlist')
+            .upsert(
+              {
+                user_id: authUser.id,
+                media_id: item.id,
+                media_type: item.mediaType || 'movie',
+                item_data: item,
+              },
+              { onConflict: 'user_id,media_id' }
+            )
+            .then(({ error }) => {
+              if (error) console.error('Error guardando en watchlist en Supabase:', error);
+            });
+        }
       }
-      return [item, ...prev];
+
+      return next;
     });
   };
 
   const toggleWatched = (id: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setWatchedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setWatchedIds((prev) => {
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
+
+      if (supabase && authUser) {
+        if (exists) {
+          supabase
+            .from('watched_items')
+            .delete()
+            .eq('user_id', authUser.id)
+            .eq('media_id', id)
+            .then(({ error }) => {
+              if (error) console.error('Error eliminando de watched_items en Supabase:', error);
+            });
+        } else {
+          supabase
+            .from('watched_items')
+            .upsert(
+              {
+                user_id: authUser.id,
+                media_id: id,
+              },
+              { onConflict: 'user_id,media_id' }
+            )
+            .then(({ error }) => {
+              if (error) console.error('Error guardando en watched_items en Supabase:', error);
+            });
+        }
+      }
+
+      return next;
+    });
   };
 
   const isInWatchlist = (item: MediaItem) =>
