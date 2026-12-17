@@ -762,25 +762,30 @@ export default function App() {
   const genresList = mediaType === 'movie' ? MOVIE_GENRES : TV_GENRES;
 
   const palette = isLight
+
     ? {
         pageBg: 'bg-stone-50 text-stone-900',
-        surfaceCard: 'bg-white border-stone-200/90 text-stone-900 shadow-xs',
-        surfacePanel: 'bg-stone-100/90 border-stone-200 text-stone-800',
-        surfaceInput: 'bg-stone-50 border-stone-300 text-stone-900 placeholder-stone-400',
+        surfaceCard: 'bg-white border-stone-200 text-stone-900 shadow-xs',
+        surfacePanel: 'bg-stone-100/95 border-stone-200 text-stone-800',
+        surfaceSubtle: 'bg-stone-50 border-stone-200 text-stone-800',
+        surfaceInput: 'bg-white border-stone-300 text-stone-900 placeholder-stone-400',
         textPrimary: 'text-stone-900',
         textSecondary: 'text-stone-700',
-        textMuted: 'text-stone-500',
-        accentBadge: 'bg-rose-50 text-rose-700 border-rose-200',
+        textMuted: 'text-stone-600',
+        accentBadge: 'bg-rose-50 text-rose-800 border-rose-200',
+        amberBadge: 'bg-amber-50 text-amber-950 border-amber-300',
       }
     : {
         pageBg: 'bg-zinc-950 text-zinc-100',
         surfaceCard: 'bg-zinc-900/75 border-white/10 text-zinc-100',
         surfacePanel: 'bg-zinc-900/90 border-white/10 text-zinc-200',
+        surfaceSubtle: 'bg-zinc-950/60 border-white/10 text-zinc-200',
         surfaceInput: 'bg-zinc-900/90 border-white/10 text-white placeholder-zinc-500',
         textPrimary: 'text-zinc-100',
         textSecondary: 'text-zinc-300',
         textMuted: 'text-zinc-400',
-        accentBadge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        accentBadge: 'bg-rose-500/15 text-rose-200 border-rose-500/30',
+        amberBadge: 'bg-amber-500/10 text-amber-200 border-amber-500/25',
       };
 
   const btnSubtle = isLight
@@ -1605,8 +1610,8 @@ export default function App() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
-                    <span className="text-[11px] sm:text-xs font-bold text-rose-400">RT {selected.rtScore}%</span>
-                    <span className="text-[11px] sm:text-xs font-bold text-amber-400">★ {selected.imdbRating}</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>RT {selected.rtScore}%</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
                   </div>
                   <h3 className="text-base sm:text-2xl font-bold text-white leading-tight line-clamp-2">{selected.title}</h3>
                   {selected.originalTitle !== selected.title && (
@@ -1798,7 +1803,7 @@ export default function App() {
                     href={selected.rtSearchUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-rose-400 hover:underline flex items-center gap-1 shrink-0"
+                    className={`text-xs ${isLight ? 'text-rose-700' : 'text-rose-400'} hover:underline flex items-center gap-1 shrink-0`}
                   >
                     Rotten Tomatoes <ExternalLink className="w-3 h-3" />
                   </a>
