@@ -962,7 +962,7 @@ export default function App() {
           </div>
         </div>
       
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 shrink-0">
             {authUser ? (
               <button
                 type="button"
