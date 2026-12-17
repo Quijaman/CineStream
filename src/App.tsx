@@ -642,10 +642,11 @@ export default function App() {
     });
   };
 
-  const isInWatchlist = (item: MediaItem) =>
-    (watchlist || []).filter(Boolean).some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
+  const isInWatchlist = (item?: MediaItem | null) =>
+    Boolean(item && item.id !== undefined) &&
+    (watchlist || []).filter(Boolean).some((x) => x && x?.id === item?.id && x?.mediaType === item?.mediaType);
 
-  const isWatched = (id: number) => watchedIds.includes(id);
+  const isWatched = (id?: number | null) => typeof id === "number" && Number.isFinite(id) && watchedIds.includes(id);
 
   const fetchCatalog = useCallback(
     async (targetPage: number, append = false) => {
@@ -700,7 +701,7 @@ export default function App() {
       collectionView === 'watchlist'
         ? [...watchlist]
         : collectionView === 'hyped'
-          ? hypedEntries.map((entry) => entry.item)
+          ? hypedEntries.map((entry) => entry?.item).filter((it): it is MediaItem => Boolean(it && it.id !== undefined))
           : [...items];
 
     if (collectionView === 'all' && tab === 'popular') {
@@ -1752,7 +1753,7 @@ export default function App() {
         ) : (
           <>
             <div className={collectionView === 'watchlist' ? 'flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-5' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5'}>
-              {displayedItems.map((item, idx) => {
+              {displayedItems.filter((it): it is MediaItem => Boolean(it && it.id !== undefined)).map((item, idx) => {
                 const saved = isInWatchlist(item);
                 const watched = isWatched(item.id);
                 return (
