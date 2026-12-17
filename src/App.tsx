@@ -214,6 +214,7 @@ export default function App() {
   const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [communityRatings, setCommunityRatings] = useState<Record<string, { avg: number; count: number }>>({});
   const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
   const [newReviewText, setNewReviewText] = useState<string>('');
   const [newReviewRating, setNewReviewRating] = useState<number>(5);
@@ -259,6 +260,48 @@ export default function App() {
   }, [authUser]);
 
   
+  
+  const loadCommunityRatings = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select('media_id, media_type, rating');
+      if (error || !Array.isArray(data)) return;
+
+      const buckets: Record<string, { sum: number; count: number }> = {};
+      for (const row of data) {
+        const val = Number(row?.rating);
+        const mid = Number(row?.media_id);
+        if (!Number.isFinite(val) || val <= 0 || !Number.isFinite(mid)) continue;
+        const mType = row?.media_type || 'movie';
+        const key = `${mType}-${mid}`;
+        if (!buckets[key]) buckets[key] = { sum: 0, count: 0 };
+        buckets[key].sum += val;
+        buckets[key].count += 1;
+      }
+
+      const nextMap: Record<string, { avg: number; count: number }> = {};
+      for (const [k, b] of Object.entries(buckets)) {
+        nextMap[k] = {
+          avg: Number((b.sum / b.count).toFixed(1)),
+          count: b.count,
+        };
+      }
+      setCommunityRatings(nextMap);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadCommunityRatings();
+  }, [loadCommunityRatings]);
+
+  const getCommunityRating = (item?: MediaItem | null) => {
+    if (!item || item.id === undefined) return null;
+    const key = `${item.mediaType || 'movie'}-${item.id}`;
+    return communityRatings[key] || null;
+  };
+
   const loadReviews = useCallback(async (mediaId?: number | null, mediaType?: string) => {
     if (!supabase || !mediaId) {
       setReviews([]);
@@ -315,6 +358,7 @@ export default function App() {
       } else {
         setNewReviewText('');
         await loadReviews(Number(selected.id), selected.mediaType || 'movie');
+        await loadCommunityRatings();
       }
     } finally {
       setSubmittingReview(false);
@@ -328,6 +372,7 @@ export default function App() {
       console.error('Error eliminando reseña:', error);
     } else if (selected?.id) {
       await loadReviews(Number(selected.id), selected.mediaType || 'movie');
+        await loadCommunityRatings();
     }
   };
 
@@ -1603,6 +1648,14 @@ export default function App() {
                 <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
                   <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
                 </span>
+                {getCommunityRating(heroItem) && (
+                  <span
+                    title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
+                    className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
+                  >
+                    CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
+                  </span>
+                )}
               </div>
 
               <div>
@@ -1995,6 +2048,14 @@ export default function App() {
                           <span className="text-amber-400 flex items-center gap-0.5">
                             <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
                           </span>
+                          {getCommunityRating(item) && (
+                            <span
+                              title={`Usuarios CineStream (${getCommunityRating(item)!.count} reseñas)`}
+                              className="text-violet-300 font-bold"
+                            >
+                              CS {getCommunityRating(item)!.avg}
+                            </span>
+                          )}
                         </div>
                         <span className="text-[10px] sm:text-[11px] text-zinc-300 font-medium">{item.year}</span>
                       </div>
@@ -2175,6 +2236,14 @@ export default function App() {
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>RT {selected.rtScore}%</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
+                    {getCommunityRating(selected) && (
+                      <span
+                        title={`Calificación de usuarios CineStream (${getCommunityRating(selected)!.count} reseñas)`}
+                        className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
+                      >
+                        CS ★ {getCommunityRating(selected)!.avg} ({getCommunityRating(selected)!.count})
+                      </span>
+                    )}
                   </div>
                   <h3 className={`text-base sm:text-2xl font-bold ${isLight ? 'text-stone-900' : 'text-white'} leading-tight line-clamp-2`}>{selected.title}</h3>
                   {selected.originalTitle !== selected.title && (
