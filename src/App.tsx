@@ -212,6 +212,69 @@ export default function App() {
   const [userPanelOpen, setUserPanelOpen] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
+  // --- HYPE GLOBAL SINCRONIZADO EN SUPABASE ---
+  const loadGlobalHyped = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase
+        .from('hyped_items')
+        .select('media_id, hype_score, item_data');
+      if (error) {
+        console.error('Error cargando hype global desde Supabase:', error);
+        return;
+      }
+      if (Array.isArray(data)) {
+        const nextHyped: Record<string, { score: number; item?: any }> = {};
+        for (const row of data) {
+          if (row && row.media_id !== undefined && row.media_id !== null) {
+            const key = String(row.media_id);
+            nextHyped[key] = {
+              score: Number(row.hype_score) || 1,
+              item: row.item_data || undefined,
+            };
+          }
+        }
+        setHypedItems((prev: any) => {
+          const updated: Record<string, any> = { ...prev };
+          for (const [k, val] of Object.entries(nextHyped)) {
+            updated[k] = {
+              ...(typeof updated[k] === 'object' && updated[k] !== null ? updated[k] : {}),
+              ...(val.item || {}),
+              id: Number(k),
+              hypeScore: val.score,
+              score: val.score,
+              count: val.score,
+            };
+          }
+          return updated;
+        });
+      }
+    } catch (err) {
+      console.error('Error inesperado cargando hype global:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    loadGlobalHyped();
+
+    const channel = supabase
+      .channel('public-hyped-items-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'hyped_items' },
+        () => {
+          loadGlobalHyped();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase?.removeChannel(channel);
+    };
+  }, [loadGlobalHyped]);
+
+
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) return;
 
@@ -393,6 +456,45 @@ export default function App() {
         },
       };
     });
+    const targetItem = typeof item === 'object' && item !== null ? item : null;
+    const mediaId = Number(targetItem ? targetItem.id : item);
+    if (!Number.isFinite(mediaId) || !supabase) return;
+
+    const existingEntry = hypedItems?.[String(mediaId)];
+    const currentScore = typeof existingEntry === 'number'
+      ? existingEntry
+      : Number((existingEntry as any)?.hypeScore ?? (existingEntry as any)?.score ?? (existingEntry as any)?.count ?? 0) || 0;
+    const nextScore = currentScore + 1;
+
+    setHypedItems((prev: any) => ({
+      ...prev,
+      [String(mediaId)]: {
+        ...(typeof prev?.[String(mediaId)] === 'object' && prev[String(mediaId)] !== null ? prev[String(mediaId)] : {}),
+        ...(targetItem || {}),
+        id: mediaId,
+        hypeScore: nextScore,
+        score: nextScore,
+        count: nextScore,
+      },
+    }));
+
+    supabase
+      .from('hyped_items')
+      .upsert(
+        {
+          media_id: mediaId,
+          media_type: targetItem?.mediaType || 'movie',
+          hype_score: nextScore,
+          item_data: targetItem || { id: mediaId },
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'media_id' }
+      )
+      .then(({ error }) => {
+        if (error) {
+          console.error('Error sincronizando hype global en Supabase:', error);
+        }
+      });
   };
   const removeHype = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
