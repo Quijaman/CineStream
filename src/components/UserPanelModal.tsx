@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { X, Bookmark, CheckCircle2, LogOut, Mail, User as UserIcon, Trash2, Sparkles } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Bookmark, CheckCircle2, LogOut, Mail, User as UserIcon, Trash2, Sparkles, Check, Loader2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 
 export interface PanelMediaItem {
   id: number | string;
@@ -21,6 +22,7 @@ interface UserPanelModalProps {
   onRemoveWatchlist: (id: number | string) => void;
   onClearWatched: () => void;
   onSignOut: () => Promise<void> | void;
+  onProfileUpdated?: (updatedUser: User) => void;
 }
 
 export const UserPanelModal: React.FC<UserPanelModalProps> = ({
@@ -33,16 +35,64 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   onRemoveWatchlist,
   onClearWatched,
   onSignOut,
+  onProfileUpdated,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [signingOut, setSigningOut] = useState(false);
 
+  const currentName =
+    (user?.user_metadata?.full_name as string | undefined)?.trim() ||
+    user?.email?.split('@')[0] ||
+    'Miembro';
+
+  const [nameInput, setNameInput] = useState(currentName);
+  const [savingName, setSavingName] = useState(false);
+  const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    setNameInput(currentName);
+    setNameFeedback(null);
+  }, [currentName, isOpen]);
+
   if (!isOpen || !user) return null;
 
-  const displayName =
-    (user.user_metadata?.full_name as string | undefined)?.trim() ||
-    user.email?.split('@')[0] ||
-    'Miembro';
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNameFeedback(null);
+
+    const trimmed = nameInput.trim();
+    if (!trimmed) {
+      setNameFeedback({ type: 'err', text: 'Escribe un nombre de usuario válido.' });
+      return;
+    }
+    if (trimmed.length > 40) {
+      setNameFeedback({ type: 'err', text: 'El nombre no puede superar los 40 caracteres.' });
+      return;
+    }
+    if (!supabase) {
+      setNameFeedback({ type: 'err', text: 'Supabase no está disponible en este entorno.' });
+      return;
+    }
+
+    setSavingName(true);
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        data: { full_name: trimmed },
+      });
+      if (error) {
+        setNameFeedback({ type: 'err', text: error.message || 'No se pudo actualizar el nombre.' });
+      } else {
+        if (data.user && onProfileUpdated) {
+          onProfileUpdated(data.user);
+        }
+        setNameFeedback({ type: 'ok', text: 'Nombre de usuario actualizado.' });
+      }
+    } catch {
+      setNameFeedback({ type: 'err', text: 'Error al guardar el nuevo nombre.' });
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const handleSignOutClick = async () => {
     setSigningOut(true);
@@ -62,6 +112,10 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     ? 'bg-stone-50 border-stone-200'
     : 'bg-zinc-900/70 border-white/10';
 
+  const inputCls = isLight
+    ? 'bg-white border-stone-300 text-zinc-900 focus:border-rose-500'
+    : 'bg-zinc-950 border-white/15 text-zinc-100 focus:border-rose-500';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className={`relative w-full max-w-xl rounded-2xl border p-6 shadow-2xl transition-colors ${surfaceCls}`}>
@@ -76,14 +130,13 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           <X className="h-4 w-4" />
         </button>
 
-        {/* Encabezado del perfil */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-current/10 pr-8">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600/15 text-rose-500 font-bold text-base">
-              {displayName.charAt(0).toUpperCase()}
+              {currentName.charAt(0).toUpperCase()}
             </div>
             <div>
-              <h2 className="text-lg font-bold leading-tight">{displayName}</h2>
+              <h2 className="text-lg font-bold leading-tight">{currentName}</h2>
               <p className={`flex items-center gap-1.5 text-xs ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
                 <Mail className="h-3.5 w-3.5" />
                 <span>{user.email}</span>
@@ -106,7 +159,6 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           </button>
         </div>
 
-        {/* Navegación interna del panel */}
         <div className={`mt-4 flex gap-1.5 rounded-xl p-1 text-xs font-semibold ${isLight ? 'bg-stone-100' : 'bg-zinc-900'}`}>
           <button
             type="button"
@@ -137,7 +189,6 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           </button>
         </div>
 
-        {/* Contenido según pestaña */}
         <div className="mt-4 max-h-80 overflow-y-auto pr-1">
           {activeTab === 'overview' && (
             <div className="space-y-3">
@@ -165,13 +216,39 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                 </div>
               </div>
 
-              <div className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${cardSubtleCls}`}>
-                <div className="flex items-center gap-1.5 font-semibold">
+              <form onSubmit={handleSaveName} className={`rounded-xl border p-3.5 text-xs space-y-2 ${cardSubtleCls}`}>
+                <label className="flex items-center gap-1.5 font-semibold">
                   <UserIcon className="h-3.5 w-3.5 text-rose-500" />
-                  <span>Detalles de cuenta</span>
+                  <span>Nombre de usuario</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Tu nombre de usuario"
+                    maxLength={40}
+                    className={`flex-1 rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    className="inline-flex items-center gap-1 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition shrink-0"
+                  >
+                    {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                    <span>Guardar</span>
+                  </button>
                 </div>
+                {nameFeedback && (
+                  <p className={`text-[11px] font-medium ${nameFeedback.type === 'ok' ? 'text-emerald-500' : 'text-red-500'}`}>
+                    {nameFeedback.text}
+                  </p>
+                )}
+              </form>
+
+              <div className={`rounded-xl border p-3.5 text-xs space-y-1 ${cardSubtleCls}`}>
                 <p className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
-                  Nombre visible: <span className="font-medium">{displayName}</span>
+                  Correo: <span className="font-medium">{user.email}</span>
                 </p>
                 <p className={isLight ? 'text-zinc-600' : 'text-zinc-400'}>
                   Estado de correo:{' '}
@@ -181,7 +258,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
                 </p>
                 <p className={`flex items-center gap-1 pt-1 text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
                   <Sparkles className="h-3 w-3 text-amber-500" />
-                  <span>Tus listas se sincronizan automáticamente con tu cuenta.</span>
+                  <span>Tus listas se sincronizan entre computadora y móvil con tu cuenta.</span>
                 </p>
               </div>
             </div>
