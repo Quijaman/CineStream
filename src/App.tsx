@@ -881,21 +881,21 @@ export default function App() {
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
 
     const getValidRt = (it: any): number | null => {
-      const val = Number(it?.rtScore);
+      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
+      const val = Number(raw);
       return Number.isFinite(val) && val > 0 ? val : null;
     };
 
-    const withRt = pool.filter((it) => getValidRt(it) !== null);
-    if (!withRt.length) return null;
-
-    const goodRtPool = [...withRt]
-      .filter((it) => (getValidRt(it) || 0) >= 75)
+    const withRt = pool
+      .filter((it) => getValidRt(it) !== null)
       .sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
 
-    if (!goodRtPool.length) return null;
+    if (!withRt.length) return null;
 
-    const sourcePool = goodRtPool;
+    const tier75 = withRt.filter((it) => (getValidRt(it) || 0) >= 75);
+    const tier60 = withRt.filter((it) => (getValidRt(it) || 0) >= 60);
 
+    const sourcePool = tier75.length > 0 ? tier75 : tier60.length > 0 ? tier60 : withRt;
     const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
     return candidates[idx] || candidates[0] || null;
