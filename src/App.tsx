@@ -889,12 +889,12 @@ export default function App() {
     if (!withRt.length) return null;
 
     const goodRtPool = [...withRt]
-      .filter((it) => (getValidRt(it) || 0) >= 70)
+      .filter((it) => (getValidRt(it) || 0) >= 75)
       .sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
 
-    const sourcePool = goodRtPool.length > 0
-      ? goodRtPool
-      : [...withRt].sort((a, b) => (getValidRt(b) || 0) - (getValidRt(a) || 0));
+    if (!goodRtPool.length) return null;
+
+    const sourcePool = goodRtPool;
 
     const candidates = sourcePool.slice(0, Math.min(8, sourcePool.length));
     const idx = Math.abs(heroSeed) % candidates.length;
