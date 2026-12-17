@@ -959,10 +959,7 @@ export default function App() {
               {isLight ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-indigo-300" />}
               <span>{isLight ? 'Claro' : 'Oscuro'}</span>
             </button>
-          </div>
-        </div>
-      
-          <div className="ml-auto flex items-center gap-2 shrink-0">
+            <div className="ml-auto flex items-center gap-2 shrink-0">
             {authUser ? (
               <button
                 type="button"
@@ -988,6 +985,9 @@ export default function App() {
               </button>
             )}
           </div>
+          </div>
+        </div>
+      
       </header>
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
