@@ -311,6 +311,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return best ? `https://www.youtube.com/watch?v=${encodeURIComponent(String(best.key).trim())}` : null;
       })(),
       youtubeFree,
+      title: data?.title || data?.name || null,
+      name: data?.name || data?.title || null,
+      release_date: data?.release_date || null,
+      first_air_date: data?.first_air_date || null,
+      poster_path: data?.poster_path || null,
+      mediaType,
     });
   } catch {
     return res.status(200).json({
