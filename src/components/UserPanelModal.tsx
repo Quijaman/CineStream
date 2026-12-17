@@ -110,50 +110,59 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   });
 
   useEffect(() => {
-    if (!isOpen || !watchedIds.length) return;
-    const missingIds = watchedIds.filter((id) => {
-      const existing = resolvedWatchedMeta[id];
-      if (existing && existing.title && !existing.title.startsWith('Título ID #')) {
-        return false;
-      }
-      const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
-      const inCat = catalogItems.some((c) => Number(c.id) === Number(id));
-      return !inWatch && !inCat;
-    });
-    if (!missingIds.length) return;
+    if (!isOpen || !watchedIds || watchedIds.length === 0) return;
+
+    const missingIds = watchedIds
+      .map((raw) => Number(raw))
+      .filter((id) => {
+        if (!Number.isFinite(id)) return false;
+        const existing = resolvedWatchedMeta[id];
+        if (existing && existing.title && !existing.title.startsWith('Título ID #')) {
+          return false;
+        }
+        const inWatch = watchlist.some((w) => Number(w.id) === id);
+        const inCat = catalogItems.some((c) => Number(c.id) === id);
+        return !inWatch && !inCat;
+      });
+
+    if (missingIds.length === 0) return;
 
     let cancelled = false;
     (async () => {
       const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 50)) {
+
+      for (const id of missingIds.slice(0, 60)) {
+        if (cancelled) break;
         try {
           let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null } | null = null;
+
           for (const mType of ['movie', 'tv'] as const) {
             const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
-            if (res.ok) {
-              const d = await res.json();
-              const titleVal = d?.title || d?.name;
-              if (titleVal) {
-                const dateVal = d?.release_date || d?.first_air_date || '';
-                const yr = dateVal ? String(dateVal).slice(0, 4) : '';
-                const posterVal = d?.poster_path
-                  ? `https://image.tmdb.org/t/p/w200${d.poster_path}`
-                  : null;
-                resolved = {
-                  title: titleVal,
-                  year: yr,
-                  isTv: mType === 'tv',
-                  posterUrl: posterVal,
-                };
-                break;
-              }
+            if (!res.ok) continue;
+            const d = await res.json();
+            const titleVal = d?.title || d?.name || d?.original_title || d?.original_name;
+            if (titleVal && String(titleVal).trim().length > 0) {
+              const dateVal = d?.release_date || d?.first_air_date || '';
+              const yr = dateVal ? String(dateVal).slice(0, 4) : '';
+              const posterVal = d?.poster_path
+                ? `https://image.tmdb.org/t/p/w200${d.poster_path}`
+                : null;
+              resolved = {
+                title: String(titleVal).trim(),
+                year: yr,
+                isTv: mType === 'tv',
+                posterUrl: posterVal,
+              };
+              break;
             }
           }
+
           if (resolved) {
             updates[id] = resolved;
           }
         } catch {}
       }
+
       if (!cancelled && Object.keys(updates).length > 0) {
         setResolvedWatchedMeta((prev) => ({ ...prev, ...updates }));
       }
@@ -162,7 +171,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
+  }, [isOpen, activeTab, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
   const [signingOut, setSigningOut] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
 
@@ -750,7 +759,12 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                               </div>
                             )}
                             <div className="min-w-0">
-                              <p className="font-semibold truncate">{info.title}</p>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <p className="font-semibold truncate">{info.title}</p>
+                                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${info.isTv ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}`}>
+                                  {info.isTv ? 'Serie' : 'Película'}
+                                </span>
+                              </div>
                               <p className={`text-[11px] ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
                                 {info.subtitle}
                               </p>
