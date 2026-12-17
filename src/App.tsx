@@ -236,36 +236,30 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from('hyped_items')
-        .select('media_id, hype_score, item_data');
+        .select('media_id, media_type, hype_score, item_data');
       if (error) {
         console.error('Error cargando hype global desde Supabase:', error);
         return;
       }
       if (Array.isArray(data)) {
-        const nextHyped: Record<string, { score: number; item?: any }> = {};
+        const nextHyped: Record<string, any> = {};
         for (const row of data) {
-          if (row && row.media_id !== undefined && row.media_id !== null) {
-            const key = String(row.media_id);
-            nextHyped[key] = {
-              score: Number(row.hype_score) || 1,
-              item: row.item_data || undefined,
-            };
-          }
+          const mid = Number(row?.media_id);
+          if (!Number.isFinite(mid) || mid <= 0) continue;
+          const baseItem = row?.item_data && typeof row.item_data === 'object' ? row.item_data : {};
+          const score = Number(row?.hype_score) || 1;
+          nextHyped[String(mid)] = {
+            ...baseItem,
+            id: Number(baseItem.id) || mid,
+            title: baseItem.title || baseItem.name || `Título #${mid}`,
+            mediaType: baseItem.mediaType || (row as any)?.media_type || 'movie',
+            providers: baseItem.providers || { free: [], flatrate: [], rent: [] },
+            hypeScore: score,
+            score,
+            count: score,
+          };
         }
-        setHypedItems((prev: any) => {
-          const updated: Record<string, any> = { ...prev };
-          for (const [k, val] of Object.entries(nextHyped)) {
-            updated[k] = {
-              ...(typeof updated[k] === 'object' && updated[k] !== null ? updated[k] : {}),
-              ...(val.item || {}),
-              id: Number(k),
-              hypeScore: val.score,
-              score: val.score,
-              count: val.score,
-            };
-          }
-          return updated;
-        });
+        setHypedItems(nextHyped);
       }
     } catch (err) {
       console.error('Error inesperado cargando hype global:', err);
@@ -575,7 +569,7 @@ export default function App() {
   const toggleWatchlist = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setWatchlist((prev) => {
-      const exists = prev.some((x) => x.id === item.id && x.mediaType === item.mediaType);
+      const exists = prev.some((x) => x && x.id === item.id && x.mediaType === item.mediaType);
       const next = exists
         ? prev.filter((x) => !(x.id === item.id && x.mediaType === item.mediaType))
         : [...prev, item];
@@ -649,7 +643,7 @@ export default function App() {
   };
 
   const isInWatchlist = (item: MediaItem) =>
-    watchlist.some((x) => x.id === item.id && x.mediaType === item.mediaType);
+    watchlist.some((x) => x && x.id === item.id && x.mediaType === item.mediaType);
 
   const isWatched = (id: number) => watchedIds.includes(id);
 
@@ -1289,7 +1283,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => applyQuickCollection('hyped')}
+            onClick={() => { applyQuickCollection('hyped'); loadGlobalHyped(); }}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
               collectionView === 'hyped'
                 ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-rose-600 border-amber-300/70 text-zinc-950 shadow-md shadow-orange-500/30'
