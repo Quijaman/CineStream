@@ -104,6 +104,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !watchedIds.length) return;
+    const tmdbKey = (import.meta as any).env?.VITE_TMDB_API_KEY || '';
     const missingIds = watchedIds.filter((id) => {
       if (resolvedWatchedMeta[id]) return false;
       const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
@@ -115,29 +116,50 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     let cancelled = false;
     (async () => {
       const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 20)) {
+      for (const id of missingIds.slice(0, 30)) {
         try {
-          let matchedItem: any = null;
-          for (const mType of ['movie', 'tv'] as const) {
-            const res = await fetch(`/api/catalog?mediaType=${mType}&page=1`);
-            if (res.ok) {
-              const payload = await res.json();
-              const list = Array.isArray(payload?.results) ? payload.results : [];
-              const hit = list.find((item: any) => Number(item?.id) === Number(id));
-              if (hit) {
-                matchedItem = { ...hit, mediaType: mType };
-                break;
+          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null } | null = null;
+          if (tmdbKey) {
+            for (const mType of ['tv', 'movie'] as const) {
+              const r = await fetch(`https://api.themoviedb.org/3/${mType}/${id}?api_key=${encodeURIComponent(tmdbKey)}&language=es-MX`);
+              if (r.ok) {
+                const d = await r.json();
+                const titleVal = d.title || d.name;
+                if (titleVal) {
+                  const dateVal = d.release_date || d.first_air_date || '';
+                  resolved = {
+                    title: titleVal,
+                    year: dateVal ? String(dateVal).slice(0, 4) : '',
+                    isTv: mType === 'tv',
+                    posterUrl: d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null,
+                  };
+                  break;
+                }
               }
             }
           }
-          if (matchedItem) {
-            const yr = matchedItem.year || (matchedItem.releaseDate ? String(matchedItem.releaseDate).slice(0, 4) : '');
-            updates[id] = {
-              title: matchedItem.title || matchedItem.name || `Título #${id}`,
-              year: yr,
-              isTv: matchedItem.mediaType === 'tv',
-              posterUrl: matchedItem.poster || null,
-            };
+          if (!resolved) {
+            for (const mType of ['tv', 'movie'] as const) {
+              const res = await fetch(`/api/catalog?mediaType=${mType}&page=1`);
+              if (res.ok) {
+                const payload = await res.json();
+                const list = Array.isArray(payload?.results) ? payload.results : [];
+                const hit = list.find((item: any) => Number(item?.id) === Number(id));
+                if (hit) {
+                  const yr = hit.year || (hit.releaseDate ? String(hit.releaseDate).slice(0, 4) : '');
+                  resolved = {
+                    title: hit.title || hit.name || `Título #${id}`,
+                    year: yr,
+                    isTv: mType === 'tv',
+                    posterUrl: hit.poster || null,
+                  };
+                  break;
+                }
+              }
+            }
+          }
+          if (resolved) {
+            updates[id] = resolved;
           }
         } catch {}
       }
@@ -713,7 +735,7 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                   </button>
                 </div>
                   <div className="space-y-2">
-                    {watchedIds.map((id) => {
+                    {watchedIds.filter((wid) => { const inf = findMediaInfo(wid); if (mediaFilter === 'tv') return inf.isTv; if (mediaFilter === 'movie') return !inf.isTv; return true; }).map((id) => {
                       const info = findMediaInfo(id);
                       return (
                         <div
