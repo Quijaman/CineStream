@@ -978,6 +978,7 @@ export default function App() {
     fetch(`/api/details?id=${item.id}&mediaType=${item.mediaType}`)
       .then((r) => r.json())
       .then((d) => {
+        if (!d) return;
         setExtraDetails({
           runtime: d.runtime || null,
           certification: d.certification || null,
@@ -988,6 +989,33 @@ export default function App() {
           trivia: Array.isArray(d.trivia) ? d.trivia : [],
           trailerUrl: d.trailerUrl || null,
           youtubeFree: d.youtubeFree || null,
+          series_status: d.series_status || null,
+          number_of_seasons: d.number_of_seasons || null,
+          current_season: d.current_season || null,
+        } as any);
+
+        setSelected((prev) => {
+          if (!prev) return prev;
+          const resolvedPoster = prev.poster || (d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : prev.poster);
+          const resolvedTitle = prev.title || d.title || d.name || '';
+          const resolvedOrig = prev.originalTitle || d.original_title || d.original_name || resolvedTitle;
+          const resolvedOverview = prev.overview || d.overview || '';
+          const resolvedProviders = prev.providers || {
+            free: Array.isArray(d.providers?.free) ? d.providers.free : [],
+            flatrate: Array.isArray(d.providers?.flatrate) ? d.providers.flatrate : [],
+            rent: Array.isArray(d.providers?.rent) ? d.providers.rent : [],
+          };
+          return {
+            ...prev,
+            title: resolvedTitle,
+            originalTitle: resolvedOrig,
+            overview: resolvedOverview,
+            poster: resolvedPoster,
+            providers: resolvedProviders,
+            series_status: d.series_status ?? (prev as any).series_status ?? null,
+            number_of_seasons: d.number_of_seasons ?? (prev as any).number_of_seasons ?? null,
+            current_season: d.current_season ?? (prev as any).current_season ?? null,
+          } as any;
         });
       })
       .finally(() => setLoadingDetails(false));
@@ -2462,19 +2490,19 @@ export default function App() {
                   <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
                     <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} font-semibold block mb-0.5`}>Gratis / Anuncios</span>
                     <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
-                      {selected.providers.free.length ? selected.providers.free.join(', ') : 'No disponible'}
+                      {(selected.providers?.free || []).length ? (selected.providers?.free || []).join(', ') : 'No disponible'}
                     </span>
                   </div>
                   <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
                     <span className={`${isLight ? 'text-sky-800' : 'text-sky-400'} font-semibold block mb-0.5`}>Con Suscripción</span>
                     <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
-                      {selected.providers.flatrate.length ? selected.providers.flatrate.join(', ') : 'No disponible'}
+                      {(selected.providers?.flatrate || []).length ? (selected.providers?.flatrate || []).join(', ') : 'No disponible'}
                     </span>
                   </div>
                   <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
                     <span className={`${isLight ? 'text-amber-900' : 'text-amber-400'} font-semibold block mb-0.5`}>Renta / Compra</span>
                     <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
-                      {selected.providers.rent.length ? selected.providers.rent.join(', ') : 'No disponible'}
+                      {(selected.providers?.rent || []).length ? (selected.providers?.rent || []).join(', ') : 'No disponible'}
                     </span>
                   </div>
                 </div>
