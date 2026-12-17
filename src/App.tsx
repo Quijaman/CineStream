@@ -1576,7 +1576,7 @@ export default function App() {
       {/* Barra inferior rapida para movil */}
       <nav
         aria-label="Navegación rápida móvil"
-        className={`sm:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl px-2 py-1.5 flex items-center justify-around gap-1 ${
+        className={`sm:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] flex items-center justify-around gap-1 select-none ${
           isLight
             ? 'bg-white/95 border-stone-200 text-stone-700 shadow-lg'
             : 'bg-zinc-950/95 border-white/10 text-zinc-300 shadow-2xl'
@@ -1587,7 +1587,7 @@ export default function App() {
           onClick={() => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
             isLight ? 'hover:bg-stone-100 text-stone-900' : 'hover:bg-zinc-900 text-white'
           }`}
         >
@@ -1600,7 +1600,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
             setTimeout(() => searchInputRef.current?.focus(), 180);
           }}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
             isLight ? 'hover:bg-stone-100 text-stone-700' : 'hover:bg-zinc-900 text-zinc-200'
           }`}
         >
@@ -1612,7 +1612,7 @@ export default function App() {
           onClick={() => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
             isLight ? 'hover:bg-stone-100 text-rose-700' : 'hover:bg-zinc-900 text-rose-300'
           }`}
         >
@@ -1625,7 +1625,7 @@ export default function App() {
             if (typeof setMobileFiltersOpen === 'function') setMobileFiltersOpen((prev: boolean) => !prev);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition touch-manipulation active:scale-[0.97] ${
             mobileFiltersOpen
               ? 'bg-rose-600 text-white'
               : isLight
@@ -1645,7 +1645,7 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-3xl rounded-t-3xl sm:rounded-3xl ${isLight ? 'bg-white text-stone-900 border-stone-200' : 'bg-zinc-900 text-zinc-100 border-white/15'} border-t sm:border overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col`}
+            className={`relative w-full max-w-3xl rounded-t-3xl sm:rounded-3xl ${isLight ? 'bg-white text-stone-900 border-stone-200' : 'bg-zinc-900 text-zinc-100 border-white/15'} border-t sm:border overflow-hidden shadow-2xl max-h-[90dvh] overscroll-contain flex flex-col`}
           >
             <div className={`relative h-44 sm:h-60 ${isLight ? 'bg-stone-200' : 'bg-zinc-950'} shrink-0`}>
               {selected.backdrop && (
