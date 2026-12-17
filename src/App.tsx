@@ -14,6 +14,9 @@ function formatBottomAwards(raw?: string | null): string {
     .replace(/\bNominated for\b/gi, 'Nominada a');
 }
 
+import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { AuthModal } from './components/AuthModal';
+import type { User } from '@supabase/supabase-js';
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {
   Film, Tv, Flame, Trophy, Sparkles, Search, Subtitles, ExternalLink,
@@ -195,6 +198,71 @@ export default function App() {
   const [watchedIds, setWatchedIds] = useState<number[]>(() => {
     try {
       const raw = localStorage.getItem('cinestream_watched');
+
+  useEffect(() => {
+    if (!supabase || !isSupabaseConfigured) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      setAuthUser(data.session?.user ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user ?? null);
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !authUser) return;
+    let active = true;
+
+    const syncUserLists = async () => {
+      const client = supabase;
+      if (!client || !authUser) return;
+      try {
+        const { data: remoteWatchlist } = await client
+          .from('watchlist')
+          .select('media_id, item_data')
+          .eq('user_id', authUser.id);
+
+        if (active && remoteWatchlist && remoteWatchlist.length > 0) {
+          const parsed = remoteWatchlist
+            .map((r: any) => r.item_data)
+            .filter(Boolean);
+          if (parsed.length > 0) {
+            setWatchlist(parsed);
+          }
+        } else if (watchlist.length > 0) {
+          const rows = watchlist.map((it: any) => ({
+            user_id: authUser.id,
+            media_id: it.id,
+            media_type: it.mediaType || 'movie',
+            item_data: it,
+          }));
+          await client.from('watchlist').upsert(rows, { onConflict: 'user_id,media_id' });
+        }
+
+        const { data: remoteWatched } = await client
+          .from('watched_items')
+          .select('media_id')
+          .eq('user_id', authUser.id);
+
+        if (active && remoteWatched && remoteWatched.length > 0) {
+          setWatchedIds(remoteWatched.map((r: any) => Number(r.media_id)));
+        }
+      } catch (e) {
+        console.error('Error sincronizando listas con Supabase:', e);
+      }
+    };
+
+    syncUserLists();
+    return () => {
+      active = false;
+    };
+  }, [authUser]);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch {
@@ -302,6 +370,9 @@ export default function App() {
     });
   };
 
+
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const removeHype = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const key = getHypeKey(item);
@@ -891,6 +962,33 @@ export default function App() {
             </button>
           </div>
         </div>
+      
+          <div className="flex items-center gap-2">
+            {authUser ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (supabase) await supabase.auth.signOut();
+                }}
+                title="Cerrar sesión"
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition touch-manipulation ${
+                  isLight
+                    ? 'bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200'
+                    : 'bg-zinc-900 border-white/10 text-zinc-200 hover:bg-zinc-800'
+                }`}
+              >
+                {authUser.email?.split('@')[0] || 'Cuenta'} · Salir
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition touch-manipulation"
+              >
+                Iniciar sesión
+              </button>
+            )}
+          </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
@@ -2084,7 +2182,12 @@ export default function App() {
         </div>
       )}
 
-      <LegalModal docKey={legalDoc} onClose={() => setLegalDoc(null)} />
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        isLight={isLight}
+      />
     </div>
   );
 }
+
