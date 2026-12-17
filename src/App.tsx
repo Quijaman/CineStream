@@ -198,6 +198,16 @@ export default function App() {
   const [watchedIds, setWatchedIds] = useState<number[]>(() => {
     try {
       const raw = localStorage.getItem('cinestream_watched');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(Number).filter(Number.isFinite) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) return;
@@ -218,7 +228,6 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !authUser) return;
     let active = true;
-
     const syncUserLists = async () => {
       const client = supabase;
       if (!client || !authUser) return;
@@ -263,12 +272,6 @@ export default function App() {
       active = false;
     };
   }, [authUser]);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
   const [hideWatched, setHideWatched] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -369,10 +372,6 @@ export default function App() {
       };
     });
   };
-
-
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const removeHype = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const key = getHypeKey(item);
