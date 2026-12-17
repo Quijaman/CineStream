@@ -250,7 +250,7 @@ export default function App() {
           const score = Number(row?.hype_score) || 1;
           nextHyped[String(mid)] = {
             ...baseItem,
-            id: Number(baseItem.id) || mid,
+            id: Number(baseItem?.id) || mid,
             title: baseItem.title || baseItem.name || `Título #${mid}`,
             mediaType: baseItem.mediaType || (row as any)?.media_type || 'movie',
             providers: baseItem.providers || { free: [], flatrate: [], rent: [] },
@@ -318,11 +318,11 @@ export default function App() {
 
       const mergedMap = new Map<string | number, any>();
       for (const it of remoteItems) {
-        mergedMap.set(it.id, it);
+        mergedMap.set(it?.id, it);
       }
       for (const it of watchlist) {
-        if (it && it.id !== undefined && !mergedMap.has(it.id)) {
-          mergedMap.set(it.id, it);
+        if (it && it?.id !== undefined && !mergedMap.has(it?.id)) {
+          mergedMap.set(it?.id, it);
         }
       }
       const mergedList = Array.from(mergedMap.values());
@@ -695,7 +695,7 @@ export default function App() {
   }, [fetchCatalog]);
 
   const displayedItems = useMemo(() => {
-    const hypedEntries = Object.values(hypedItems || {}).filter((it: any) => it && typeof it === "object" && it.id !== undefined).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
+    const hypedEntries = Object.values(hypedItems || {}).filter((it: any) => it && typeof it === "object" && it?.id !== undefined).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
     let list =
       collectionView === 'watchlist'
         ? [...watchlist]
@@ -925,7 +925,7 @@ export default function App() {
       setBestRtOnly(false);
       return;
     }
-    const preset = MOOD_PRESETS.find((m) => m.id === moodId);
+    const preset = MOOD_PRESETS.find((m) => m?.id === moodId);
     if (!preset) return;
     setSelectedMood(moodId);
     setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
@@ -1102,7 +1102,7 @@ export default function App() {
               isLight ? 'bg-stone-100/90 border-stone-200' : 'bg-zinc-900/90 border-white/10'
             }`}>
               <button
-                onClick={() => { setCollectionView('all'); setMediaType('movie'); const m = MOOD_PRESETS.find((x) => x.id === selectedMood); setGenre(m ? m.movieGenre : ''); }}
+                onClick={() => { setCollectionView('all'); setMediaType('movie'); const m = MOOD_PRESETS.find((x) => x?.id === selectedMood); setGenre(m ? m.movieGenre : ''); }}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                   mediaType === 'movie' && collectionView === 'all'
                     ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
@@ -1112,7 +1112,7 @@ export default function App() {
                 <Film className="w-3.5 h-3.5" /> Películas
               </button>
               <button
-                onClick={() => { setCollectionView('all'); setMediaType('tv'); const m = MOOD_PRESETS.find((x) => x.id === selectedMood); setGenre(m ? m.tvGenre : ''); }}
+                onClick={() => { setCollectionView('all'); setMediaType('tv'); const m = MOOD_PRESETS.find((x) => x?.id === selectedMood); setGenre(m ? m.tvGenre : ''); }}
                 className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
                   mediaType === 'tv' && collectionView === 'all'
                     ? (isLight ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-zinc-950 shadow-sm')
@@ -1342,7 +1342,7 @@ export default function App() {
                 <button
                   key={mood?.id}
                   type="button"
-                  onClick={() => handleSelectMood(mood.id)}
+                  onClick={() => handleSelectMood(mood?.id)}
                   title={mood.description}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
                     active
@@ -1555,7 +1555,7 @@ export default function App() {
               <button
                 key={plat?.id || 'all-plat'}
                 type="button"
-                onClick={() => setPlatformFilter(plat.id)}
+                onClick={() => setPlatformFilter(plat?.id)}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
                   active
                     ? 'bg-gradient-to-r from-sky-600 to-cyan-600 border-sky-400/60 text-white shadow-xs'
@@ -2079,15 +2079,15 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => toggleWatched(selected.id)}
+                  onClick={() => toggleWatched(selected?.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${
-                    isWatched(selected.id)
+                    isWatched(selected?.id)
                       ? 'bg-emerald-600 border-emerald-400/60 text-white shadow-xs'
                       : 'bg-zinc-800/90 border-white/10 text-zinc-200 hover:bg-zinc-700'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  {isWatched(selected.id) ? 'Ya vista' : 'Vista'}
+                  {isWatched(selected?.id) ? 'Ya vista' : 'Vista'}
                 </button>
 
                 <button
