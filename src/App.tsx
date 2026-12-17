@@ -16,7 +16,7 @@ function formatBottomAwards(raw?: string | null): string {
 
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AuthModal } from './components/AuthModal';
-import { UserPanelModal } from './components/UserPanelModal';
+import { UserPanelModal, getCinemaAvatar } from './components/UserPanelModal';
 import type { User } from '@supabase/supabase-js';
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {
@@ -1053,7 +1053,16 @@ export default function App() {
                     : 'bg-zinc-900 border-white/10 text-zinc-200 hover:bg-zinc-800'
                 }`}
               >
-                {(authUser.user_metadata?.full_name as string | undefined)?.trim() || authUser.email?.split('@')[0] || 'Cuenta'}
+                {(() => {
+                  const av = getCinemaAvatar(authUser.user_metadata?.avatar_id as string | undefined);
+                  const displayName = (authUser.user_metadata?.full_name as string | undefined)?.trim() || authUser.email?.split('@')[0] || 'Cuenta';
+                  return (
+                    <span className="inline-flex items-center gap-1.5">
+                      {av && <span className="text-sm leading-none">{av.emoji}</span>}
+                      <span>{displayName}</span>
+                    </span>
+                  );
+                })()}
               </button>
             ) : (
               <button
