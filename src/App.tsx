@@ -1058,7 +1058,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setUserPanelOpen(true)}
-                title="Cerrar sesión"
+                title="Abrir panel de usuario"
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition touch-manipulation ${
                   isLight
                     ? 'bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200'
