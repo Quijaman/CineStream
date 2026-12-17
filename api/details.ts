@@ -18,6 +18,27 @@ function normalizeWords(input: string): string[] {
     .filter((w) => w.length >= 2);
 }
 
+function translateAwardsToSpanish(raw: string): string {
+  let s = raw.trim();
+  if (!s || s === 'N/A') return '';
+  s = s
+    .replace(/Won (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? 'Ganó 1 Óscar.' : `Ganó ${n} premios Óscar.`))
+    .replace(/Nominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? 'Nominada a 1 Óscar.' : `Nominada a ${n} premios Óscar.`))
+    .replace(/Won (\d+) Primetime Emmys?\./gi, (_, n) => (Number(n) === 1 ? 'Ganó 1 Primetime Emmy.' : `Ganó ${n} Primetime Emmys.`))
+    .replace(/Nominated for (\d+) Primetime Emmys?\./gi, (_, n) => (Number(n) === 1 ? 'Nominada a 1 Primetime Emmy.' : `Nominada a ${n} Primetime Emmys.`))
+    .replace(/Won (\d+) Golden Globes?\./gi, (_, n) => (Number(n) === 1 ? 'Ganó 1 Globo de Oro.' : `Ganó ${n} Globos de Oro.`))
+    .replace(/Nominated for (\d+) Golden Globes?\./gi, (_, n) => (Number(n) === 1 ? 'Nominada a 1 Globo de Oro.' : `Nominada a ${n} Globos de Oro.`))
+    .replace(/Won (\d+) BAFTA(?: Film)? Awards?\./gi, (_, n) => (Number(n) === 1 ? 'Ganó 1 premio BAFTA.' : `Ganó ${n} premios BAFTA.`))
+    .replace(/Nominated for (\d+) BAFTA(?: Film)? Awards?\./gi, (_, n) => (Number(n) === 1 ? 'Nominada a 1 premio BAFTA.' : `Nominada a ${n} premios BAFTA.`))
+    .replace(/Another (\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `Además, ${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
+    .replace(/(\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
+    .replace(/(\d+) wins?(?: total)?/gi, (_, w) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'}`)
+    .replace(/(\d+) nominations?(?: total)?/gi, (_, nom) => `${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
+    .replace(/\bWon\b/gi, 'Ganó')
+    .replace(/\bNominated for\b/gi, 'Nominada a');
+  return s;
+}
+
 function formatMoney(amount: number): string {
   if (amount >= 1_000_000_000) return `$${(amount / 1_000_000_000).toFixed(2)}B USD`;
   if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M USD`;
@@ -142,7 +163,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const omdb = await omdbRes.json();
           if (omdb?.Response === 'True') {
             const rawAwards = String(omdb.Awards || '').trim();
-            if (rawAwards && rawAwards !== 'N/A') awards = rawAwards;
+            if (rawAwards && rawAwards !== 'N/A') awards = translateAwardsToSpanish(rawAwards);
             const rawBo = String(omdb.BoxOffice || '').trim();
             if (rawBo && rawBo !== 'N/A') boxOffice = rawBo;
           }
