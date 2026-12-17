@@ -100,13 +100,28 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'watchlist' | 'watched'>('overview');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
-  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>({});
+  const [resolvedWatchedMeta, setResolvedWatchedMeta] = useState<Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }>>(() => {
+    try {
+      const raw = localStorage.getItem('cinestream_resolved_watched_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cinestream_resolved_watched_v1', JSON.stringify(resolvedWatchedMeta));
+    } catch {}
+  }, [resolvedWatchedMeta]);
 
   useEffect(() => {
     if (!isOpen || !watchedIds.length) return;
     const tmdbKey = (import.meta as any).env?.VITE_TMDB_API_KEY || '';
     const missingIds = watchedIds.filter((id) => {
-      if (resolvedWatchedMeta[id]) return false;
+      if (resolvedWatchedMeta[id] && resolvedWatchedMeta[id].title && !resolvedWatchedMeta[id].title.startsWith('Título ID #')) {
+        return false;
+      }
       const inWatch = watchlist.some((w) => Number(w.id) === Number(id));
       const inCat = catalogItems.some((c) => Number(c.id) === Number(id));
       return !inWatch && !inCat;
@@ -116,11 +131,11 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     let cancelled = false;
     (async () => {
       const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 30)) {
+      for (const id of missingIds.slice(0, 35)) {
         try {
           let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null } | null = null;
           if (tmdbKey) {
-            for (const mType of ['tv', 'movie'] as const) {
+            for (const mType of ['movie', 'tv'] as const) {
               const r = await fetch(`https://api.themoviedb.org/3/${mType}/${id}?api_key=${encodeURIComponent(tmdbKey)}&language=es-MX`);
               if (r.ok) {
                 const d = await r.json();
@@ -139,23 +154,26 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
             }
           }
           if (!resolved) {
-            for (const mType of ['tv', 'movie'] as const) {
-              const res = await fetch(`/api/catalog?mediaType=${mType}&page=1`);
-              if (res.ok) {
-                const payload = await res.json();
-                const list = Array.isArray(payload?.results) ? payload.results : [];
-                const hit = list.find((item: any) => Number(item?.id) === Number(id));
-                if (hit) {
-                  const yr = hit.year || (hit.releaseDate ? String(hit.releaseDate).slice(0, 4) : '');
-                  resolved = {
-                    title: hit.title || hit.name || `Título #${id}`,
-                    year: yr,
-                    isTv: mType === 'tv',
-                    posterUrl: hit.poster || null,
-                  };
-                  break;
+            for (const mType of ['movie', 'tv'] as const) {
+              for (const pg of [1, 2, 3]) {
+                const res = await fetch(`/api/catalog?mediaType=${mType}&page=${pg}`);
+                if (res.ok) {
+                  const payload = await res.json();
+                  const list = Array.isArray(payload?.results) ? payload.results : [];
+                  const hit = list.find((item: any) => Number(item?.id) === Number(id));
+                  if (hit) {
+                    const yr = hit.year || (hit.releaseDate ? String(hit.releaseDate).slice(0, 4) : '');
+                    resolved = {
+                      title: hit.title || hit.name || `Título #${id}`,
+                      year: yr,
+                      isTv: mType === 'tv',
+                      posterUrl: hit.poster || null,
+                    };
+                    break;
+                  }
                 }
               }
+              if (resolved) break;
             }
           }
           if (resolved) {
