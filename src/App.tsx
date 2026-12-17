@@ -990,6 +990,8 @@ export default function App() {
           trailerUrl: d.trailerUrl || null,
           youtubeFree: d.youtubeFree || null,
           series_status: d.series_status || null,
+          tv_type: d.tv_type || d.type || null,
+          in_production: typeof d.in_production === 'boolean' ? d.in_production : null,
           number_of_seasons: d.number_of_seasons || null,
           current_season: d.current_season || null,
         } as any);
@@ -1012,9 +1014,11 @@ export default function App() {
             overview: resolvedOverview,
             poster: resolvedPoster,
             providers: resolvedProviders,
-            series_status: d.series_status ?? (prev as any).series_status ?? null,
-            number_of_seasons: d.number_of_seasons ?? (prev as any).number_of_seasons ?? null,
-            current_season: d.current_season ?? (prev as any).current_season ?? null,
+            series_status: d.series_status ?? (prev as any)?.series_status ?? null,
+            tv_type: d.tv_type ?? d.type ?? (prev as any)?.tv_type ?? null,
+            in_production: typeof d.in_production === 'boolean' ? d.in_production : ((prev as any)?.in_production ?? null),
+            number_of_seasons: d.number_of_seasons ?? (prev as any)?.number_of_seasons ?? null,
+            current_season: d.current_season ?? (prev as any)?.current_season ?? null,
           } as any;
         });
       })
@@ -2382,11 +2386,18 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2">
                   {(() => {
                     const rawStatus = String((extraDetails as any)?.series_status || (selected as any)?.series_status || '').trim();
-                    const isEnded = /finaliz|conclu|ended|cancel/i.test(rawStatus);
-                    const labelStatus = rawStatus ? (isEnded ? 'Finalizada' : 'Continúa') : 'Continúa';
+                    const tvType = String((extraDetails as any)?.tv_type || (selected as any)?.tv_type || '').trim();
+                    const inProd = (extraDetails as any)?.in_production ?? (selected as any)?.in_production;
+                    const isLimited = /miniser|limitad/i.test(rawStatus) || /miniser/i.test(tvType);
+                    const isEnded = !isLimited && (/finaliz|conclu|ended|cancel|termin/i.test(rawStatus) || inProd === false);
+                    const labelStatus = isLimited
+                      ? 'Serie limitada'
+                      : isEnded
+                        ? 'Finalizada'
+                        : 'Continúa';
                     return (
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                        isEnded
+                        (isEnded || isLimited)
                           ? (isLight ? 'bg-zinc-200 text-zinc-900 border-zinc-400' : 'bg-zinc-800 text-zinc-200 border-zinc-600')
                           : (isLight ? 'bg-emerald-100 text-emerald-950 border-emerald-400' : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40')
                       }`}>
