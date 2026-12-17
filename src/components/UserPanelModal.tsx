@@ -115,28 +115,28 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     let cancelled = false;
     (async () => {
       const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
-      for (const id of missingIds.slice(0, 25)) {
+      for (const id of missingIds.slice(0, 20)) {
         try {
-          let found: any = null;
+          let matchedItem: any = null;
           for (const mType of ['movie', 'tv'] as const) {
-            const res = await fetch(`/api/details?id=${id}&mediaType=${mType}`);
+            const res = await fetch(`/api/catalog?mediaType=${mType}&page=1`);
             if (res.ok) {
-              const data = await res.json();
-              if (data && (data.title || data.name)) {
-                found = { data, isTv: mType === 'tv' };
+              const payload = await res.json();
+              const list = Array.isArray(payload?.results) ? payload.results : [];
+              const hit = list.find((item: any) => Number(item?.id) === Number(id));
+              if (hit) {
+                matchedItem = { ...hit, mediaType: mType };
                 break;
               }
             }
           }
-          if (found) {
-            const d = found.data;
-            const yr = d.year || (d.releaseDate ? String(d.releaseDate).slice(0, 4) : (d.release_date ? String(d.release_date).slice(0, 4) : (d.first_air_date ? String(d.first_air_date).slice(0, 4) : '')));
-            const poster = d.poster || (d.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null);
+          if (matchedItem) {
+            const yr = matchedItem.year || (matchedItem.releaseDate ? String(matchedItem.releaseDate).slice(0, 4) : '');
             updates[id] = {
-              title: d.title || d.name || `Título #${id}`,
+              title: matchedItem.title || matchedItem.name || `Título #${id}`,
               year: yr,
-              isTv: found.isTv,
-              posterUrl: poster,
+              isTv: matchedItem.mediaType === 'tv',
+              posterUrl: matchedItem.poster || null,
             };
           }
         } catch {}
