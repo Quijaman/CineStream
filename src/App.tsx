@@ -1590,7 +1590,7 @@ export default function App() {
                   className="w-full h-full object-cover opacity-50"
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/55 to-transparent" />
+              <div className={`absolute inset-0 bg-gradient-to-t ${isLight ? 'from-white via-white/80 to-stone-900/15' : 'from-zinc-900 via-zinc-900/55 to-transparent'}`} />
               <button
                 onClick={() => setSelected(null)}
                 aria-label="Cerrar ficha"
@@ -1613,7 +1613,7 @@ export default function App() {
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>RT {selected.rtScore}%</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
                   </div>
-                  <h3 className="text-base sm:text-2xl font-bold text-white leading-tight line-clamp-2">{selected.title}</h3>
+                  <h3 className={`text-base sm:text-2xl font-bold ${isLight ? 'text-stone-900' : 'text-white'} leading-tight line-clamp-2`}>{selected.title}</h3>
                   {selected.originalTitle !== selected.title && (
                     <p className="text-[11px] sm:text-xs text-zinc-400 truncate">Original: {selected.originalTitle}</p>
                   )}
@@ -1720,12 +1720,12 @@ export default function App() {
                         </span>
                       )}
                       {extraDetails.runtime && (
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : 'bg-zinc-900 border-white/10 text-zinc-200'} border font-medium`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : `${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-zinc-900 border-white/10'} text-zinc-200`} border font-medium`}>
                           <Clock className="w-3.5 h-3.5 text-sky-400" /> {extraDetails.runtime}
                         </span>
                       )}
                       {extraDetails.director && (
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : 'bg-zinc-900 border-white/10 text-zinc-200'} border`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isLight ? 'bg-white border-stone-200 text-stone-800' : `${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-zinc-900 border-white/10'} text-zinc-200`} border`}>
                           <Clapperboard className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span>
                             <strong className={`${isLight ? 'text-stone-500' : 'text-zinc-400'} font-medium`}>
@@ -1963,7 +1963,7 @@ export default function App() {
                         className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
                           subFilter === tag
                             ? 'bg-rose-600 border-rose-500 text-white'
-                            : 'bg-zinc-900 border-white/10 text-zinc-400 hover:text-white'
+                            : isLight ? 'bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200 hover:text-stone-950' : 'bg-zinc-900 border-white/10 text-zinc-400 hover:text-white'
                         }`}
                       >
                         {tag === 'ALL' ? 'Todos' : tag}
