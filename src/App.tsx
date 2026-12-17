@@ -314,7 +314,7 @@ export default function App() {
 
       const remoteItems: any[] = (remoteWatchlist || [])
         .map((r: any) => r.item_data)
-        .filter((it: any) => it && it.id !== undefined);
+        .filter((it: any) => it && it?.id !== undefined);
 
       const mergedMap = new Map<string | number, any>();
       for (const it of remoteItems) {
@@ -328,12 +328,12 @@ export default function App() {
       const mergedList = Array.from(mergedMap.values());
       setWatchlist(mergedList);
 
-      const remoteIds = new Set(remoteItems.map((it: any) => it.id));
-      const missingInCloud = mergedList.filter((it: any) => !remoteIds.has(it.id));
+      const remoteIds = new Set(remoteItems.map((it: any) => it?.id));
+      const missingInCloud = mergedList.filter((it: any) => !remoteIds.has(it?.id));
       if (missingInCloud.length > 0) {
         const rows = missingInCloud.map((it: any) => ({
           user_id: authUser.id,
-          media_id: it.id,
+          media_id: it?.id,
           media_type: it.mediaType || 'movie',
           item_data: it,
         }));
@@ -569,9 +569,9 @@ export default function App() {
   const toggleWatchlist = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setWatchlist((prev) => {
-      const exists = prev.some((x) => x && x.id === item.id && x.mediaType === item.mediaType);
+      const exists = prev.some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
       const next = exists
-        ? prev.filter((x) => !(x.id === item.id && x.mediaType === item.mediaType))
+        ? prev.filter((x) => !(x?.id === item.id && x.mediaType === item.mediaType))
         : [...prev, item];
 
       if (supabase && authUser) {
@@ -643,7 +643,7 @@ export default function App() {
   };
 
   const isInWatchlist = (item: MediaItem) =>
-    watchlist.some((x) => x && x.id === item.id && x.mediaType === item.mediaType);
+    watchlist.some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
 
   const isWatched = (id: number) => watchedIds.includes(id);
 
@@ -695,7 +695,7 @@ export default function App() {
   }, [fetchCatalog]);
 
   const displayedItems = useMemo(() => {
-    const hypedEntries = Object.values(hypedItems).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
+    const hypedEntries = Object.values(hypedItems || {}).filter((it: any) => it && typeof it === "object" && it.id !== undefined).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
     let list =
       collectionView === 'watchlist'
         ? [...watchlist]
@@ -726,7 +726,7 @@ export default function App() {
     }
 
     if (hideWatched) {
-      list = list.filter((it) => !watchedIds.includes(it.id));
+      list = list.filter((it) => !watchedIds.includes(it?.id));
     }
 
     if (internationalOnly && collectionView === 'all') {
@@ -760,7 +760,7 @@ export default function App() {
         ? topRatedPool.slice(0, Math.min(8, topRatedPool.length))
         : pool.slice(0, Math.min(8, pool.length));
     const currentId = selected?.id;
-    const filteredCandidates = candidates.filter((it) => it.id !== currentId);
+    const filteredCandidates = candidates.filter((it) => it?.id !== currentId);
     const finalPool = filteredCandidates.length > 0 ? filteredCandidates : candidates;
 
     const index = Math.abs(heroSeed) % finalPool.length;
@@ -820,7 +820,7 @@ export default function App() {
     setLoadingRandom(true);
 
     try {
-      const visibleKeys = new Set(displayedItems.map((it) => `${it.mediaType}-${it.id}`));
+      const visibleKeys = new Set(displayedItems.map((it) => `${it.mediaType}-${it?.id}`));
       const effectiveAccess = tab === 'popular' && !access ? 'streaming' : access;
 
       const filterCandidates = (list: MediaItem[], preferUnseenInScreen: boolean) => {
@@ -845,7 +845,7 @@ export default function App() {
           );
         }
         if (hideWatched) {
-          pool = pool.filter((it) => !watchedIds.includes(it.id));
+          pool = pool.filter((it) => !watchedIds.includes(it?.id));
         }
         if (internationalOnly && collectionView === 'all') {
       const targetLang = originLang.trim().toLowerCase();
@@ -860,7 +860,7 @@ export default function App() {
           pool = pool.filter((it) => (it.rtScore || 0) >= 70 || it.certifiedFresh);
         }
         if (preferUnseenInScreen && visibleKeys.size > 0) {
-          const offScreen = pool.filter((it) => !visibleKeys.has(`${it.mediaType}-${it.id}`));
+          const offScreen = pool.filter((it) => !visibleKeys.has(`${it.mediaType}-${it?.id}`));
           if (offScreen.length > 0) return offScreen;
         }
         return pool;
@@ -1337,10 +1337,10 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {MOOD_PRESETS.map((mood) => {
-              const active = selectedMood === mood.id && collectionView === 'all';
+              const active = selectedMood === mood?.id && collectionView === 'all';
               return (
                 <button
-                  key={mood.id}
+                  key={mood?.id}
                   type="button"
                   onClick={() => handleSelectMood(mood.id)}
                   title={mood.description}
@@ -1383,7 +1383,7 @@ export default function App() {
               }`}
             >
               {INTERNATIONAL_LANGS.map((lang) => (
-                <option key={lang.id || 'all-intl'} value={lang.id}>
+                <option key={lang?.id || 'all-intl'} value={lang?.id}>
                   {lang.label}
                 </option>
               ))}
@@ -1529,10 +1529,10 @@ export default function App() {
             { id: 'discover', label: 'Catálogo (1920–2026)', icon: Calendar },
           ].map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id && collectionView === 'all';
+            const active = tab === item?.id && collectionView === 'all';
             return (
               <button
-                key={item.id}
+                key={item?.id}
                 onClick={() => { setCollectionView('all'); setTab(item.id as any); }}
                 className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
                   active
@@ -1550,10 +1550,10 @@ export default function App() {
         {/* Filtro directo por plataforma de streaming en México */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {STREAMING_PLATFORMS.map((plat) => {
-            const active = platformFilter === plat.id;
+            const active = platformFilter === plat?.id;
             return (
               <button
-                key={plat.id || 'all-plat'}
+                key={plat?.id || 'all-plat'}
                 type="button"
                 onClick={() => setPlatformFilter(plat.id)}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
@@ -1635,7 +1635,7 @@ export default function App() {
                 }`}
               >
                 {genresList.map((g) => (
-                  <option key={g.id} value={g.id}>{g.label}</option>
+                  <option key={g?.id} value={g?.id}>{g.label}</option>
                 ))}
               </select>
             </div>
@@ -2403,7 +2403,7 @@ export default function App() {
                   <div className="space-y-2">
                     {filteredSubs.map((s) => (
                       <a
-                        key={s.id}
+                        key={s?.id}
                         href={s.url}
                         target="_blank"
                         rel="noreferrer"
@@ -2446,7 +2446,7 @@ export default function App() {
         lastSyncAt={lastSyncAt}
         onForceSync={runCloudSync}
         onRemoveWatchlist={(id) => {
-          setWatchlist((prev: any[]) => prev.filter((item) => item.id !== id));
+          setWatchlist((prev: any[]) => prev.filter((item) => item?.id !== id));
           if (supabase && authUser) {
             supabase.from('watchlist').delete().eq('user_id', authUser.id).eq('media_id', id).then(() => {});
           }
