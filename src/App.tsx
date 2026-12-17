@@ -14,7 +14,7 @@ function formatBottomAwards(raw?: string | null): string {
     .replace(/\bNominated for\b/gi, 'Nominada a');
 }
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {
   Film, Tv, Flame, Trophy, Sparkles, Search, Subtitles, ExternalLink,
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
@@ -250,6 +250,7 @@ export default function App() {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [copiedTitle, setCopiedTitle] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const isLight = theme === 'light';
   const isHorrorCultActive = mediaType === 'movie' && genre === '27' && collectionView === 'all';
@@ -793,7 +794,7 @@ export default function App() {
     : 'bg-zinc-900/85 text-zinc-200 border-white/10 hover:bg-zinc-800 hover:border-white/20 shadow-xs active:scale-[0.98] transition-all duration-200';
 
   return (
-    <div className={isLight ? 'min-h-screen bg-stone-50 text-stone-900 pb-20 selection:bg-rose-500/20 overflow-x-hidden' : 'dark min-h-screen bg-zinc-950 text-zinc-100 pb-20 selection:bg-rose-500/30 selection:text-rose-200 overflow-x-hidden'}>
+    <div className={isLight ? 'min-h-screen bg-stone-50 text-stone-900 pb-24 sm:pb-20 selection:bg-rose-500/20 overflow-x-hidden' : 'dark min-h-screen bg-zinc-950 text-zinc-100 pb-24 sm:pb-20 selection:bg-rose-500/30 selection:text-rose-200 overflow-x-hidden'}>
       {/* Cabecera Mobile-First: 2 filas en telefono, 1 fila en escritorio */}
       <header className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors duration-300 ${
         isLight ? 'border-stone-200/90 bg-white/90' : 'border-white/10 bg-zinc-950/85'
@@ -855,7 +856,7 @@ export default function App() {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-56 lg:w-72">
               <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${isLight ? 'text-stone-400' : 'text-zinc-400'}`} />
-              <input
+              <input ref={searchInputRef}
                 type="text"
                 value={query}
                 onChange={(e) => { setCollectionView('all'); setQuery(e.target.value); }}
@@ -1376,7 +1377,7 @@ export default function App() {
         )}
 
         {loading && collectionView === 'all' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className={`aspect-[2/3] rounded-2xl border animate-pulse ${
                 isLight ? 'bg-stone-200/80 border-stone-200' : 'bg-zinc-900/80 border-white/5'
@@ -1404,7 +1405,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5">
               {displayedItems.map((item, idx) => {
                 const saved = isInWatchlist(item);
                 const watched = isWatched(item.id);
@@ -1571,6 +1572,70 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      {/* Barra inferior rapida para movil */}
+      <nav
+        aria-label="Navegación rápida móvil"
+        className={`sm:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl px-2 py-1.5 flex items-center justify-around gap-1 ${
+          isLight
+            ? 'bg-white/95 border-stone-200 text-stone-700 shadow-lg'
+            : 'bg-zinc-950/95 border-white/10 text-zinc-300 shadow-2xl'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+            isLight ? 'hover:bg-stone-100 text-stone-900' : 'hover:bg-zinc-900 text-white'
+          }`}
+        >
+          <span>Explorar</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => searchInputRef.current?.focus(), 180);
+          }}
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+            isLight ? 'hover:bg-stone-100 text-stone-700' : 'hover:bg-zinc-900 text-zinc-200'
+          }`}
+        >
+          <span>Buscar</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+            isLight ? 'hover:bg-stone-100 text-rose-700' : 'hover:bg-zinc-900 text-rose-300'
+          }`}
+        >
+          <span>Por ver ({watchlist.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof setMobileFiltersOpen === 'function') setMobileFiltersOpen((prev: boolean) => !prev);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${
+            mobileFiltersOpen
+              ? 'bg-rose-600 text-white'
+              : isLight
+                ? 'hover:bg-stone-100 text-stone-700'
+                : 'hover:bg-zinc-900 text-zinc-200'
+          }`}
+        >
+          <span>Filtros</span>
+        </button>
+      </nav>
 
       {/* Modal Bottom-Sheet en Movil / Centrado en Escritorio */}
       {selected && (
