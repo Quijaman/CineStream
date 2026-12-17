@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createClient } from '@supabase/supabase-js';
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com/';
@@ -62,6 +63,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
+  const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+  const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+  const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  let omdbCallsThisRequest = 0;
+  const MAX_OMDB_CALLS = 5;
 
   if (!TMDB_KEY) {
     return res.status(500).json({ error: 'Falta TMDB_API_KEY en las variables de entorno.' });
@@ -166,7 +172,45 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         let imdbRating: string = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
         let awards = '';
 
-        if (OMDB_KEY && imdbId) {
+        let cachedEntry: any = null;
+        if (sb && imdbId) {
+          try {
+            const { data: cRow } = await sb
+              .from('rt_cache')
+              .select('rt_score, imdb_rating, awards, updated_at')
+              .eq('imdb_id', imdbId)
+              .maybeSingle();
+            if (cRow) cachedEntry = cRow;
+          } catch {}
+        }
+
+        const nowMs = Date.now();
+        const ageDays = cachedEntry?.updated_at
+          ? (nowMs - new Date(cachedEntry.updated_at).getTime()) / (1000 * 60 * 60 * 24)
+          : Infinity;
+
+        const hasFreshRealRt = cachedEntry && cachedEntry.rt_score !== null && ageDays < 30;
+        const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 7;
+
+        if (cachedEntry) {
+          if (cachedEntry.rt_score !== null && cachedEntry.rt_score > 0) {
+            rtScore = Number(cachedEntry.rt_score);
+            isRealRt = true;
+          }
+          if (cachedEntry.imdb_rating && cachedEntry.imdb_rating !== 'N/A') {
+            imdbRating = cachedEntry.imdb_rating;
+          }
+          if (cachedEntry.awards) awards = cachedEntry.awards;
+        }
+
+        const shouldCallOmdb =
+          Boolean(OMDB_KEY && imdbId) &&
+          !hasFreshRealRt &&
+          !hasFreshEmpty &&
+          omdbCallsThisRequest < MAX_OMDB_CALLS;
+
+        if (shouldCallOmdb) {
+          omdbCallsThisRequest += 1;
           try {
             const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}&apikey=${OMDB_KEY}`, {
               signal: AbortSignal.timeout(6000),
@@ -183,8 +227,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                   isRealRt = true;
                 }
               }
+              if (sb) {
+                try {
+                  await sb.from('rt_cache').upsert({
+                    imdb_id: imdbId,
+                    rt_score: isRealRt ? rtScore : null,
+                    imdb_rating: imdbRating,
+                    awards,
+                    updated_at: new Date().toISOString(),
+                  });
+                } catch {}
+              }
             }
-          } catch (omdbErr: any) { console.error("OMDb error:", imdbId, omdbErr?.message || omdbErr); }
+          } catch (omdbErr: any) {
+            console.error('OMDb error:', imdbId, omdbErr?.message || omdbErr);
+          }
         }
         const effectiveScore: number | null = isRealRt ? rtScore : null;
         const certifiedFresh = effectiveScore !== null ? effectiveScore >= 75 && (item.vote_count || 0) >= 80 : false;
