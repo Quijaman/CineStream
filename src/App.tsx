@@ -245,6 +245,7 @@ export default function App() {
       url: string;
       source: 'youtube_api' | 'tmdb_provider';
     } | null;
+    trailerUrl?: string | null;
   } | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [copiedTitle, setCopiedTitle] = useState(false);
@@ -506,6 +507,7 @@ export default function App() {
           genres: Array.isArray(d.genres) ? d.genres : [],
           awards: d.awards || null,
           trivia: Array.isArray(d.trivia) ? d.trivia : [],
+          trailerUrl: d.trailerUrl || null,
           youtubeFree: d.youtubeFree || null,
         });
       })
@@ -758,6 +760,28 @@ export default function App() {
   };
 
   const genresList = mediaType === 'movie' ? MOVIE_GENRES : TV_GENRES;
+
+  const palette = isLight
+    ? {
+        pageBg: 'bg-stone-50 text-stone-900',
+        surfaceCard: 'bg-white border-stone-200/90 text-stone-900 shadow-xs',
+        surfacePanel: 'bg-stone-100/90 border-stone-200 text-stone-800',
+        surfaceInput: 'bg-stone-50 border-stone-300 text-stone-900 placeholder-stone-400',
+        textPrimary: 'text-stone-900',
+        textSecondary: 'text-stone-700',
+        textMuted: 'text-stone-500',
+        accentBadge: 'bg-rose-50 text-rose-700 border-rose-200',
+      }
+    : {
+        pageBg: 'bg-zinc-950 text-zinc-100',
+        surfaceCard: 'bg-zinc-900/75 border-white/10 text-zinc-100',
+        surfacePanel: 'bg-zinc-900/90 border-white/10 text-zinc-200',
+        surfaceInput: 'bg-zinc-900/90 border-white/10 text-white placeholder-zinc-500',
+        textPrimary: 'text-zinc-100',
+        textSecondary: 'text-zinc-300',
+        textMuted: 'text-zinc-400',
+        accentBadge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+      };
 
   const btnSubtle = isLight
     ? 'bg-white text-stone-700 border-stone-200/90 hover:bg-stone-100 hover:border-stone-300 shadow-xs active:scale-[0.98] transition-all duration-200'
@@ -1653,14 +1677,16 @@ export default function App() {
                   {copiedTitle ? 'Copiado' : 'Copiar título'}
                 </button>
 
-                <a
-                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} official trailer`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium ${isLight ? 'bg-red-50 hover:bg-red-100 text-red-900 border-red-300' : 'bg-red-950/75 hover:bg-red-900/75 text-red-200 border-red-500/30'} border active:scale-[0.98] transition-all duration-200`}
-                >
-                  <Youtube className="w-3.5 h-3.5" /> Tráiler
-                </a>
+                {extraDetails?.trailerUrl && (
+                      <a
+                        href={extraDetails.trailerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
+                      >
+                        <span>Tráiler oficial</span>
+                      </a>
+                    )}
               </div>
 
               {selected.awards && selected.awards !== 'N/A' && (
@@ -1749,16 +1775,16 @@ export default function App() {
                             <span>▶ Ver completa en YouTube</span>
                             <span className="text-[10px] opacity-90">({extraDetails.youtubeFree.channelTitle})</span>
                           </a>
-                        ) : (
+                        ) : extraDetails?.trailerUrl ? (
                           <a
-                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.title} ${selected.year} pelicula completa`)}&sp=EgIYAg%253D%253D`}
+                            href={extraDetails.trailerUrl}
                             target="_blank"
-                            rel="noreferrer"
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${isLight ? 'bg-red-50 hover:bg-red-100 border-red-300 text-red-900' : 'bg-red-500/15 hover:bg-red-500/25 border-red-400/30 text-red-300'} border text-xs font-medium transition`}
+                            rel="noopener noreferrer"
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
                           >
-                            <span>▶ Buscar película completa en YouTube (+20 min)</span>
+                            <span>Tráiler oficial</span>
                           </a>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -1902,14 +1928,16 @@ export default function App() {
                       >
                         X (Twitter) ↗
                       </a>
+                      {extraDetails?.trailerUrl && (
                       <a
-                        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${selected.title} ${selected.year} reseña opinion`)}`}
+                        href={extraDetails.trailerUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-rose-950/60 text-rose-300 border border-zinc-700/80 transition"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
                       >
-                        YouTube ↗
+                        <span>Tráiler oficial</span>
                       </a>
+                    )}
                     </div>
                   </div>
                 )}

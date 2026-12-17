@@ -65,13 +65,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         genres: [],
         awards: null,
         trivia: [],
+        trailerUrl: null,
         youtubeFree: null,
       });
     }
 
     const append = mediaType === 'movie'
-      ? 'credits,release_dates,watch/providers,external_ids'
-      : 'credits,content_ratings,watch/providers,external_ids';
+      ? 'credits,release_dates,watch/providers,external_ids,videos'
+      : 'credits,content_ratings,watch/providers,external_ids,videos';
     const url = `https://api.themoviedb.org/3/${mediaType}/${encodeURIComponent(id)}?api_key=${encodeURIComponent(TMDB_KEY)}&language=es-MX&append_to_response=${append}`;
 
     const r = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -293,6 +294,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       genres,
       awards,
       trivia,
+      trailerUrl: (() => {
+        const rawVideos = Array.isArray(data?.videos?.results) ? data.videos.results : [];
+        const ytTrailers = rawVideos.filter(
+          (v: any) => String(v?.site || '').toLowerCase() === 'youtube' && String(v?.type || '') === 'Trailer' && String(v?.key || '').trim().length > 0
+        );
+        ytTrailers.sort((a: any, b: any) => {
+          const offA = a?.official ? 1 : 0;
+          const offB = b?.official ? 1 : 0;
+          if (offB !== offA) return offB - offA;
+          const esA = String(a?.iso_639_1 || '').toLowerCase() === 'es' ? 1 : 0;
+          const esB = String(b?.iso_639_1 || '').toLowerCase() === 'es' ? 1 : 0;
+          return esB - esA;
+        });
+        const best = ytTrailers[0];
+        return best ? `https://www.youtube.com/watch?v=${encodeURIComponent(String(best.key).trim())}` : null;
+      })(),
       youtubeFree,
     });
   } catch {
@@ -304,6 +321,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       genres: [],
       awards: null,
       trivia: [],
+      trailerUrl: null,
       youtubeFree: null,
     });
   }
