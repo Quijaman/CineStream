@@ -2744,7 +2744,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       rel="noreferrer"
                       className={`text-[11px] ${isLight ? 'text-rose-700' : 'text-indigo-300'} hover:underline truncate`}
                     >
-                      {social.source} · â–² {social.upvotes}
+                      {social.source} · ▲ {social.upvotes}
                     </a>
                   )}
                 </div>
@@ -2895,7 +2895,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                                   </span>
                                 )}
                               </span>
-                              <span className={`${isLight ? 'text-stone-500' : 'text-zinc-500'} truncate`}>{itemRev.author} · â–² {itemRev.upvotes}</span>
+                              <span className={`${isLight ? 'text-stone-500' : 'text-zinc-500'} truncate`}>{itemRev.author} · ▲ {itemRev.upvotes}</span>
                             </div>
                             <p className={`text-xs ${isLight ? 'text-stone-800 group-hover:text-stone-950' : 'text-zinc-200 group-hover:text-white'} leading-relaxed line-clamp-4`}>
                               "{itemRev.quote}"
