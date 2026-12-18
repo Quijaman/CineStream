@@ -1026,11 +1026,15 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           const resolvedTitle = prev.title || d.title || d.name || '';
           const resolvedOrig = prev.originalTitle || d.original_title || d.original_name || resolvedTitle;
           const resolvedOverview = prev.overview || d.overview || '';
-          const resolvedProviders = prev.providers || {
-            free: Array.isArray(d.providers?.free) ? d.providers.free : [],
-            flatrate: Array.isArray(d.providers?.flatrate) ? d.providers.flatrate : [],
-            rent: Array.isArray(d.providers?.rent) ? d.providers.rent : [],
-          };
+          const apiProviders = {
+    free: Array.isArray(d.providers?.free) ? d.providers.free : [],
+    flatrate: Array.isArray(d.providers?.flatrate) ? d.providers.flatrate : [],
+    rent: Array.isArray(d.providers?.rent) ? d.providers.rent : [],
+  };
+  const hasApiProviders = (apiProviders.free.length + apiProviders.flatrate.length + apiProviders.rent.length) > 0;
+  const prevProviders = prev.providers || { free: [], flatrate: [], rent: [] };
+  const hasPrevProviders = (prevProviders.free.length + prevProviders.flatrate.length + prevProviders.rent.length) > 0;
+  const resolvedProviders = hasApiProviders ? apiProviders : (hasPrevProviders ? prevProviders : apiProviders);
           return {
             ...prev,
             title: resolvedTitle,
@@ -1038,6 +1042,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             overview: resolvedOverview,
             poster: resolvedPoster,
             providers: resolvedProviders,
+            rtScore: typeof d.rtScore === 'number' && d.rtScore > 0 ? d.rtScore : prev.rtScore,
             series_status: d.series_status ?? (prev as any)?.series_status ?? null,
             tv_type: d.tv_type ?? d.type ?? (prev as any)?.tv_type ?? null,
             in_production: typeof d.in_production === 'boolean' ? d.in_production : ((prev as any)?.in_production ?? null),
@@ -2307,7 +2312,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
-                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>RT {selected.rtScore}%</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : 'RT —'}</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
                     {getCommunityRating(selected) && (
                       <span
