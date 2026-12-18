@@ -1469,12 +1469,9 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           {/* Fila 1: Marca + Switch Peliculas/Series + Tema */}
           <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-orange-500 flex items-center justify-center font-bold text-xs sm:text-sm text-white shadow-md shadow-rose-600/25">
-                CS
-              </div>
+              <div className="h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"><img src="/logo.webp" alt="CineStream MX" className="h-full w-full object-contain" /></div>
               <div>
-                <img src="/logo.png" alt="CineStream MX" className="h-9 w-9 rounded-full object-contain shrink-0" />
-          <h1 className={`text-sm sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
+                <h1 className={`text-sm sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
                   CineStream
                 </h1>
                 <p className={`text-[10px] sm:text-[11px] mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
