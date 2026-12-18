@@ -2323,6 +2323,12 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <button onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">Términos</button>
             <button onClick={() => setLegalDoc('cookies')} className="hover:text-rose-500 transition">Cookies</button>
           </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="/privacidad.html" className="hover:underline">Política de Privacidad</a>
+            <a href="/terminos.html" className="hover:underline">Términos y Condiciones</a>
+            <a href="/contacto.html" className="hover:underline">Contacto</a>
+          </div>
 </footer>
       </main>
 
