@@ -67,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
   const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   let omdbCallsThisRequest = 0;
-  const MAX_OMDB_CALLS = 5;
+  const MAX_OMDB_CALLS = 16;
 
   if (!TMDB_KEY) {
     return res.status(500).json({ error: 'Falta TMDB_API_KEY en las variables de entorno.' });
