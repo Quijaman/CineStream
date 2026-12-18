@@ -49,6 +49,7 @@ type OverviewResponse = {
     last24h: number;
     last7d: number;
   };
+  affiliateClicks?: { total: number; last7d: number; byPlatform: Record<string, number> };
   checkedAt: string;
 };
 
@@ -237,7 +238,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
               </div>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                    {/* Métricas de clics de afiliados */}
+        <div className={`mt-4 rounded-xl border p-3.5 ${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-white/[0.03] border-white/10 text-zinc-100'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Clics de afiliados (sin ti)</div>
+              <div className="mt-0.5 text-xl font-bold tabular-nums">
+                {data?.affiliateClicks?.total ?? 0}{' '}
+                <span className={`text-xs font-normal ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                  ({data?.affiliateClicks?.last7d ?? 0} últimos 7d)
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(data?.affiliateClicks?.byPlatform || {}).map(([platform, count]) => (
+                <span
+                  key={platform}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${isLight ? 'border-stone-200 bg-stone-50 text-stone-700' : 'border-white/10 bg-white/5 text-zinc-300'}`}
+                >
+                  {platform}: <strong className="tabular-nums">{count}</strong>
+                </span>
+              ))}
+              {Object.keys(data?.affiliateClicks?.byPlatform || {}).length === 0 && (
+                <span className={`text-xs ${isLight ? 'text-stone-400' : 'text-zinc-500'}`}>Sin clics registrados aún</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+<div className="rounded-xl border border-white/10 bg-white/5 p-4">
               <h3 className="text-sm font-bold mb-3">Deployments recientes (Vercel)</h3>
               {!data.vercel.configured ? (
                 <p className="text-xs opacity-70">
