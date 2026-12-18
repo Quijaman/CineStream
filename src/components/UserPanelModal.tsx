@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {
   X,
   Bookmark,
@@ -34,6 +34,7 @@ export interface CinemaAvatar {
   label: string;
   emoji: string;
   bg: string;
+
 }
 
 export const CINEMA_AVATARS: CinemaAvatar[] = [
@@ -90,7 +91,6 @@ interface UserPanelModalProps {
     year?: string;
   }) => void;
 }
-
 export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   isOpen,
   onClose,
@@ -119,76 +119,79 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     }
   });
 
+  const [resolvingTitles, setResolvingTitles] = useState(false);
+  const resolvedWatchedRef = useRef(resolvedWatchedMeta);
+  resolvedWatchedRef.current = resolvedWatchedMeta;
   useEffect(() => {
     if (!isOpen || !watchedIds || watchedIds.length === 0) return;
-
+    const currentMeta = resolvedWatchedRef.current || {};
     const missingIds = watchedIds
-      .map((raw) => Number(raw))
       .filter((id) => {
-        if (!Number.isFinite(id)) return false;
-        const existing = resolvedWatchedMeta[id];
-        if (existing && existing.title && !existing.title.startsWith('Título ID #') && typeof existing.isTv === 'boolean' && activeTab !== 'watched') {
-          return false;
-        }
-        if (existing && existing.isTv === true && existing.title && !existing.title.startsWith('Título ID #')) {
-          return false;
-        }
-        const inWatch = watchlist.some((w) => Number(w.id) === id);
-        const inCat = catalogItems.some((c) => Number(c.id) === id);
-        return !inWatch && !inCat;
-      });
+        const existing = currentMeta[id];
+        if (!existing || !existing.title || existing.title.startsWith('Título ID #')) return true;
+        return false;
+      })
+      .slice(0, 30);
 
     if (missingIds.length === 0) return;
 
     let cancelled = false;
     (async () => {
-      const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null; }> = {};
+      try {
+        setResolvingTitles(true);
+        const updates: Record<number, { title: string; year: string; isTv: boolean; posterUrl: string | null }> = {};
+        for (const id of missingIds) {
+          if (cancelled) return;
+          const inWatch = watchlist.some((w) => Number(w.id) === id);
+          const inCatalog = catalogItems.find((c) => Number(c.id) === id);
+          const preferredType = inCatalog?.mediaType === 'tv' ? 'tv' : 'movie';
+          const typesToTry = preferredType === 'tv' ? ['tv', 'movie'] : ['movie', 'tv'];
 
-      for (const id of missingIds.slice(0, 60)) {
-        if (cancelled) break;
-        try {
-          let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null; } | null = null;
-
-          const order = mediaFilter === 'tv' ? (['tv', 'movie'] as const) : (['movie', 'tv'] as const);
-          for (const mType of order) {
-            const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
-            if (!res.ok) continue;
-            const d = await res.json();
-            const titleVal = d?.title || d?.name || d?.original_title || d?.original_name;
-            if (titleVal && String(titleVal).trim().length > 0) {
-              const dateVal = d?.release_date || d?.first_air_date || '';
-              const yr = dateVal ? String(dateVal).slice(0, 4) : '';
-              const posterVal = d?.poster_path
-                ? `https://image.tmdb.org/t/p/w200${d.poster_path}`
-                : null;
-              resolved = {
-                title: String(titleVal).trim(),
-                year: yr,
-                isTv: mType === 'tv',
-                  posterUrl: posterVal,
-                  seasonsCount: mType === 'tv' ? (Number(d?.number_of_seasons) || null) : null,
-                  currentSeason: mType === 'tv' ? (Number(d?.current_season) || null) : null,
-                  seriesStatus: mType === 'tv' ? (d?.series_status || null) : null,
-                };
-              break;
+          for (const mType of typesToTry) {
+            try {
+              const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
+              if (!res.ok) continue;
+              const d = await res.json();
+              const title = d?.title || d?.name || d?.original_title || d?.original_name;
+              if (title) {
+                const dateStr = d?.release_date || d?.first_air_date || '';
+                const year = dateStr ? String(dateStr).slice(0, 4) : '';
+                const posterUrl = d?.poster_path ? `https://image.tmdb.org/t/p/w200${d.poster_path}` : null;
+                updates[id] = { title, year, isTv: mType === 'tv', posterUrl };
+                break;
+              }
+            } catch {
+              // continuar con siguiente tipo
             }
           }
-
-          if (resolved) {
-            updates[id] = resolved;
+          if (!updates[id] && inWatch) {
+            const w = watchlist.find((item) => Number(item.id) === id);
+            if (w?.title) {
+              updates[id] = {
+                title: w.title,
+                year: w.year ? String(w.year) : '',
+                isTv: w.mediaType === 'tv',
+                posterUrl: w.posterPath ? `https://image.tmdb.org/t/p/w185${w.posterPath}` : null,
+              };
+            }
           }
-        } catch {}
-      }
-
-      if (!cancelled && Object.keys(updates).length > 0) {
-        setResolvedWatchedMeta((prev) => ({ ...prev, ...updates }));
+        }
+        if (!cancelled && Object.keys(updates).length > 0) {
+          setResolvedWatchedMeta((prev) => {
+            const next = { ...prev, ...updates };
+            try { localStorage.setItem('cinestream_resolved_watched_v1', JSON.stringify(next)); } catch {}
+            return next;
+          });
+        }
+      } finally {
+        if (!cancelled) setResolvingTitles(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [isOpen, activeTab, watchedIds, watchlist, catalogItems, resolvedWatchedMeta]);
+  }, [isOpen, watchedIds, watchlist, catalogItems]);
   const [signingOut, setSigningOut] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
 
@@ -393,6 +396,7 @@ const knownTvSet = new Set<number>([
       isTv: false,
       posterUrl: null,
     };
+
   };
 
   const surfaceCls = isLight
