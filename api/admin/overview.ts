@@ -207,7 +207,29 @@ export default async function handler(req: any, res: any) {
     last7d: visits7d,
   };
 
+
+  // Clics de afiliados (excluyendo admin)
+  let clicksTotal = 0;
+  let clicks7d = 0;
+  const byPlatform: Record<string, number> = {};
+  try {
+    const { data: clickRows } = await adminClient
+      .from('affiliate_clicks')
+      .select('platform, is_admin_excluded, created_at')
+      .order('created_at', { ascending: false })
+      .limit(5000);
+    const d7 = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    for (const c of clickRows || []) {
+      if (c.is_admin_excluded) continue;
+      clicksTotal += 1;
+      if ((Date.parse(c.created_at || '') || 0) >= d7) clicks7d += 1;
+      const p = String(c.platform || 'otro');
+      byPlatform[p] = (byPlatform[p] || 0) + 1;
+    }
+  } catch {}
+
   return res.status(200).json({
+      affiliateClicks: { total: clicksTotal, last7d: clicks7d, byPlatform },
       users: usersStats,
       visits: visitsStats,
     ok: true,
