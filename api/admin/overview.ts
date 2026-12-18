@@ -27,6 +27,20 @@ function getAdminEmails(): Set<string> {
   );
 }
 
+
+async function resolveTmdbTitle(mediaId: number, mediaType: string | null | undefined, tmdbKey: string): Promise<string | null> {
+  if (!tmdbKey) return null;
+  const type = mediaType === 'tv' ? 'tv' : 'movie';
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/${type}/${mediaId}?api_key=${tmdbKey}&language=es-MX`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.title || json.name || json.original_title || json.original_name || null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -131,7 +145,15 @@ export default async function handler(req: any, res: any) {
       hypeVotesTotal: hypeRes.count ?? hypeRes.data?.length ?? null,
       watchlistError: watchlistRes.error?.message || recentWatchlistRes.error?.message || null,
       watchedError: watchedRes.error?.message || null,
-      recentWatchlist: recentWatchlistRes.data || [],
+      recentWatchlist: await Promise.all(
+        (recentWatchlistRes.data || []).map(async (row: any) => {
+          const existingTitle = row.title || row.name || null;
+          if (existingTitle) return { ...row, title: existingTitle };
+          const tmdbKey = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY || '';
+          const resolved = await resolveTmdbTitle(row.media_id, row.media_type, tmdbKey);
+          return { ...row, title: resolved };
+        })
+      ),
     },
     vercel: {
       configured: Boolean(vercelToken),
