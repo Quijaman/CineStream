@@ -15,6 +15,7 @@
 }
 
 import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { SupportButtons } from './components/SupportButtons';
 import { AuthModal } from './components/AuthModal';
 import { UserPanelModal, getCinemaAvatar } from './components/UserPanelModal';
 import { AdminPanel } from './components/AdminPanel';
@@ -2327,7 +2328,8 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <button onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">TÃ©rminos</button>
             <button onClick={() => setLegalDoc('cookies')} className="hover:text-rose-500 transition">Cookies</button>
           </div>
-        </footer>
+          <SupportButtons className="mb-3" />
+      </footer>
       </main>
 
       {/* Barra inferior rapida para movil */}
