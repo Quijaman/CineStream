@@ -33,6 +33,22 @@ type OverviewResponse = {
     configured: boolean;
     deployments: DeploymentItem[];
   };
+  users?: {
+    total: number;
+    newCount: number;
+    seenAt: string;
+    recent: Array<{
+      id: string;
+      email: string | null;
+      created_at: string;
+      isNew: boolean;
+    }>;
+  };
+  visits?: {
+    total: number;
+    last24h: number;
+    last7d: number;
+  };
   checkedAt: string;
 };
 
@@ -79,6 +95,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
     }
   }, []);
 
+  const handleMarkSeen = async () => {
+    if (!supabase) return;
+    const { data: s } = await supabase.auth.getSession();
+    const token = s?.session?.access_token;
+    if (!token) return;
+    await fetch('/api/admin/mark-seen', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    await loadOverview();
+  };
+
   useEffect(() => {
     if (isOpen && user) {
       loadOverview();
@@ -124,6 +152,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
             </button>
           </div>
         </div>
+
+        {/* Métricas de usuarios registrados, nuevos registros y visitas */}
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-white/10 p-3">
+            <div className="text-xs opacity-70">Usuarios registrados</div>
+            <div className="text-xl font-bold">{data?.users?.total ?? '—'}</div>
+          </div>
+          <div className="rounded-xl border border-white/10 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-xs opacity-70">Nuevos registros</div>
+              <div className="text-xl font-bold text-rose-400">{data?.users?.newCount ?? 0}</div>
+            </div>
+            {(data?.users?.newCount ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkSeen}
+                className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500"
+              >
+                Marcar vistos
+              </button>
+            )}
+          </div>
+          <div className="rounded-xl border border-white/10 p-3">
+            <div className="text-xs opacity-70">Visitas (sin ti)</div>
+            <div className="text-xl font-bold">{data?.visits?.total ?? '—'}</div>
+          </div>
+          <div className="rounded-xl border border-white/10 p-3">
+            <div className="text-xs opacity-70">24h / 7 días</div>
+            <div className="text-xl font-bold">
+              {data?.visits?.last24h ?? 0} / {data?.visits?.last7d ?? 0}
+            </div>
+          </div>
+        </div>
+
 
         {error && (
           <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
