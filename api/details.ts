@@ -57,7 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=43200');
 
     if (!TMDB_KEY || !id) {
-      return res.status(200).json({
+    return res.status(200).json({
         runtime: null,
         certification: null,
         director: null,
@@ -285,8 +285,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
     }
+    // Proveedores en Mexico (watch/providers)
+    const wpResults = data?.['watch/providers']?.results || {};
+    const mxRegion = wpResults['MX'] || {};
+    const mapProvNames = (arr: any) =>
+      Array.isArray(arr)
+        ? Array.from(new Set(arr.map((p: any) => String(p?.provider_name || '').trim()).filter(Boolean)))
+        : [];
+    const mxProviders = {
+      free: Array.from(new Set([...mapProvNames(mxRegion.free), ...mapProvNames(mxRegion.ads)])),
+      flatrate: mapProvNames(mxRegion.flatrate),
+      rent: Array.from(new Set([...mapProvNames(mxRegion.rent), ...mapProvNames(mxRegion.buy)])),
+    };
 
     return res.status(200).json({
+      providers: mxProviders,
       runtime: runtimeLabel,
       certification,
       director,
