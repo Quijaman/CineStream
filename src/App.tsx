@@ -30,7 +30,7 @@ import {
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
-import { buildAffiliateActions, trackAffiliateClick } from './utils/affiliateLinks';
+import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } from './utils/affiliateLinks';
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
@@ -584,6 +584,27 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
   const [error, setError] = useState('');
 
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  const [resolvedAffiliateActions, setResolvedAffiliateActions] = useState<Array<{ platform: string; label: string; url: string; badge: string }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!selected) {
+      setResolvedAffiliateActions([]);
+      return;
+    }
+    setResolvedAffiliateActions([]);
+    resolveAffiliateActions({
+      title: selected.title,
+      originalTitle: selected.originalTitle,
+      mediaType: selected.mediaType,
+      year: selected.year,
+    }).then((list) => {
+      if (active) setResolvedAffiliateActions(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selected]);
 
   useEffect(() => {
     if (selected?.id) {
@@ -2685,7 +2706,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 </div>
 
                 {(() => {
-                  const actions = buildAffiliateActions(selected.title, selected.originalTitle, selected.providers);
+                  const actions = resolvedAffiliateActions;
                   if (!actions.length) return null;
                   return (
                     <div className="pt-2 space-y-2">
