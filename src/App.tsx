@@ -1859,7 +1859,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                     title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
                     className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
                   >
-                    CS â˜… {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
+                    CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
                   </span>
                 )}
               </div>
@@ -2441,13 +2441,13 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : 'RT —'}</span>
-                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>â˜… {selected.imdbRating}</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
                     {getCommunityRating(selected) && (
                       <span
                         title={`Calificación de usuarios CineStream (${getCommunityRating(selected)!.count} reseñas)`}
                         className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
                       >
-                        CS â˜… {getCommunityRating(selected)!.avg} ({getCommunityRating(selected)!.count})
+                        CS ★ {getCommunityRating(selected)!.avg} ({getCommunityRating(selected)!.count})
                       </span>
                     )}
                   </div>
@@ -2782,7 +2782,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                               }`}
                               title={`${starVal} estrella(s)`}
                             >
-                              â˜…
+                              ★
                             </button>
                           ))}
                           <span className={`text-[11px] ml-1.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
@@ -2851,7 +2851,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                                   </span>
                                   {rev.rating && (
                                     <span className="text-[11px] font-bold text-amber-500 ml-1">
-                                      {'â˜…'.repeat(Number(rev.rating))}
+                                      {'★'.repeat(Number(rev.rating))}
                                     </span>
                                   )}
                                 </div>
