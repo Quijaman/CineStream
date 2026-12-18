@@ -145,7 +145,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           const inWatch = watchlist.some((w) => Number(w.id) === id);
           const inCatalog = catalogItems.find((c) => Number(c.id) === id);
           const preferredType = inCatalog?.mediaType === 'tv' ? 'tv' : 'movie';
-          const typesToTry = preferredType === 'tv' ? ['tv', 'movie'] : ['movie', 'tv'];
+          const typesToTry = ['tv', 'movie'];
 
           for (const mType of typesToTry) {
             try {
@@ -353,7 +353,7 @@ const knownTvSet = new Set<number>([
     ...(watchlist || []).filter((w) => w?.mediaType === 'tv').map((w) => Number(w.id)).filter(Number.isFinite),
     ...(catalogItems || []).filter((c) => c?.mediaType === 'tv').map((c) => Number(c.id)).filter(Number.isFinite),
   ]);
-  const isKnownTvId = (id: number) => knownTvSet.has(id) || Boolean(resolvedWatchedMeta[id]?.isTv);
+  const isKnownTvId = (id: number) => knownTvSet.has(id) || Boolean(resolvedWatchedMeta[id]?.isTv) || Boolean(resolvedWatchedRef.current?.[id]?.isTv);
 
   const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
