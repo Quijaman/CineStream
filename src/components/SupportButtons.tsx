@@ -12,17 +12,21 @@ export function SupportButtons({ className = '' }: { className?: string }) {
   if (!mpUrl && !ppUrl) return null;
 
   return (
-    <div className={`flex flex-wrap items-center justify-center gap-2.5 ${className}`}>
-      <span className="text-xs text-zinc-400">¿Te sirvió CineStream MX?</span>
+    <div
+      className={`mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-3 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-4 py-3 shadow-lg ${className}`}
+    >
+      <span className="text-sm font-medium text-zinc-200">
+        Apoya CineStream MX:
+      </span>
 
       {mpUrl && (
         <a
           href={mpUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#009EE3] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#009EE3] px-4 py-2 text-sm font-bold text-white shadow transition hover:scale-[1.02] hover:brightness-110"
         >
-          Apoyar con Mercado Pago
+          Mercado Pago
         </a>
       )}
 
@@ -31,9 +35,9 @@ export function SupportButtons({ className = '' }: { className?: string }) {
           href={ppUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070BA] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0070BA] px-4 py-2 text-sm font-bold text-white shadow transition hover:scale-[1.02] hover:brightness-110"
         >
-          Donar con PayPal
+          PayPal
         </a>
       )}
     </div>
