@@ -124,7 +124,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
             : 'bg-zinc-950 text-zinc-100 border-white/10'
         }`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between gap-3 border-b pb-3 ${isLight ? 'border-stone-200' : 'border-white/10'}">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-rose-500" />
             <div>
@@ -153,39 +153,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
           </div>
         </div>
 
-        {/* Métricas de usuarios registrados, nuevos registros y visitas */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-white/10 p-3">
-            <div className="text-xs opacity-70">Usuarios registrados</div>
-            <div className="text-xl font-bold">{data?.users?.total ?? '—'}</div>
+                        {/* Métricas de usuarios registrados, nuevos registros y visitas */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className={`${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-white/[0.03] border-white/10 text-zinc-100'} rounded-xl border p-3.5`}>
+            <div className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Usuarios registrados</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums">{data?.users?.total ?? '—'}</div>
           </div>
-          <div className="rounded-xl border border-white/10 p-3 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-xs opacity-70">Nuevos registros</div>
-              <div className="text-xl font-bold text-rose-400">{data?.users?.newCount ?? 0}</div>
+
+          <div className={`${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-white/[0.03] border-white/10 text-zinc-100'} rounded-xl border p-3.5 flex items-center justify-between gap-3`}>
+            <div className="min-w-0">
+              <div className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Nuevos registros</div>
+              <div className={`mt-1 text-2xl font-bold tabular-nums ${(data?.users?.newCount ?? 0) > 0 ? (isLight ? 'text-rose-600' : 'text-rose-400') : ''}`}>
+                {data?.users?.newCount ?? 0}
+              </div>
             </div>
             {(data?.users?.newCount ?? 0) > 0 && (
               <button
                 type="button"
                 onClick={handleMarkSeen}
-                className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500"
+                className="shrink-0 whitespace-nowrap rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 transition-colors"
               >
                 Marcar vistos
               </button>
             )}
           </div>
-          <div className="rounded-xl border border-white/10 p-3">
-            <div className="text-xs opacity-70">Visitas (sin ti)</div>
-            <div className="text-xl font-bold">{data?.visits?.total ?? '—'}</div>
+
+          <div className={`${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-white/[0.03] border-white/10 text-zinc-100'} rounded-xl border p-3.5`}>
+            <div className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Visitas (sin ti)</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums">{data?.visits?.total ?? '—'}</div>
           </div>
-          <div className="rounded-xl border border-white/10 p-3">
-            <div className="text-xs opacity-70">24h / 7 días</div>
-            <div className="text-xl font-bold">
-              {data?.visits?.last24h ?? 0} / {data?.visits?.last7d ?? 0}
+
+          <div className={`${isLight ? 'bg-white border-stone-200 text-stone-900' : 'bg-white/[0.03] border-white/10 text-zinc-100'} rounded-xl border p-3.5`}>
+            <div className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>24h / 7 días</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums">
+              {data?.visits?.last24h ?? 0} <span className={isLight ? 'text-stone-400 font-normal' : 'text-zinc-500 font-normal'}>/</span> {data?.visits?.last7d ?? 0}
             </div>
           </div>
         </div>
-
 
         {error && (
           <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
