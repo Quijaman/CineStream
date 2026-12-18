@@ -345,7 +345,14 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       setSigningOut(false);
     }
   };
-const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
+const knownTvSet = new Set<number>([
+    ...(() => { try { const raw = localStorage.getItem('cinestream_known_tv_ids_v1'); const arr: unknown = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr.map((n: unknown) => Number(n)).filter(Number.isFinite) : []; } catch { return []; } })(),
+    ...(watchlist || []).filter((w) => w?.mediaType === 'tv').map((w) => Number(w.id)).filter(Number.isFinite),
+    ...(catalogItems || []).filter((c) => c?.mediaType === 'tv').map((c) => Number(c.id)).filter(Number.isFinite),
+  ]);
+  const isKnownTvId = (id: number) => knownTvSet.has(id) || Boolean(resolvedWatchedMeta[id]?.isTv);
+
+  const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);
     const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
     const match = fromWatchlist || fromCatalog;
@@ -779,7 +786,13 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
                   </button>
                 </div>
                   <div className="space-y-2">
-                    {watchedIds.filter((wid) => { const inf = findMediaInfo(wid); if (mediaFilter === 'tv') return inf.isTv; if (mediaFilter === 'movie') return !inf.isTv; return true; }).map((id) => {
+                    {watchedIds.filter((wid) => {
+      const inf = findMediaInfo(wid);
+      const tvFlag = inf.isTv || isKnownTvId(wid);
+      if (mediaFilter === 'tv') return tvFlag;
+      if (mediaFilter === 'movie') return !tvFlag;
+      return true;
+    }).map((id) => {
                       const info = findMediaInfo(id);
                       return (
                         <div
