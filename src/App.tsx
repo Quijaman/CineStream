@@ -1555,6 +1555,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
               {isLight ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-indigo-300" />}
               <span>{isLight ? 'Claro' : 'Oscuro'}</span>
             </button>
+              <SupportButtons variant="header" />
             <div className="ml-auto flex items-center gap-2 shrink-0">
             {authUser ? (
               <button
