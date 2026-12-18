@@ -1,47 +1,40 @@
-export interface AffiliateAction {
+﻿export interface AffiliateAction {
   platform: string;
   label: string;
   url: string;
   badge: string;
 }
 
+// Ya no generamos enlaces de buscador; solo devolvemos enlaces directos verificados.
 export function buildAffiliateActions(
-  title: string,
-  originalTitle: string,
-  providers: { free: string[]; flatrate: string[]; rent: string[] }
+  _title: string,
+  _originalTitle: string,
+  _providers: { free: string[]; flatrate: string[]; rent: string[] }
 ): AffiliateAction[] {
-  const amazonTag = (import.meta.env.VITE_AMAZON_MX_TAG as string | undefined)?.trim();
-  const appleToken = (import.meta.env.VITE_APPLE_AFFILIATE_TOKEN as string | undefined)?.trim();
-  const query = encodeURIComponent(originalTitle || title);
-  const actions: AffiliateAction[] = [];
-
-  const all = [...(providers?.free || []), ...(providers?.flatrate || []), ...(providers?.rent || [])].map((p) => p.toLowerCase());
-  const hasPrime = all.some((p) => p.includes('amazon') || p.includes('prime'));
-  const hasApple = all.some((p) => p.includes('apple'));
-
-  if (hasPrime || (providers?.rent || []).length > 0 || (providers?.flatrate || []).length > 0) {
-    const base = `https://www.amazon.com.mx/s?k=${query}&i=instant-video`;
-    actions.push({
-      platform: 'Prime Video MX',
-      label: hasPrime ? 'Ver en Prime Video' : 'Buscar en Prime Video',
-      url: amazonTag ? `${base}&tag=${encodeURIComponent(amazonTag)}` : base,
-      badge: hasPrime ? 'Incluido / Canales' : 'Renta / Compra',
-    });
-  }
-
-  if (hasApple || (providers?.rent || []).length > 0) {
-    const base = `https://tv.apple.com/mx/search?term=${query}`;
-    actions.push({
-      platform: 'Apple TV MX',
-      label: 'Ver o rentar en Apple TV',
-      url: appleToken ? `${base}&at=${encodeURIComponent(appleToken)}` : base,
-      badge: '4K / Renta',
-    });
-  }
-
-  return actions;
+  return [];
 }
 
+export async function resolveAffiliateActions(params: {
+  title: string;
+  originalTitle?: string;
+  mediaType?: 'movie' | 'tv';
+  year?: string | number | null;
+}): Promise<AffiliateAction[]> {
+  try {
+    const qs = new URLSearchParams({
+      title: params.title || '',
+      originalTitle: params.originalTitle || '',
+      mediaType: params.mediaType || 'movie',
+      year: params.year ? String(params.year).slice(0, 4) : '',
+    });
+    const r = await fetch(`/api/affiliate-resolve?${qs.toString()}`);
+    if (!r.ok) return [];
+    const data = await r.json();
+    return Array.isArray(data?.actions) ? data.actions : [];
+  } catch {
+    return [];
+  }
+}
 
 export function trackAffiliateClick(payload: {
   platform: string;
