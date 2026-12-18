@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 interface YoutubeFullMatch {
@@ -52,6 +53,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const mediaType = String(Array.isArray(q.mediaType) ? q.mediaType[0] : q.mediaType || 'movie') === 'tv' ? 'tv' : 'movie';
     const TMDB_KEY = (process.env.TMDB_API_KEY || '').trim();
     const OMDb_KEY = (process.env.OMDB_API_KEY || '').trim();
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
     const YOUTUBE_API_KEY = (process.env.YOUTUBE_API_KEY || '').trim();
 
     res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=43200');
@@ -153,11 +157,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? data.genres.map((g: any) => String(g?.name || '').trim()).filter(Boolean)
       : [];
 
-    // Premios y BoxOffice desde OMDb (si hay imdb_id y OMDB_API_KEY)
+    // Premios y BoxOffice desde rt_cache / OMDb (si hay imdb_id y OMDB_API_KEY)
     let awards: string | null = null;
     let boxOffice: string | null = null;
     const imdbId = String(data?.external_ids?.imdb_id || '').trim();
-    if (OMDb_KEY && imdbId) {
+    let cachedEntry: any = null;
+
+    if (sb && imdbId) {
+      try {
+        const { data: cRow } = await sb
+          .from('rt_cache')
+          .select('rt_score, imdb_rating, awards, updated_at')
+          .eq('imdb_id', imdbId)
+          .maybeSingle();
+        if (cRow) cachedEntry = cRow;
+      } catch {}
+    }
+
+    const nowMs = Date.now();
+    const ageDays = cachedEntry?.updated_at
+      ? (nowMs - new Date(cachedEntry.updated_at).getTime()) / (1000 * 60 * 60 * 24)
+      : Infinity;
+    const hasFreshRealRt = cachedEntry && cachedEntry.rt_score !== null && ageDays < 90;
+    const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 14;
+
+    if (cachedEntry?.awards) {
+      awards = translateAwardsToSpanish(String(cachedEntry.awards));
+    }
+
+    if (OMDb_KEY && imdbId && !hasFreshRealRt && !hasFreshEmpty) {
       try {
         const omdbRes = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(OMDb_KEY)}`);
         if (omdbRes.ok) {
@@ -167,6 +195,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             if (rawAwards && rawAwards !== 'N/A') awards = translateAwardsToSpanish(rawAwards);
             const rawBo = String(omdb.BoxOffice || '').trim();
             if (rawBo && rawBo !== 'N/A') boxOffice = rawBo;
+
+            if (sb) {
+              const rtEntry = (omdb.Ratings || []).find((r: any) => r.Source === 'Rotten Tomatoes');
+              let parsedRt: number | null = null;
+              if (rtEntry?.Value) {
+                const n = parseInt(String(rtEntry.Value).replace('%', ''), 10);
+                if (!Number.isNaN(n) && n >= 0 && n <= 100) parsedRt = n;
+              }
+              await sb.from('rt_cache').upsert({
+                imdb_id: imdbId,
+                rt_score: parsedRt,
+                imdb_rating: omdb.imdbRating && omdb.imdbRating !== 'N/A' ? String(omdb.imdbRating) : null,
+                awards: rawAwards && rawAwards !== 'N/A' ? rawAwards : null,
+                updated_at: new Date().toISOString(),
+              });
+            }
           }
         }
       } catch {}
