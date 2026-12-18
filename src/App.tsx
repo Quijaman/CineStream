@@ -1814,99 +1814,96 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
         )}
 
         {heroItem && !loading && (
-          <section className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border min-h-[235px] sm:min-h-[330px] flex items-end transition-all duration-300 ${
+          <section className={`relative overflow-hidden rounded-2xl border ${
             isLight
-              ? 'border-stone-200 bg-gradient-to-br from-rose-50/80 via-white to-amber-50/70 text-stone-900 shadow-md'
-              : 'border-white/10 bg-zinc-950 text-white shadow-xl'
+              ? 'border-stone-200 bg-white shadow-sm'
+              : 'border-zinc-800/80 bg-zinc-900/95 shadow-xl'
           }`}>
-            {(heroItem.backdrop || heroItem.poster) && (
-              <img
-                src={heroItem.backdrop || heroItem.poster || ''}
-                alt={heroItem.title}
-                className={`absolute inset-0 w-full h-full object-cover object-center scale-[1.01] transition-opacity duration-300 ${
-                  isLight ? 'opacity-75 sm:opacity-80' : 'opacity-45'
-                }`}
-              />
-            )}
-            <div className={`absolute inset-0 ${
-              isLight
-                ? 'bg-gradient-to-r from-white/95 via-white/75 to-white/15'
-                : 'bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent'
-            }`} />
-            <div className={`absolute inset-0 ${
-              isLight
-                ? 'bg-gradient-to-t from-white/90 via-white/25 to-transparent'
-                : 'bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent'
-            }`} />
-
-            <div className="relative z-10 p-4 sm:p-8 max-w-2xl space-y-2.5 sm:space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
-                <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-semibold border ${
-                  isLight
-                    ? 'bg-rose-600/12 border-rose-500/35 text-rose-800'
-                    : 'bg-rose-500/25 border-rose-400/40 text-rose-200'
-                }`}>
-                  Mejor reseñada
-                </span>
-                <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
-                <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ''}</span>
-                <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
-                  <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
-                </span>
-                {getCommunityRating(heroItem) && (
-                  <span
-                    title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
-                    className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
-                  >
-                    CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h2 className={`text-lg sm:text-3xl font-bold tracking-tight leading-snug ${
-                  isLight ? 'text-stone-950' : 'text-white'
-                }`}>
-                  {heroItem.title}
-                </h2>
-                {heroItem.originalTitle && heroItem.originalTitle !== heroItem.title && (
-                  <p className={`text-[11px] sm:text-sm italic mt-0.5 line-clamp-1 ${
-                    isLight ? 'text-stone-600' : 'text-zinc-300/85'
+            <div className="grid grid-cols-1 md:grid-cols-12">
+              <div className="relative z-10 flex flex-col justify-center gap-2.5 p-4 sm:p-7 md:col-span-7 space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+                  <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-semibold border ${
+                    isLight
+                      ? 'bg-rose-600/12 border-rose-500/35 text-rose-800'
+                      : 'bg-rose-500/25 border-rose-400/40 text-rose-200'
                   }`}>
-                    {heroItem.originalTitle}
-                  </p>
-                )}
+                    Mejor reseñada
+                  </span>
+                  <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
+                  <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ''}</span>
+                  <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                    <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
+                  </span>
+                  {getCommunityRating(heroItem) && (
+                    <span
+                      title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
+                      className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
+                    >
+                      CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h2 className={`text-xl sm:text-3xl font-bold tracking-tight leading-snug ${
+                    isLight ? 'text-stone-950' : 'text-white'
+                  }`}>
+                    {heroItem.title}
+                  </h2>
+                  {heroItem.originalTitle && heroItem.originalTitle !== heroItem.title && (
+                    <p className={`text-[11px] sm:text-sm italic mt-0.5 line-clamp-1 ${
+                      isLight ? 'text-stone-600' : 'text-zinc-400'
+                    }`}>
+                      {heroItem.originalTitle}
+                    </p>
+                  )}
+                </div>
+
+                <p className={`text-xs sm:text-sm line-clamp-3 leading-relaxed ${
+                  isLight ? 'text-stone-700' : 'text-zinc-300'
+                }`}>
+                  {heroItem.overview}
+                </p>
+
+                <div className="pt-1 flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => openDetails(heroItem)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold active:scale-[0.98] transition-all duration-200 shadow-md ${
+                      isLight
+                        ? 'bg-stone-900 text-white hover:bg-stone-800'
+                        : 'bg-white text-zinc-950 hover:bg-zinc-200 shadow-lg'
+                    }`}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" /> Ver ficha
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroSeed((s) => s + 1)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
+                      isLight
+                        ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300'
+                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                    }`}
+                  >
+                    <Shuffle className="w-3.5 h-3.5" /> Otra
+                  </button>
+                  {renderAccessBadge(heroItem.accessModel)}
+                </div>
               </div>
 
-              <p className={`text-xs sm:text-sm line-clamp-2 sm:line-clamp-3 leading-relaxed ${
-                isLight ? 'text-stone-800' : 'text-zinc-200/90'
-              }`}>
-                {heroItem.overview}
-              </p>
-
-              <div className="pt-1 flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => openDetails(heroItem)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold active:scale-[0.98] transition-all duration-200 shadow-md ${
-                    isLight
-                      ? 'bg-stone-900 text-white hover:bg-stone-800'
-                      : 'bg-white text-zinc-950 hover:bg-zinc-200 shadow-lg'
+              <div className="relative min-h-[210px] sm:min-h-[290px] md:col-span-5">
+                <img
+                  src={heroItem.backdrop || heroItem.poster || ''}
+                  alt={heroItem.title}
+                  className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
+                    isLight ? 'opacity-100' : 'opacity-95'
                   }`}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Ver ficha
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHeroSeed((s) => s + 1)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
-                    isLight
-                      ? 'bg-white/90 hover:bg-white text-stone-800 border-stone-300 shadow-xs'
-                      : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                  }`}
-                >
-                  <Shuffle className="w-3.5 h-3.5" /> Otra
-                </button>
-                {renderAccessBadge(heroItem.accessModel)}
+                />
+                <div className={`pointer-events-none absolute inset-0 ${
+                  isLight
+                    ? 'bg-gradient-to-t from-white/55 via-transparent to-transparent md:bg-gradient-to-r md:from-white md:via-white/20 md:to-transparent'
+                    : 'bg-gradient-to-t from-zinc-900/75 via-transparent to-transparent md:bg-gradient-to-r md:from-zinc-900/95 md:via-zinc-900/20 md:to-transparent'
+                }`} />
               </div>
             </div>
           </section>
@@ -3072,5 +3069,6 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 </div>
   );
 }
+
 
 
