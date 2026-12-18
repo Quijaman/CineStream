@@ -129,7 +129,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-rose-500" />
             <div>
-              <h2 className="text-lg font-bold">Panel de Administración · CineStream</h2>
+              <h2 className="text-lg font-bold">Panel de Administración</h2>
               <p className="text-xs opacity-70">{user?.email || 'Sin sesión'}</p>
             </div>
           </div>
