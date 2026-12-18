@@ -17,6 +17,7 @@ function formatBottomAwards(raw?: string | null): string {
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AuthModal } from './components/AuthModal';
 import { UserPanelModal, getCinemaAvatar } from './components/UserPanelModal';
+import { AdminPanel } from './components/AdminPanel';
 import type { User } from '@supabase/supabase-js';
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
 import {
@@ -210,6 +211,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [userPanelOpen, setUserPanelOpen] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
@@ -2859,6 +2861,22 @@ export default function App() {
         onClose={() => setAuthModalOpen(false)}
         isLight={isLight}
       />
+          {authUser && (
+            <button
+              type="button"
+              onClick={() => setAdminPanelOpen(true)}
+              title="Panel de Administración"
+              className="fixed bottom-4 right-4 z-40 rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur hover:bg-zinc-800"
+            >
+              Admin
+            </button>
+          )}
+          <AdminPanel
+            isOpen={adminPanelOpen}
+            onClose={() => setAdminPanelOpen(false)}
+            user={authUser}
+            isLight={isLight}
+          />
           <UserPanelModal
         isOpen={userPanelOpen}
         onClose={() => setUserPanelOpen(false)}

@@ -1,0 +1,226 @@
+﻿import React, { useCallback, useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { RefreshCw, Server, Database, ShieldCheck, ExternalLink, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+type DeploymentItem = {
+  id: string;
+  url: string;
+  state: string;
+  target: string;
+  createdAt: number;
+  branch: string | null;
+  commitMessage: string | null;
+  commitSha: string | null;
+};
+
+type OverviewResponse = {
+  ok: boolean;
+  admin: { email: string; id: string };
+  supabase: {
+    watchlistTotal: number | null;
+    watchedTotal: number | null;
+    watchlistError: string | null;
+    watchedError: string | null;
+    recentWatchlist: Array<{
+      media_id: number;
+      media_type?: string | null;
+      title?: string | null;
+      created_at?: string | null;
+    }>;
+  };
+  vercel: {
+    configured: boolean;
+    deployments: DeploymentItem[];
+  };
+  checkedAt: string;
+};
+
+interface AdminPanelProps {
+  isOpen: boolean;
+  onClose: () => void;
+  user: User | null;
+  isLight: boolean;
+}
+
+export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, isLight }) => {
+  const [data, setData] = useState<OverviewResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadOverview = useCallback(async () => {
+    if (!supabase) {
+      setError('Supabase no está configurado.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) {
+        setError('Necesitas una sesión activa para consultar el panel.');
+        return;
+      }
+
+      const res = await fetch('/api/admin/overview', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error || `Error ${res.status}`);
+        return;
+      }
+      setData(json);
+    } catch (e: any) {
+      setError(e?.message || 'Error al cargar el resumen.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      loadOverview();
+    }
+  }, [isOpen, user, loadOverview]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6 backdrop-blur-sm">
+      <div
+        className={`w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-2xl border p-4 sm:p-6 shadow-2xl ${
+          isLight
+            ? 'bg-stone-50 text-stone-900 border-stone-200'
+            : 'bg-zinc-950 text-zinc-100 border-white/10'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-rose-500" />
+            <div>
+              <h2 className="text-lg font-bold">Panel de Administración · CineStream</h2>
+              <p className="text-xs opacity-70">{user?.email || 'Sin sesión'}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadOverview}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/10 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Actualizar
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar panel"
+              className="rounded-lg border border-white/15 p-1.5 hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+            {error}
+          </div>
+        )}
+
+        {data && (
+          <div className="mt-4 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                <div className="flex items-center gap-2 text-xs opacity-75">
+                  <Database className="h-4 w-4 text-sky-400" />
+                  <span>Watchlist (Supabase)</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-bold">
+                  {data.supabase.watchlistTotal ?? '—'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                <div className="flex items-center gap-2 text-xs opacity-75">
+                  <Database className="h-4 w-4 text-emerald-400" />
+                  <span>Vistos (Supabase)</span>
+                </div>
+                <p className="mt-1.5 text-2xl font-bold">
+                  {data.supabase.watchedTotal ?? '—'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                <div className="flex items-center gap-2 text-xs opacity-75">
+                  <Server className="h-4 w-4 text-amber-400" />
+                  <span>Última revisión</span>
+                </div>
+                <p className="mt-1.5 text-sm font-semibold">
+                  {new Date(data.checkedAt).toLocaleTimeString('es-MX')}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+              <h3 className="text-sm font-bold mb-3">Deployments recientes (Vercel)</h3>
+              {!data.vercel.configured ? (
+                <p className="text-xs opacity-70">
+                  Configura <code>VERCEL_TOKEN</code> en Vercel para ver el historial aquí.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {data.vercel.deployments.map((d) => (
+                    <div
+                      key={d.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-semibold mr-2">[{d.state}]</span>
+                        <span className="opacity-80">{d.commitMessage || d.target}</span>
+                        {d.commitSha && (
+                          <span className="ml-2 opacity-50">({d.commitSha})</span>
+                        )}
+                      </div>
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-sky-400 hover:underline shrink-0"
+                      >
+                        Abrir <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+              <h3 className="text-sm font-bold mb-3">Actividad reciente en watchlist</h3>
+              <div className="space-y-1.5 text-xs">
+                {data.supabase.recentWatchlist.map((row, i) => (
+                  <div
+                    key={`${row.media_id}-${i}`}
+                    className="flex items-center justify-between border-b border-white/5 pb-1.5 last:border-none"
+                  >
+                    <span className="truncate font-medium">
+                      {row.title || `ID #${row.media_id}`}{' '}
+                      <span className="opacity-50">({row.media_type || 'media'})</span>
+                    </span>
+                    <span className="opacity-60 shrink-0 ml-2">
+                      {row.created_at
+                        ? new Date(row.created_at).toLocaleDateString('es-MX')
+                        : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
