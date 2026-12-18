@@ -1,16 +1,16 @@
-function formatBottomAwards(raw?: string | null): string {
+﻿function formatBottomAwards(raw?: string | null): string {
   const s = String(raw || '').trim();
   if (!s || s === 'N/A') return '';
   return s
-    .replace(/\bWon (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 Óscar ganado.' : `${n} Óscares ganados.`))
-    .replace(/\bNominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 nominación al Óscar.' : `${n} nominaciones al Óscar.`))
-    .replace(/\bGanó 1 Óscar\./gi, '1 Óscar ganado.')
-    .replace(/\bGanó (\d+) premios Óscar\./gi, (_, n) => `${n} Óscares ganados.`)
-    .replace(/\bNominada a 1 Óscar\./gi, '1 nominación al Óscar.')
-    .replace(/\bNominada a (\d+) premios Óscar\./gi, (_, n) => `${n} nominaciones al Óscar.`)
-    .replace(/\bAnother (\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
-    .replace(/\b(\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
-    .replace(/\bWon\b/gi, 'Ganó')
+    .replace(/\bWon (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 Ã“scar ganado.' : `${n} Ã“scares ganados.`))
+    .replace(/\bNominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 nominaciÃ³n al Ã“scar.' : `${n} nominaciones al Ã“scar.`))
+    .replace(/\bGanÃ³ 1 Ã“scar\./gi, '1 Ã“scar ganado.')
+    .replace(/\bGanÃ³ (\d+) premios Ã“scar\./gi, (_, n) => `${n} Ã“scares ganados.`)
+    .replace(/\bNominada a 1 Ã“scar\./gi, '1 nominaciÃ³n al Ã“scar.')
+    .replace(/\bNominada a (\d+) premios Ã“scar\./gi, (_, n) => `${n} nominaciones al Ã“scar.`)
+    .replace(/\bAnother (\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominaciÃ³n' : 'nominaciones'}`)
+    .replace(/\b(\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominaciÃ³n' : 'nominaciones'}`)
+    .replace(/\bWon\b/gi, 'GanÃ³')
     .replace(/\bNominated for\b/gi, 'Nominada a');
 }
 
@@ -35,28 +35,28 @@ import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } f
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
 const MOVIE_GENRES = [
-  { id: '', label: 'Todos los géneros' },
+  { id: '', label: 'Todos los gÃ©neros' },
   { id: '35', label: 'Comedia' },
   { id: '18', label: 'Drama' },
-  { id: '28', label: 'Acción' },
-  { id: '878', label: 'Ciencia Ficción' },
+  { id: '28', label: 'AcciÃ³n' },
+  { id: '878', label: 'Ciencia FicciÃ³n' },
   { id: '27', label: 'Terror' },
   { id: '53', label: 'Suspenso' },
-  { id: '16', label: 'Animación' },
+  { id: '16', label: 'AnimaciÃ³n' },
   { id: '99', label: 'Documental' },
   { id: '80', label: 'Crimen' },
   { id: '10749', label: 'Romance' },
 ];
 
 const TV_GENRES = [
-  { id: '', label: 'Todos los géneros' },
+  { id: '', label: 'Todos los gÃ©neros' },
   { id: '35', label: 'Comedia' },
   { id: '18', label: 'Drama' },
-  { id: '10759', label: 'Acción y Aventura' },
-  { id: '10765', label: 'Sci-Fi y Fantasía' },
+  { id: '10759', label: 'AcciÃ³n y Aventura' },
+  { id: '10765', label: 'Sci-Fi y FantasÃ­a' },
   { id: '80', label: 'Crimen' },
   { id: '9648', label: 'Misterio' },
-  { id: '16', label: 'Animación' },
+  { id: '16', label: 'AnimaciÃ³n' },
   { id: '99', label: 'Documental' },
   { id: '10749', label: 'Romance' },
 ];
@@ -77,22 +77,22 @@ const STREAMING_PLATFORMS = [
 ];
 
 const INTERNATIONAL_LANGS = [
-  { id: '', label: 'Todo el mundo (No inglés)' },
+  { id: '', label: 'Todo el mundo (No inglÃ©s)' },
   { id: 'ko', label: 'Corea del Sur (Coreano)' },
-  { id: 'ja', label: 'Japón (Japonés)' },
-  { id: 'es', label: 'Cine en Español (MX / LATAM / ES)' },
-  { id: 'fr', label: 'Francia (Francés)' },
-  { id: 'de', label: 'Alemania (Alemán)' },
+  { id: 'ja', label: 'JapÃ³n (JaponÃ©s)' },
+  { id: 'es', label: 'Cine en EspaÃ±ol (MX / LATAM / ES)' },
+  { id: 'fr', label: 'Francia (FrancÃ©s)' },
+  { id: 'de', label: 'Alemania (AlemÃ¡n)' },
   { id: 'it', label: 'Italia (Italiano)' },
-  { id: 'sv', label: 'Cine Nórdico (Sueco)' },
+  { id: 'sv', label: 'Cine NÃ³rdico (Sueco)' },
   { id: 'hi', label: 'India (Hindi)' },
 ];
 
 const MOOD_PRESETS = [
   {
     id: 'tension',
-    emoji: '😰',
-    label: 'Tensión al borde',
+    emoji: 'ðŸ˜°',
+    label: 'TensiÃ³n al borde',
     description: 'Suspenso, misterio y thrillers que atrapan',
     movieGenre: '53',
     tvGenre: '9648',
@@ -100,8 +100,8 @@ const MOOD_PRESETS = [
   },
   {
     id: 'laugh',
-    emoji: '😂',
-    label: 'Para reír y relajarse',
+    emoji: 'ðŸ˜‚',
+    label: 'Para reÃ­r y relajarse',
     description: 'Comedias ligeras para desconectar',
     movieGenre: '35',
     tvGenre: '35',
@@ -109,45 +109,45 @@ const MOOD_PRESETS = [
   },
   {
     id: 'mindbend',
-    emoji: '🤯',
+    emoji: 'ðŸ¤¯',
     label: 'Volar la cabeza',
-    description: 'Ciencia ficción, giros y tramas complejas',
+    description: 'Ciencia ficciÃ³n, giros y tramas complejas',
     movieGenre: '878',
     tvGenre: '10765',
     minRt: true,
   },
   {
     id: 'adrenaline',
-    emoji: '⚡',
+    emoji: 'âš¡',
     label: 'Adrenalina pura',
-    description: 'Acción intensa y ritmo sin descanso',
+    description: 'AcciÃ³n intensa y ritmo sin descanso',
     movieGenre: '28',
     tvGenre: '10759',
     minRt: false,
   },
   {
     id: 'cozy_drama',
-    emoji: '🍷',
+    emoji: 'ðŸ·',
     label: 'Buena historia',
-    description: 'Drama bien escrito y aclamado por la crítica',
+    description: 'Drama bien escrito y aclamado por la crÃ­tica',
     movieGenre: '18',
     tvGenre: '18',
     minRt: true,
   },
   {
     id: 'spooky',
-    emoji: '🕯️',
+    emoji: 'ðŸ•¯ï¸',
     label: 'Noche de miedo',
-    description: 'Terror y atmósfera oscura',
+    description: 'Terror y atmÃ³sfera oscura',
     movieGenre: '27',
     tvGenre: '9648',
     minRt: false,
   },
   {
     id: 'romance',
-    emoji: '💘',
+    emoji: 'ðŸ’˜',
     label: 'Romance',
-    description: 'Historias de amor, química y emociones intensas',
+    description: 'Historias de amor, quÃ­mica y emociones intensas',
     movieGenre: '10749',
     tvGenre: '10749',
     minRt: false,
@@ -330,7 +330,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
         .eq('media_type', mediaType || 'movie')
         .order('created_at', { ascending: false });
       if (error) {
-        console.error('Error cargando reseñas:', error);
+        console.error('Error cargando reseÃ±as:', error);
         setReviews([]);
       } else {
         setReviews(Array.isArray(data) ? data : []);
@@ -368,7 +368,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       });
 
       if (error) {
-        console.error('Error publicando reseña:', error);
+        console.error('Error publicando reseÃ±a:', error);
       } else {
         setNewReviewText('');
         await loadReviews(Number(selected.id), selected.mediaType || 'movie');
@@ -383,7 +383,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
     if (!supabase || !authUser) return;
     const { error } = await supabase.from('reviews').delete().eq('id', reviewId);
     if (error) {
-      console.error('Error eliminando reseña:', error);
+      console.error('Error eliminando reseÃ±a:', error);
     } else if (selected?.id) {
       await loadReviews(Number(selected.id), selected.mediaType || 'movie');
         await loadCommunityRatings();
@@ -419,7 +419,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           nextHyped[String(mid)] = {
             ...baseItem,
             id: Number(baseItem?.id) || mid,
-            title: baseItem.title || baseItem.name || `Título #${mid}`,
+            title: baseItem.title || baseItem.name || `TÃ­tulo #${mid}`,
             mediaType: baseItem.mediaType || (row as any)?.media_type || 'movie',
             providers: baseItem.providers || { free: [], flatrate: [], rent: [] },
             hypeScore: score,
@@ -598,6 +598,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       originalTitle: selected.originalTitle,
       mediaType: selected.mediaType,
       year: selected.year,
+      providers: (selected as any).providers,
     }).then((list) => {
       if (active) setResolvedAffiliateActions(list);
     });
@@ -948,7 +949,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
               {
                 user_id: authUser.id,
                 media_id: id,
-                // Nota: si agregas columna media_type en Supabase, descomenta la siguiente línea
+                // Nota: si agregas columna media_type en Supabase, descomenta la siguiente lÃ­nea
                 // media_type: resolvedType,
               },
               { onConflict: 'user_id,media_id' }
@@ -1404,7 +1405,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       case 'flatrate':
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-sky-600 dark:text-sky-300 border border-sky-500/30 shrink-0">
-            <CheckCircle2 className="w-3 h-3" /> Suscripción
+            <CheckCircle2 className="w-3 h-3" /> SuscripciÃ³n
           </span>
         );
       case 'rent':
@@ -1475,7 +1476,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                   CineStream
                 </h1>
                 <p className={`text-[10px] sm:text-[11px] mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                  ¿Qué vemos hoy?
+                  Â¿QuÃ© vemos hoy?
                 </p>
               </div>
             </div>
@@ -1491,7 +1492,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                     : (isLight ? 'text-stone-600 hover:text-stone-950' : 'text-zinc-400 hover:text-white')
                 }`}
               >
-                <Film className="w-3.5 h-3.5" /> Películas
+                <Film className="w-3.5 h-3.5" /> PelÃ­culas
               </button>
               <button
                 onClick={() => { setCollectionView('all'); setMediaType('tv'); const m = MOOD_PRESETS.find((x) => x?.id === selectedMood); setGenre(m ? m.tvGenre : ''); }}
@@ -1524,7 +1525,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 type="text"
                 value={query}
                 onChange={(e) => { setCollectionView('all'); setQuery(e.target.value); }}
-                placeholder="Buscar película, serie o título original..."
+                placeholder="Buscar pelÃ­cula, serie o tÃ­tulo original..."
                 className={`w-full border rounded-full pl-9 pr-8 py-2 sm:py-1.5 text-xs focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 transition-all duration-200 ${
                   isLight
                     ? 'bg-stone-100 border-stone-200 text-stone-900 placeholder-stone-400'
@@ -1535,7 +1536,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  aria-label="Limpiar búsqueda"
+                  aria-label="Limpiar bÃºsqueda"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1582,7 +1583,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 onClick={() => setAuthModalOpen(true)}
                 className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition touch-manipulation"
               >
-                Iniciar sesión
+                Iniciar sesiÃ³n
               </button>
             )}
           </div>
@@ -1592,7 +1593,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       </header>
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
-        {/* Colecciones Rápidas + Selector Aleatorio */}
+        {/* Colecciones RÃ¡pidas + Selector Aleatorio */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
@@ -1601,7 +1602,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-70 text-white shadow-md shadow-indigo-600/25 active:scale-[0.98] transition-all duration-200 shrink-0"
           >
             {loadingRandom ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Dices className="w-3.5 h-3.5" />}
-            {loadingRandom ? 'Buscando...' : 'Recomiéndame algo'}
+            {loadingRandom ? 'Buscando...' : 'RecomiÃ©ndame algo'}
           </button>
 
           <button
@@ -1648,7 +1649,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 : btnSubtle
             }`}
           >
-            Recién en Streaming
+            ReciÃ©n en Streaming
           </button>
 
           <button
@@ -1675,7 +1676,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             }`}
           >
             <Flame className={`w-3.5 h-3.5 ${collectionView === 'hyped' ? 'fill-zinc-950 text-zinc-950' : 'text-orange-400'}`} />
-            <span>Más Hypeadas</span>
+            <span>MÃ¡s Hypeadas</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
               collectionView === 'hyped' ? 'bg-black/20 text-zinc-950' : 'bg-orange-500/20 text-orange-400'
             }`}>
@@ -1696,7 +1697,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </button>
         </div>
 
-                                {/* Selector de Mood (Estado de ánimo) */}
+                                {/* Selector de Mood (Estado de Ã¡nimo) */}
         <div className={`p-2.5 sm:p-3 rounded-2xl border space-y-2 ${
           isLight ? 'bg-white/90 border-stone-200/90 shadow-xs' : 'bg-zinc-900/55 border-white/10'
         }`}>
@@ -1704,7 +1705,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <span className={`text-[11px] font-semibold uppercase tracking-wider ${
               isLight ? 'text-stone-500' : 'text-zinc-400'
             }`}>
-              ¿De qué humor estás hoy?
+              Â¿De quÃ© humor estÃ¡s hoy?
             </span>
             {selectedMood && (
               <button
@@ -1740,7 +1741,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </div>
         </div>
 
-        {/* Banner Distintivo cuando está activa la sección Internacionales */}
+        {/* Banner Distintivo cuando estÃ¡ activa la secciÃ³n Internacionales */}
         {internationalOnly && collectionView === 'all' && (
           <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 text-xs ${
             isLight
@@ -1757,7 +1758,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <select
               value={originLang}
               onChange={(e) => setOriginLang(e.target.value)}
-              aria-label="Filtrar por idioma o país"
+              aria-label="Filtrar por idioma o paÃ­s"
               className={`rounded-xl px-2.5 py-1.5 text-xs border focus:outline-none focus:border-cyan-400 ${
                 isLight
                   ? 'bg-white border-cyan-300 text-cyan-950'
@@ -1773,7 +1774,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </div>
         )}
 
-        {/* Banner Distintivo cuando está activa la sección Más Hypeadas */}
+        {/* Banner Distintivo cuando estÃ¡ activa la secciÃ³n MÃ¡s Hypeadas */}
         {collectionView === 'hyped' && (
           <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
             isLight
@@ -1783,7 +1784,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-400 fill-orange-400 shrink-0" />
               <span>
-                <strong>Apartado Más Hypeadas:</strong> Ranking general de títulos más hypeados por toda la comunidad.
+                <strong>Apartado MÃ¡s Hypeadas:</strong> Ranking general de tÃ­tulos mÃ¡s hypeados por toda la comunidad.
               </span>
             </div>
             <span className="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">
@@ -1792,7 +1793,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </div>
         )}
 
-        {/* Banner Distintivo cuando está activa la sección Terror y Culto */}
+        {/* Banner Distintivo cuando estÃ¡ activa la secciÃ³n Terror y Culto */}
         {isHorrorCultActive && (
           <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
             isLight
@@ -1802,7 +1803,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <div className="flex items-center gap-2">
               <Skull className="w-4 h-4 text-fuchsia-400 shrink-0" />
               <span>
-                <strong>Terror y Culto:</strong> Terror contemporáneo, suspenso y joyas de culto.
+                <strong>Terror y Culto:</strong> Terror contemporÃ¡neo, suspenso y joyas de culto.
               </span>
             </div>
             <span className="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">
@@ -1844,7 +1845,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                     ? 'bg-rose-600/12 border-rose-500/35 text-rose-800'
                     : 'bg-rose-500/25 border-rose-400/40 text-rose-200'
                 }`}>
-                  Mejor reseñada
+                  Mejor reseÃ±ada
                 </span>
                 <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
                 <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ''}</span>
@@ -1853,10 +1854,10 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 </span>
                 {getCommunityRating(heroItem) && (
                   <span
-                    title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
+                    title={`CalificaciÃ³n de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseÃ±as)`}
                     className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
                   >
-                    CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
+                    CS â˜… {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
                   </span>
                 )}
               </div>
@@ -1910,13 +1911,13 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </section>
         )}
 
-        {/* Pestañas principales */}
+        {/* PestaÃ±as principales */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
-            { id: 'newest', label: 'Recién llegadas', icon: Sparkles },
+            { id: 'newest', label: 'ReciÃ©n llegadas', icon: Sparkles },
             { id: 'popular', label: 'Top Popular Hoy', icon: Flame },
-            { id: 'top_rated', label: 'Top Histórico', icon: Trophy },
-            { id: 'discover', label: 'Catálogo (1920–2026)', icon: Calendar },
+            { id: 'top_rated', label: 'Top HistÃ³rico', icon: Trophy },
+            { id: 'discover', label: 'CatÃ¡logo (1920â€“2026)', icon: Calendar },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item?.id && collectionView === 'all';
@@ -1937,7 +1938,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           })}
         </div>
 
-        {/* Filtro directo por plataforma de streaming en México */}
+        {/* Filtro directo por plataforma de streaming en MÃ©xico */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {STREAMING_PLATFORMS.map((plat) => {
             const active = platformFilter === plat?.id;
@@ -2016,7 +2017,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
           <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-1 sm:pt-0`}>
             <div>
-              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Género</label>
+              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>GÃ©nero</label>
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
@@ -2041,13 +2042,13 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
               >
                 <option value="">Todos</option>
                 <option value="free">Gratis / Anuncios</option>
-                <option value="flatrate">Suscripción</option>
+                <option value="flatrate">SuscripciÃ³n</option>
                 <option value="rent">Renta / Compra</option>
               </select>
             </div>
 
             <div>
-              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Desde año</label>
+              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Desde aÃ±o</label>
               <input
                 type="number" inputMode="numeric" min="1920" max="2026" placeholder="Ej. 1990"
                 value={yearFrom} onChange={(e) => setYearFrom(e.target.value)}
@@ -2058,7 +2059,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             </div>
 
             <div>
-              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Hasta año</label>
+              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Hasta aÃ±o</label>
               <input
                 type="number" inputMode="numeric" min="1920" max="2026" placeholder="Ej. 2026"
                 value={yearTo} onChange={(e) => setYearTo(e.target.value)}
@@ -2126,17 +2127,17 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           }`}>
             <p className="text-sm font-semibold">
               {collectionView === 'watchlist'
-                ? 'Tu lista «Por ver» todavía está vacía'
+                ? 'Tu lista Â«Por verÂ» todavÃ­a estÃ¡ vacÃ­a'
                 : collectionView === 'hyped'
-                  ? 'Aún no has hypeado ninguna película o serie'
-                  : 'No se encontraron títulos con estos filtros'}
+                  ? 'AÃºn no has hypeado ninguna pelÃ­cula o serie'
+                  : 'No se encontraron tÃ­tulos con estos filtros'}
             </p>
             <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
               {collectionView === 'watchlist'
-                ? 'Usa el icono de marcador en cualquier película o serie para guardarla aquí.'
+                ? 'Usa el icono de marcador en cualquier pelÃ­cula o serie para guardarla aquÃ­.'
                 : collectionView === 'hyped'
-                  ? 'Toca el botón de fuego (Hype) en cualquier tarjeta o ficha para subirla a este ranking.'
-                  : 'Prueba limpiando la plataforma, el género o cargando más resultados.'}
+                  ? 'Toca el botÃ³n de fuego (Hype) en cualquier tarjeta o ficha para subirla a este ranking.'
+                  : 'Prueba limpiando la plataforma, el gÃ©nero o cargando mÃ¡s resultados.'}
             </p>
           </div>
         ) : (
@@ -2179,7 +2180,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         <button
                           type="button"
                           onClick={(e) => handleHype(item, e)}
-                          title={getHypeScore(item) > 0 ? `Hype: ${getHypeScore(item)} (toca para subir más)` : 'Hypear título'}
+                          title={getHypeScore(item) > 0 ? `Hype: ${getHypeScore(item)} (toca para subir mÃ¡s)` : 'Hypear tÃ­tulo'}
                           className={`h-8 sm:h-7 px-2 rounded-full backdrop-blur-md border flex items-center gap-1 text-[11px] font-bold active:scale-[0.92] transition ${
                             getHypeScore(item) > 0
                               ? 'bg-gradient-to-r from-orange-500 to-amber-500 border-amber-300 text-zinc-950 shadow-sm'
@@ -2224,7 +2225,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       {collectionView === 'hyped' && (
                         <div className="absolute top-2 left-2 flex items-center gap-1.5">
                           <div className="px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-zinc-950 text-[10px] font-extrabold flex items-center gap-1 shadow">
-                            <Flame className="w-3 h-3 fill-zinc-950" /> #{idx + 1} · {getHypeScore(item)} Hype
+                            <Flame className="w-3 h-3 fill-zinc-950" /> #{idx + 1} Â· {getHypeScore(item)} Hype
                           </div>
                           {isAdmin && (
                             <button
@@ -2247,13 +2248,13 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent p-2.5 sm:p-3 pt-8 sm:pt-10 flex items-center justify-between">
                         <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold">
-                          <span className="text-rose-400">RT {typeof item.rtScore === 'number' && item.rtScore > 0 ? `${item.rtScore}%` : '—'}</span>
+                          <span className="text-rose-400">RT {typeof item.rtScore === 'number' && item.rtScore > 0 ? `${item.rtScore}%` : 'â€”'}</span>
                           <span className="text-amber-400 flex items-center gap-0.5">
                             <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
                           </span>
                           {getCommunityRating(item) && (
                             <span
-                              title={`Usuarios CineStream (${getCommunityRating(item)!.count} reseñas)`}
+                              title={`Usuarios CineStream (${getCommunityRating(item)!.count} reseÃ±as)`}
                               className="text-violet-300 font-bold"
                             >
                               CS {getCommunityRating(item)!.avg}
@@ -2305,9 +2306,9 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                   }`}
                 >
                   {loadingMore ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Cargando más...</>
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Cargando mÃ¡s...</>
                   ) : (
-                    <>Cargar más resultados <ChevronRight className="w-4 h-4" /></>
+                    <>Cargar mÃ¡s resultados <ChevronRight className="w-4 h-4" /></>
                   )}
                 </button>
               </div>
@@ -2320,10 +2321,10 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
         <footer className={`mt-10 border-t pt-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left ${
           isLight ? 'border-stone-200 text-stone-500' : 'border-white/10 text-zinc-400'
         }`}>
-          <p>CineStream · Catálogo y disponibilidad orientativa.</p>
+          <p>CineStream Â· CatÃ¡logo y disponibilidad orientativa.</p>
           <div className="flex items-center gap-4">
             <button onClick={() => setLegalDoc('privacidad')} className="hover:text-rose-500 transition">Privacidad</button>
-            <button onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">Términos</button>
+            <button onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">TÃ©rminos</button>
             <button onClick={() => setLegalDoc('cookies')} className="hover:text-rose-500 transition">Cookies</button>
           </div>
         </footer>
@@ -2331,7 +2332,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
       {/* Barra inferior rapida para movil */}
       <nav
-        aria-label="Navegación rápida móvil"
+        aria-label="NavegaciÃ³n rÃ¡pida mÃ³vil"
         className={`sm:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] flex items-center justify-around gap-1 select-none ${
           isLight
             ? 'bg-white/95 border-stone-200 text-stone-700 shadow-lg'
@@ -2437,14 +2438,14 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
-                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : 'RT —'}</span>
-                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : 'RT â€”'}</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>â˜… {selected.imdbRating}</span>
                     {getCommunityRating(selected) && (
                       <span
-                        title={`Calificación de usuarios CineStream (${getCommunityRating(selected)!.count} reseñas)`}
+                        title={`CalificaciÃ³n de usuarios CineStream (${getCommunityRating(selected)!.count} reseÃ±as)`}
                         className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
                       >
-                        CS ★ {getCommunityRating(selected)!.avg} ({getCommunityRating(selected)!.count})
+                        CS â˜… {getCommunityRating(selected)!.avg} ({getCommunityRating(selected)!.count})
                       </span>
                     )}
                   </div>
@@ -2514,7 +2515,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                   className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300' : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border-white/10'} border active:scale-[0.98] transition-all duration-200`}
                 >
                   {copiedTitle ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedTitle ? 'Copiado' : 'Copiar título'}
+                  {copiedTitle ? 'Copiado' : 'Copiar tÃ­tulo'}
                 </button>
 
                 {extraDetails?.trailerUrl && (
@@ -2524,7 +2525,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
                       >
-                        <span>Tráiler oficial</span>
+                        <span>TrÃ¡iler oficial</span>
                       </a>
                     )}
               </div>
@@ -2548,7 +2549,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       ? 'Serie limitada'
                       : isEnded
                         ? 'Finalizada'
-                        : 'Continúa';
+                        : 'ContinÃºa';
                     return (
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${
                         (isEnded || isLimited)
@@ -2604,7 +2605,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                           <Clapperboard className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span>
                             <strong className={`${isLight ? 'text-stone-500' : 'text-zinc-400'} font-medium`}>
-                              {selected.mediaType === 'tv' ? 'Creador:' : 'Dirección:'}
+                              {selected.mediaType === 'tv' ? 'Creador:' : 'DirecciÃ³n:'}
                             </strong>{' '}
                             {extraDetails.director}
                           </span>
@@ -2628,13 +2629,13 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                     {extraDetails.cast.length > 0 && (
                       <p className={`text-[11px] ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
                         <strong className={`${isLight ? 'text-stone-800' : 'text-zinc-300'} font-medium`}>Reparto principal:</strong>{' '}
-                        {extraDetails.cast.join(' · ')}
+                        {extraDetails.cast.join(' Â· ')}
                       </p>
                     )}
 
                     {extraDetails.trivia && extraDetails.trivia.length > 0 && (
                       <div className={`pt-1.5 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} space-y-1`}>
-                        <p className={`text-[11px] font-semibold ${isLight ? 'text-stone-800' : 'text-zinc-200'}`}>💡 Curiosidades y datos</p>
+                        <p className={`text-[11px] font-semibold ${isLight ? 'text-stone-800' : 'text-zinc-200'}`}>ðŸ’¡ Curiosidades y datos</p>
                         <ul className={`list-disc list-inside space-y-0.5 text-[11px] ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
                           {extraDetails.trivia.map((fact, idx) => (
                             <li key={idx}>{fact}</li>
@@ -2652,7 +2653,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                             rel="noreferrer"
                             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow-sm transition"
                           >
-                            <span>▶ Ver completa en YouTube</span>
+                            <span>â–¶ Ver completa en YouTube</span>
                             <span className="text-[10px] opacity-90">({extraDetails.youtubeFree.channelTitle})</span>
                           </a>
                         ) : extraDetails?.trailerUrl ? (
@@ -2662,7 +2663,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                             rel="noopener noreferrer"
                             className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
                           >
-                            <span>Tráiler oficial</span>
+                            <span>TrÃ¡iler oficial</span>
                           </a>
                         ) : null}
                       </div>
@@ -2673,7 +2674,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Dónde ver en México</h4>
+                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>DÃ³nde ver en MÃ©xico</h4>
                   <a
                     href={selected.rtSearchUrl}
                     target="_blank"
@@ -2692,7 +2693,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                     </span>
                   </div>
                   <div className={`p-2.5 sm:p-3 rounded-xl ${isLight ? 'bg-white border-stone-200' : 'bg-zinc-900 border-white/5'} border`}>
-                    <span className={`${isLight ? 'text-sky-800' : 'text-sky-400'} font-semibold block mb-0.5`}>Con Suscripción</span>
+                    <span className={`${isLight ? 'text-sky-800' : 'text-sky-400'} font-semibold block mb-0.5`}>Con SuscripciÃ³n</span>
                     <span className={`${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
                       {(selected.providers?.flatrate || []).length ? (selected.providers?.flatrate || []).join(', ') : 'No disponible'}
                     </span>
@@ -2726,7 +2727,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         ))}
                       </div>
                       <p className="text-[11px] text-zinc-500">
-                        Aviso: Como Afiliado de Amazon y socios participantes, CineStream puede recibir una comisión por suscripciones o rentas calificadas sin costo extra para ti.
+                        Aviso: Como Afiliado de Amazon y socios participantes, CineStream puede recibir una comisiÃ³n por suscripciones o rentas calificadas sin costo extra para ti.
                       </p>
                     </div>
                   );
@@ -2736,7 +2737,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border-indigo-500/20'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-xs font-semibold ${isLight ? 'text-stone-800' : 'text-indigo-300'} flex items-center gap-1.5`}>
-                    <MessageSquareQuote className="w-4 h-4" /> Comunidad (Español)
+                    <MessageSquareQuote className="w-4 h-4" /> Comunidad (EspaÃ±ol)
                   </span>
                   {social && (
                     <a
@@ -2745,7 +2746,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       rel="noreferrer"
                       className={`text-[11px] ${isLight ? 'text-rose-700' : 'text-indigo-300'} hover:underline truncate`}
                     >
-                      {social.source} · ▲ {social.upvotes}
+                      {social.source} Â· â–² {social.upvotes}
                     </a>
                   )}
                 </div>
@@ -2758,11 +2759,11 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 ) : (
                   <div className="space-y-3">
                     
-                  {/* Reseñas y comentarios de la comunidad */}
+                  {/* ReseÃ±as y comentarios de la comunidad */}
                   <div className={`pt-4 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} space-y-3`}>
                     <div className="flex items-center justify-between">
                       <h4 className={`text-sm font-bold ${isLight ? 'text-stone-900' : 'text-white'}`}>
-                        Reseñas de la comunidad ({reviews.length})
+                        ReseÃ±as de la comunidad ({reviews.length})
                       </h4>
                     </div>
 
@@ -2779,7 +2780,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                               }`}
                               title={`${starVal} estrella(s)`}
                             >
-                              ★
+                              â˜…
                             </button>
                           ))}
                           <span className={`text-[11px] ml-1.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
@@ -2789,7 +2790,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         <textarea
                           value={newReviewText}
                           onChange={(e) => setNewReviewText(e.target.value)}
-                          placeholder="Escribe tu opinión o recomendación sobre este título..."
+                          placeholder="Escribe tu opiniÃ³n o recomendaciÃ³n sobre este tÃ­tulo..."
                           rows={2}
                           maxLength={500}
                           className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/40 ${
@@ -2804,7 +2805,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                             disabled={submittingReview || !newReviewText.trim()}
                             className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white transition"
                           >
-                            {submittingReview ? 'Publicando...' : 'Publicar reseña'}
+                            {submittingReview ? 'Publicando...' : 'Publicar reseÃ±a'}
                           </button>
                         </div>
                       </form>
@@ -2818,15 +2819,15 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                             : 'bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300'
                         }`}
                       >
-                        Inicia sesión para dejar tu reseña o comentario
+                        Inicia sesiÃ³n para dejar tu reseÃ±a o comentario
                       </button>
                     )}
 
                     {reviewsLoading ? (
-                      <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Cargando reseñas...</p>
+                      <p className={`text-xs ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Cargando reseÃ±as...</p>
                     ) : reviews.length === 0 ? (
                       <p className={`text-xs italic ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                        Aún no hay reseñas para este título. ¡Sé el primero en comentar!
+                        AÃºn no hay reseÃ±as para este tÃ­tulo. Â¡SÃ© el primero en comentar!
                       </p>
                     ) : (
                       <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
@@ -2848,7 +2849,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                                   </span>
                                   {rev.rating && (
                                     <span className="text-[11px] font-bold text-amber-500 ml-1">
-                                      {'★'.repeat(Number(rev.rating))}
+                                      {'â˜…'.repeat(Number(rev.rating))}
                                     </span>
                                   )}
                                 </div>
@@ -2896,7 +2897,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                                   </span>
                                 )}
                               </span>
-                              <span className={`${isLight ? 'text-stone-500' : 'text-zinc-500'} truncate`}>{itemRev.author} · ▲ {itemRev.upvotes}</span>
+                              <span className={`${isLight ? 'text-stone-500' : 'text-zinc-500'} truncate`}>{itemRev.author} Â· â–² {itemRev.upvotes}</span>
                             </div>
                             <p className={`text-xs ${isLight ? 'text-stone-800 group-hover:text-stone-950' : 'text-zinc-200 group-hover:text-white'} leading-relaxed line-clamp-4`}>
                               "{itemRev.quote}"
@@ -2906,7 +2907,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       </div>
                     ) : (
                       <p className="text-xs text-zinc-400">
-                        Sin hilos destacados recientes en las APIs abiertas; explora la conversación directa:
+                        Sin hilos destacados recientes en las APIs abiertas; explora la conversaciÃ³n directa:
                       </p>
                     )}
 
@@ -2918,7 +2919,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border-zinc-700/80'} border transition`}
                       >
-                        Letterboxd ↗
+                        Letterboxd â†—
                       </a>
                       <a
                         href={`https://x.com/search?q=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} movie OR serie`)}&f=top`}
@@ -2926,7 +2927,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border-zinc-700/80'} border transition`}
                       >
-                        X (Twitter) ↗
+                        X (Twitter) â†—
                       </a>
                       {extraDetails?.trailerUrl && (
                       <a
@@ -2935,7 +2936,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
                       >
-                        <span>Tráiler oficial</span>
+                        <span>TrÃ¡iler oficial</span>
                       </a>
                     )}
                     </div>
@@ -2946,7 +2947,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'} flex items-center gap-1.5`}>
-                    <Subtitles className="w-4 h-4 text-rose-500" /> Subtítulos (Subdivx)
+                    <Subtitles className="w-4 h-4 text-rose-500" /> SubtÃ­tulos (Subdivx)
                   </h4>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2989,7 +2990,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       >
                         <div className={`flex items-center justify-between gap-2 text-xs font-medium ${isLight ? 'text-stone-900' : 'text-white'}`}>
                           <span className="line-clamp-1">{s.title}</span>
-                          <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} text-[11px] shrink-0`}>↓ {s.downloads}</span>
+                          <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} text-[11px] shrink-0`}>â†“ {s.downloads}</span>
                         </div>
                         <p className="text-[11px] text-zinc-400 line-clamp-2 mt-1">{s.description}</p>
                       </a>
@@ -2998,8 +2999,8 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 ) : (
                   <p className="text-xs text-zinc-400">
                     {subs.length > 0
-                      ? 'Sin coincidencias con ese filtro de calidad; selecciona «Todos» o abre Subdivx.'
-                      : <>Haz clic en «Subdivx» para ver los archivos `.srt` de <strong className={isLight ? 'text-stone-900' : 'text-zinc-200'}>{selected.originalTitle}</strong>.</>}
+                      ? 'Sin coincidencias con ese filtro de calidad; selecciona Â«TodosÂ» o abre Subdivx.'
+                      : <>Haz clic en Â«SubdivxÂ» para ver los archivos `.srt` de <strong className={isLight ? 'text-stone-900' : 'text-zinc-200'}>{selected.originalTitle}</strong>.</>}
                   </p>
                 )}
               </div>
@@ -3017,7 +3018,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <button
               type="button"
               onClick={() => setAdminPanelOpen(true)}
-              title="Panel de Administración"
+              title="Panel de AdministraciÃ³n"
               className="fixed bottom-4 right-4 z-40 rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur hover:bg-zinc-800"
             >
               Admin
@@ -3070,4 +3071,5 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 </div>
   );
 }
+
 
