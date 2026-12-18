@@ -594,6 +594,72 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       setReviews([]);
     }
   }, [selected?.id, selected?.mediaType, loadReviews]);
+
+  const hydratedDetailKeyRef = React.useRef<string>('');
+  React.useEffect(() => {
+    if (!selected?.id) return;
+    const mediaType = selected.mediaType === 'tv' ? 'tv' : 'movie';
+    const key = `${mediaType}:${selected.id}`;
+    const hasProviders =
+      (selected.providers?.free?.length || 0) +
+        (selected.providers?.flatrate?.length || 0) +
+        (selected.providers?.rent?.length || 0) >
+      0;
+
+    if (hasProviders && hydratedDetailKeyRef.current === key) return;
+    hydratedDetailKeyRef.current = key;
+
+    let cancelled = false;
+    fetch(`/api/details?id=${selected.id}&mediaType=${mediaType}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setExtraDetails((prev: any) => ({
+          ...(prev || {}),
+          runtime: d.runtime ?? prev?.runtime ?? null,
+          certification: d.certification ?? prev?.certification ?? null,
+          director: d.director ?? prev?.director ?? null,
+          cast: Array.isArray(d.cast) && d.cast.length ? d.cast : (prev?.cast || []),
+          genres: Array.isArray(d.genres) && d.genres.length ? d.genres : (prev?.genres || []),
+          awards: d.awards ?? prev?.awards ?? null,
+          trivia: Array.isArray(d.trivia) && d.trivia.length ? d.trivia : (prev?.trivia || []),
+          trailerUrl: d.trailerUrl ?? prev?.trailerUrl ?? null,
+          youtubeFree: d.youtubeFree ?? prev?.youtubeFree ?? null,
+          series_status: d.series_status ?? prev?.series_status ?? null,
+          tv_type: d.tv_type ?? d.type ?? prev?.tv_type ?? null,
+          in_production: typeof d.in_production === 'boolean' ? d.in_production : (prev?.in_production ?? null),
+          number_of_seasons: d.number_of_seasons ?? prev?.number_of_seasons ?? null,
+          current_season: d.current_season ?? prev?.current_season ?? null,
+        }));
+
+        setSelected((prev: any) => {
+          if (!prev || prev.id !== selected.id) return prev;
+          const apiProviders = {
+            free: Array.isArray(d.providers?.free) ? d.providers.free : [],
+            flatrate: Array.isArray(d.providers?.flatrate) ? d.providers.flatrate : [],
+            rent: Array.isArray(d.providers?.rent) ? d.providers.rent : [],
+          };
+          const hasApiProviders =
+            apiProviders.free.length + apiProviders.flatrate.length + apiProviders.rent.length > 0;
+          return {
+            ...prev,
+            title: prev.title || d.title || d.name || '',
+            originalTitle: prev.originalTitle || d.original_title || d.original_name || prev.title || '',
+            overview: prev.overview || d.overview || '',
+            poster:
+              prev.poster ||
+              (d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : prev.poster),
+            providers: hasApiProviders ? apiProviders : (prev.providers || apiProviders),
+            rtScore: typeof d.rtScore === 'number' && d.rtScore > 0 ? d.rtScore : prev.rtScore,
+          };
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.id, selected?.mediaType]);
   const [socialHighlights, setSocialHighlights] = useState<any[]>([]);
   const [subs, setSubs] = useState<SubdivxItem[]>([]);
   const [subFilter, setSubFilter] = useState<'ALL' | '1080P' | 'WEB-DL' | 'BLURAY'>('ALL');
