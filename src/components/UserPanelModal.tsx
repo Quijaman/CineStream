@@ -73,6 +73,7 @@ interface UserPanelModalProps {
   isLight: boolean;
   watchlist: PanelMediaItem[];
   watchedIds: number[];
+  watchedMediaTypes?: Record<number, 'movie' | 'tv'>;
   catalogItems?: PanelMediaItem[];
   lastSyncAt?: string | null;
   onForceSync?: () => Promise<void> | void;
@@ -98,6 +99,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   isLight,
   watchlist,
   watchedIds,
+  watchedMediaTypes,
   catalogItems = [],
   lastSyncAt = null,
   onForceSync,
@@ -121,6 +123,20 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
 
   const [resolvingTitles, setResolvingTitles] = useState(false);
   const resolvedWatchedRef = useRef(resolvedWatchedMeta);
+  const mergedWatchedTypes = React.useMemo(() => {
+    let fromStorage: Record<string, string> = {};
+    try { fromStorage = JSON.parse(localStorage.getItem('cinestream_watched_types_v1') || '{}'); } catch {}
+    const out: Record<number, 'movie' | 'tv'> = {};
+    for (const [k, v] of Object.entries(fromStorage)) {
+      if (v === 'tv' || v === 'movie') out[Number(k)] = v;
+    }
+    if (watchedMediaTypes) {
+      for (const [k, v] of Object.entries(watchedMediaTypes)) {
+        if (v === 'tv' || v === 'movie') out[Number(k)] = v;
+      }
+    }
+    return out;
+  }, [watchedMediaTypes, isOpen]);
   resolvedWatchedRef.current = resolvedWatchedMeta;
   useEffect(() => {
     if (!isOpen || !watchedIds || watchedIds.length === 0) return;
@@ -353,7 +369,7 @@ const knownTvSet = new Set<number>([
     ...(watchlist || []).filter((w) => w?.mediaType === 'tv').map((w) => Number(w.id)).filter(Number.isFinite),
     ...(catalogItems || []).filter((c) => c?.mediaType === 'tv').map((c) => Number(c.id)).filter(Number.isFinite),
   ]);
-  const isKnownTvId = (id: number) => knownTvSet.has(id) || Boolean(resolvedWatchedMeta[id]?.isTv) || Boolean(resolvedWatchedRef.current?.[id]?.isTv);
+  const isKnownTvId = (id: number) => mergedWatchedTypes[id] === 'tv' || knownTvSet.has(id) || Boolean(resolvedWatchedMeta[id]?.isTv) || Boolean(resolvedWatchedRef.current?.[id]?.isTv);
 
   const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boolean; posterUrl: string | null } => {
     const fromWatchlist = watchlist.find((w) => Number(w.id) === id);

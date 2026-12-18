@@ -32,6 +32,8 @@ import { AdBanner } from './components/AdBanner';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
 import { buildAffiliateActions } from './utils/affiliateLinks';
 
+const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
+
 const MOVIE_GENRES = [
   { id: '', label: 'Todos los géneros' },
   { id: '35', label: 'Comedia' },
@@ -198,6 +200,16 @@ export default function App() {
 
   const [watchlist, setWatchlist] = useState<MediaItem[]>(() => readStoredList('cinestream_watchlist'));
   const [watchedIds, setWatchedIds] = useState<number[]>(() => {
+
+function saveWatchedMediaType(id: number, mediaType?: string) {
+  try {
+    if (mediaType !== 'movie' && mediaType !== 'tv') return;
+    const raw = localStorage.getItem(WATCHED_TYPES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[Number(id)] = mediaType;
+    localStorage.setItem(WATCHED_TYPES_KEY, JSON.stringify(map));
+  } catch {}
+}
     try {
       const raw = localStorage.getItem('cinestream_watched');
       if (!raw) return [];
@@ -514,6 +526,14 @@ export default function App() {
 
       const mergedWatched = Array.from(new Set([...remoteWatchedNums, ...localWatchedNums]));
       setWatchedIds(mergedWatched);
+      try {
+        const raw = localStorage.getItem(WATCHED_TYPES_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        for (const it of (watchlist || [])) {
+          if (it?.id && (it.mediaType === 'tv' || it.mediaType === 'movie')) map[Number(it.id)] = it.mediaType;
+        }
+        localStorage.setItem(WATCHED_TYPES_KEY, JSON.stringify(map));
+      } catch {}
 
       const remoteWatchedSet = new Set(remoteWatchedNums);
       const missingWatched = mergedWatched.filter((id) => !remoteWatchedSet.has(id));
@@ -819,6 +839,8 @@ export default function App() {
               {
                 user_id: authUser.id,
                 media_id: id,
+                // Nota: si agregas columna media_type en Supabase, descomenta la siguiente línea
+                // media_type: resolvedType,
               },
               { onConflict: 'user_id,media_id' }
             )
