@@ -1473,7 +1473,8 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                 CS
               </div>
               <div>
-                <h1 className={`text-sm sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
+                <img src="/logo.png" alt="CineStream MX" className="h-9 w-9 rounded-full object-contain shrink-0" />
+          <h1 className={`text-sm sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
                   CineStream
                 </h1>
                 <p className={`text-[10px] sm:text-[11px] mt-0.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
