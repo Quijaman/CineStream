@@ -1054,7 +1054,23 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
   }, [items, debouncedQuery, collectionView, heroSeed]);
 
   const openDetails = async (item: MediaItem) => {
-    setSelected(item);
+    const catalogMatch = (items || []).find((it: any) => Number(it.id) === Number(item.id) && (it.mediaType || 'movie') === (item.mediaType || 'movie'))
+      || (items || []).find((it: any) => Number(it.id) === Number(item.id));
+    const mergedItem = catalogMatch
+      ? {
+          ...catalogMatch,
+          ...item,
+          providers:
+            ((item.providers?.free?.length || 0) + (item.providers?.flatrate?.length || 0) + (item.providers?.rent?.length || 0) > 0)
+              ? item.providers
+              : (catalogMatch.providers || item.providers || { free: [], flatrate: [], rent: [] }),
+          rtScore: (typeof item.rtScore === 'number' && item.rtScore > 0) ? item.rtScore : catalogMatch.rtScore,
+          poster: item.poster || catalogMatch.poster,
+          backdrop: item.backdrop || catalogMatch.backdrop,
+          overview: item.overview || catalogMatch.overview,
+        }
+      : item;
+    setSelected(mergedItem);
     setSubs([]);
     setSubFilter('ALL');
     setCopiedTitle(false);
