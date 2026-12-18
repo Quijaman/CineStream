@@ -2,12 +2,12 @@
   const s = String(raw || '').trim();
   if (!s || s === 'N/A') return '';
   return s
-    .replace(/\bWon (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 Ã“scar ganado.' : `${n} Ã“scares ganados.`))
-    .replace(/\bNominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 nominación al Ã“scar.' : `${n} nominaciones al Ã“scar.`))
-    .replace(/\bGanó 1 Ã“scar\./gi, '1 Ã“scar ganado.')
-    .replace(/\bGanó (\d+) premios Ã“scar\./gi, (_, n) => `${n} Ã“scares ganados.`)
-    .replace(/\bNominada a 1 Ã“scar\./gi, '1 nominación al Ã“scar.')
-    .replace(/\bNominada a (\d+) premios Ã“scar\./gi, (_, n) => `${n} nominaciones al Ã“scar.`)
+    .replace(/\bWon (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 Óscar ganado.' : `${n} Óscares ganados.`))
+    .replace(/\bNominated for (\d+) Oscars?\./gi, (_, n) => (Number(n) === 1 ? '1 nominación al Óscar.' : `${n} nominaciones al Óscar.`))
+    .replace(/\bGanó 1 Óscar\./gi, '1 Óscar ganado.')
+    .replace(/\bGanó (\d+) premios Óscar\./gi, (_, n) => `${n} Óscares ganados.`)
+    .replace(/\bNominada a 1 Óscar\./gi, '1 nominación al Óscar.')
+    .replace(/\bNominada a (\d+) premios Óscar\./gi, (_, n) => `${n} nominaciones al Óscar.`)
     .replace(/\bAnother (\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
     .replace(/\b(\d+) wins? & (\d+) nominations?(?: total)?/gi, (_, w, nom) => `${w} ${Number(w) === 1 ? 'premio' : 'premios'} y ${nom} ${Number(nom) === 1 ? 'nominación' : 'nominaciones'}`)
     .replace(/\bWon\b/gi, 'Ganó')
@@ -92,7 +92,7 @@ const INTERNATIONAL_LANGS = [
 const MOOD_PRESETS = [
   {
     id: 'tension',
-    emoji: 'ðŸ˜°',
+    emoji: '😰',
     label: 'Tensión al borde',
     description: 'Suspenso, misterio y thrillers que atrapan',
     movieGenre: '53',
@@ -110,7 +110,7 @@ const MOOD_PRESETS = [
   },
   {
     id: 'mindbend',
-    emoji: 'ðŸ¤¯',
+    emoji: '🤯',
     label: 'Volar la cabeza',
     description: 'Ciencia ficción, giros y tramas complejas',
     movieGenre: '878',
@@ -119,7 +119,7 @@ const MOOD_PRESETS = [
   },
   {
     id: 'adrenaline',
-    emoji: 'âš¡',
+    emoji: '⚡',
     label: 'Adrenalina pura',
     description: 'Acción intensa y ritmo sin descanso',
     movieGenre: '28',
@@ -1591,6 +1591,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </div>
         </div>
       
+        <SupportButtons variant="header" className="ml-1" />
       </header>
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
@@ -2328,8 +2329,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
             <button onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">Términos</button>
             <button onClick={() => setLegalDoc('cookies')} className="hover:text-rose-500 transition">Cookies</button>
           </div>
-          <SupportButtons className="mb-3" />
-      </footer>
+</footer>
       </main>
 
       {/* Barra inferior rapida para movil */}
@@ -2637,7 +2637,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
                     {extraDetails.trivia && extraDetails.trivia.length > 0 && (
                       <div className={`pt-1.5 border-t ${isLight ? 'border-stone-200' : 'border-white/10'} space-y-1`}>
-                        <p className={`text-[11px] font-semibold ${isLight ? 'text-stone-800' : 'text-zinc-200'}`}>ðŸ’¡ Curiosidades y datos</p>
+                        <p className={`text-[11px] font-semibold ${isLight ? 'text-stone-800' : 'text-zinc-200'}`}>💡 Curiosidades y datos</p>
                         <ul className={`list-disc list-inside space-y-0.5 text-[11px] ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>
                           {extraDetails.trivia.map((fact, idx) => (
                             <li key={idx}>{fact}</li>
