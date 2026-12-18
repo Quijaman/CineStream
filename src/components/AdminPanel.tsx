@@ -131,6 +131,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, user, i
           </div>
         )}
 
+
+        {data && (data.supabase.watchlistError || data.supabase.watchedError) && (
+          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 space-y-1">
+            {data.supabase.watchlistError && <div>Watchlist: {data.supabase.watchlistError}</div>}
+            {data.supabase.watchedError && <div>Vistos: {data.supabase.watchedError}</div>}
+          </div>
+        )}
+
         {data && (
           <div className="mt-4 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
