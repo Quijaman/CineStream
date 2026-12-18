@@ -41,3 +41,28 @@ export function buildAffiliateActions(
 
   return actions;
 }
+
+
+export function trackAffiliateClick(payload: {
+  platform: string;
+  title?: string | null;
+  mediaId?: number | null;
+  mediaType?: 'movie' | 'tv' | null;
+  placement?: string;
+}): void {
+  try {
+    const excluded = localStorage.getItem('cinestream_ignore_visits') === '1';
+    const body = JSON.stringify({ ...payload, excluded });
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([body], { type: 'application/json' });
+      navigator.sendBeacon('/api/affiliate-click', blob);
+      return;
+    }
+    fetch('/api/affiliate-click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
