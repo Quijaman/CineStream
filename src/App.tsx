@@ -1304,9 +1304,9 @@ export default function App() {
     : 'bg-zinc-900/85 text-zinc-200 border-white/10 hover:bg-zinc-800 hover:border-white/20 shadow-xs active:scale-[0.98] transition-all duration-200';
 
   return (
-    <div className={isLight ? 'min-h-screen bg-stone-50 text-stone-900 pb-24 sm:pb-20 selection:bg-rose-500/20 overflow-x-hidden' : 'dark min-h-screen bg-zinc-950 text-zinc-100 pb-24 sm:pb-20 selection:bg-rose-500/30 selection:text-rose-200 overflow-x-hidden'}>
+    <div className={isLight ? 'min-h-screen bg-stone-50 text-stone-900 pb-24 sm:pb-20 selection:bg-rose-500/20 overflow-x-clip' : 'dark min-h-screen bg-zinc-950 text-zinc-100 pb-24 sm:pb-20 selection:bg-rose-500/30 selection:text-rose-200 overflow-x-clip'}>
       {/* Cabecera Mobile-First: 2 filas en telefono, 1 fila en escritorio */}
-      <header className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors duration-300 ${
+      <header className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-300 ${
         isLight ? 'border-stone-200/90 bg-white/90' : 'border-white/10 bg-zinc-950/85'
       }`}>
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">

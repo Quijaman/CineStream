@@ -127,7 +127,10 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
       .filter((id) => {
         if (!Number.isFinite(id)) return false;
         const existing = resolvedWatchedMeta[id];
-        if (existing && existing.title && !existing.title.startsWith('Título ID #')) {
+        if (existing && existing.title && !existing.title.startsWith('Título ID #') && typeof existing.isTv === 'boolean' && activeTab !== 'watched') {
+          return false;
+        }
+        if (existing && existing.isTv === true && existing.title && !existing.title.startsWith('Título ID #')) {
           return false;
         }
         const inWatch = watchlist.some((w) => Number(w.id) === id);
@@ -146,7 +149,8 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
         try {
           let resolved: { title: string; year: string; isTv: boolean; posterUrl: string | null; seasonsCount?: number | null; currentSeason?: number | null; seriesStatus?: string | null; } | null = null;
 
-          for (const mType of ['movie', 'tv'] as const) {
+          const order = mediaFilter === 'tv' ? (['tv', 'movie'] as const) : (['movie', 'tv'] as const);
+          for (const mType of order) {
             const res = await fetch(`/api/details?id=${encodeURIComponent(String(id))}&mediaType=${mType}`);
             if (!res.ok) continue;
             const d = await res.json();
@@ -346,7 +350,8 @@ const findMediaInfo = (id: number): { title: string; subtitle: string; isTv: boo
     const fromCatalog = catalogItems.find((c) => Number(c.id) === id);
     const match = fromWatchlist || fromCatalog;
     if (match) {
-      const isTv = match.mediaType === 'tv';
+      const cached = resolvedWatchedMeta[id];
+      const isTv = match.mediaType === 'tv' || (match.mediaType !== 'movie' && Boolean(cached?.isTv));
       const yr = match.year || (match.releaseDate ? String(match.releaseDate).slice(0, 4) : '');
       return {
         title: match.title || match.name || `Título #${id}`,
