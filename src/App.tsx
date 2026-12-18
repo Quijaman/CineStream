@@ -1590,8 +1590,6 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
           </div>
           </div>
         </div>
-      
-        <SupportButtons variant="header" className="ml-1" />
       </header>
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
