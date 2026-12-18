@@ -46,7 +46,7 @@ const MOVIE_GENRES = [
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
   { id: '80', label: 'Crimen' },
-  { id: '10749', label: 'Romance' },
+  { id: '10749', label: '💘Romance' },
 ];
 
 const TV_GENRES = [
@@ -59,7 +59,7 @@ const TV_GENRES = [
   { id: '9648', label: 'Misterio' },
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
-  { id: '10749', label: 'Romance' },
+  { id: '10749', label: '💘Romance' },
 ];
 
 const STREAMING_PLATFORMS = [
@@ -101,8 +101,8 @@ const MOOD_PRESETS = [
   },
   {
     id: 'laugh',
-    emoji: 'ðŸ˜‚',
-    label: 'Para reír y relajarse',
+    emoji: '✨',
+    label: '😌Para reír y relajarse',
     description: 'Comedias ligeras para desconectar',
     movieGenre: '35',
     tvGenre: '35',
@@ -128,8 +128,8 @@ const MOOD_PRESETS = [
   },
   {
     id: 'cozy_drama',
-    emoji: 'ðŸ·',
-    label: 'Buena historia',
+    emoji: '✨',
+    label: '🎬Buena historia',
     description: 'Drama bien escrito y aclamado por la crítica',
     movieGenre: '18',
     tvGenre: '18',
@@ -137,8 +137,8 @@ const MOOD_PRESETS = [
   },
   {
     id: 'spooky',
-    emoji: 'ðŸ•¯ï¸',
-    label: 'Noche de miedo',
+    emoji: '✨',
+    label: '🌛Noche de miedo',
     description: 'Terror y atmósfera oscura',
     movieGenre: '27',
     tvGenre: '9648',
@@ -146,8 +146,8 @@ const MOOD_PRESETS = [
   },
   {
     id: 'romance',
-    emoji: 'ðŸ’˜',
-    label: 'Romance',
+    emoji: '✨',
+    label: '💘Romance',
     description: 'Historias de amor, química y emociones intensas',
     movieGenre: '10749',
     tvGenre: '10749',
@@ -1464,7 +1464,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
       {/* Cabecera Mobile-First: 2 filas en telefono, 1 fila en escritorio */}
       <header className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-300 ${
         isLight ? 'border-stone-200/90 bg-white/90' : 'border-white/10 bg-zinc-950/85'
-      }`}>
+      } flex items-center justify-between gap-2`}>
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
           {/* Fila 1: Marca + Switch Peliculas/Series + Tema */}
           <div className="flex items-center justify-between gap-2 w-full sm:w-auto">

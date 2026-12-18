@@ -21,14 +21,14 @@ export function SupportButtons({
 
   if (variant === 'header') {
     return (
-      <div className={`flex shrink-0 items-center gap-1.5 ${className}`}>
+      <div className={`inline-flex shrink-0 items-center gap-1.5 ${className}`}>
         {mpUrl && (
           <a
             href={mpUrl}
             target="_blank"
             rel="noopener noreferrer"
             title="Apoyar con Mercado Pago"
-            className="inline-flex items-center rounded-full border border-[#009EE3]/50 bg-[#009EE3]/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition hover:bg-[#009EE3] hover:text-white"
+            className="inline-flex items-center rounded-full bg-[#009EE3] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:brightness-110"
           >
             MP
           </a>
@@ -39,7 +39,7 @@ export function SupportButtons({
             target="_blank"
             rel="noopener noreferrer"
             title="Donar con PayPal"
-            className="inline-flex items-center rounded-full border border-[#0070BA]/50 bg-[#0070BA]/15 px-2.5 py-1 text-[11px] font-semibold text-blue-200 transition hover:bg-[#0070BA] hover:text-white"
+            className="inline-flex items-center rounded-full bg-[#0070BA] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:brightness-110"
           >
             PayPal
           </a>
