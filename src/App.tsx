@@ -597,7 +597,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
   const hydratedDetailKeyRef = React.useRef<string>('');
   React.useEffect(() => {
-    if (!selected?.id) return;
+    if (!selected?.id) { hydratedDetailKeyRef.current = ''; return; }
     const mediaType = selected.mediaType === 'tv' ? 'tv' : 'movie';
     const key = `${mediaType}:${selected.id}`;
     const hasProviders =
@@ -606,7 +606,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
         (selected.providers?.rent?.length || 0) >
       0;
 
-    if (hasProviders && hydratedDetailKeyRef.current === key) return;
+    if (hydratedDetailKeyRef.current === key && hasProviders) return;
     hydratedDetailKeyRef.current = key;
 
     let cancelled = false;
