@@ -30,7 +30,7 @@ import {
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
-import { buildAffiliateActions } from './utils/affiliateLinks';
+import { buildAffiliateActions, trackAffiliateClick } from './utils/affiliateLinks';
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
@@ -2693,7 +2693,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         {actions.map((act) => (
                           <a
                             key={act.platform}
-                            href={act.url}
+                            href={act.url} onClick={() => trackAffiliateClick({ platform: act?.platform || 'affiliate', title: selected?.title || null, mediaId: selected?.id ?? null, mediaType: selected?.mediaType === 'tv' || selected?.mediaType === 'movie' ? selected.mediaType : null, placement: 'modal' })}
                             target="_blank"
                             rel="nofollow sponsored noopener noreferrer"
                             className="inline-flex items-center gap-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 px-3.5 py-2 text-xs font-semibold active:scale-[0.98] transition-all duration-200"
