@@ -595,6 +595,28 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
     }
   }, [selected?.id, selected?.mediaType, loadReviews]);
 
+  React.useEffect(() => {
+    try {
+      const k = 'cinestream_visit_sent_' + (window.location.pathname || '/');
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+      const excluded = localStorage.getItem('cinestream_ignore_visits') === '1';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const send = async () => {
+        if (supabase) {
+          const { data: s } = await supabase.auth.getSession();
+          if (s?.session?.access_token) headers.Authorization = 'Bearer ' + s.session.access_token;
+        }
+        await fetch('/api/visits', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ path: window.location.pathname || '/', excluded }),
+        });
+      };
+      send().catch(() => {});
+    } catch {}
+  }, []);
+
   const hydratedDetailKeyRef = React.useRef<string>('');
   React.useEffect(() => {
     if (!selected?.id) { hydratedDetailKeyRef.current = ''; return; }

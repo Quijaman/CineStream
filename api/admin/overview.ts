@@ -135,7 +135,81 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+
+  // Usuarios registrados y notificación de nuevos registros
+  const allowedAdminsSet = getAdminEmails();
+  const adminUserIds = new Set<string>([user.id]);
+  let registeredUsersTotal = 0;
+  let newUsersCount = 0;
+  let seenAtIso = new Date(0).toISOString();
+  let recentUsers: Array<{ id: string; email: string | null; created_at: string; isNew: boolean }> = [];
+
+  try {
+    const { data: notifRow } = await adminClient
+      .from('admin_notifications_state')
+      .select('users_seen_at')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (notifRow?.users_seen_at) seenAtIso = String(notifRow.users_seen_at);
+
+    const { data: usersListData } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const allUsers = Array.isArray(usersListData?.users) ? usersListData.users : [];
+    for (const u of allUsers) {
+      const emailLc = String(u.email || '').toLowerCase();
+      if (allowedAdminsSet.has(emailLc) || u.app_metadata?.role === 'admin') {
+        adminUserIds.add(u.id);
+      }
+    }
+    registeredUsersTotal = allUsers.length;
+    const seenMs = Date.parse(seenAtIso) || 0;
+    const sorted = [...allUsers].sort((a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0));
+    newUsersCount = sorted.filter((u) => (Date.parse(u.created_at || '') || 0) > seenMs && !adminUserIds.has(u.id)).length;
+    recentUsers = sorted.slice(0, 10).map((u) => ({
+      id: u.id,
+      email: u.email || null,
+      created_at: u.created_at || '',
+      isNew: (Date.parse(u.created_at || '') || 0) > seenMs && !adminUserIds.has(u.id),
+    }));
+  } catch {}
+
+  // Visitas excluyendo admins y marcadas como excluidas
+  let visitsTotal = 0;
+  let visits24h = 0;
+  let visits7d = 0;
+  try {
+    const { data: visitRows } = await adminClient
+      .from('site_visits')
+      .select('visitor_id, is_admin_excluded, created_at')
+      .order('created_at', { ascending: false })
+      .limit(5000);
+    const nowMs = Date.now();
+    const d24 = nowMs - 24 * 60 * 60 * 1000;
+    const d7 = nowMs - 7 * 24 * 60 * 60 * 1000;
+    for (const v of visitRows || []) {
+      if (v.is_admin_excluded) continue;
+      if (v.visitor_id && adminUserIds.has(String(v.visitor_id))) continue;
+      visitsTotal += 1;
+      const t = Date.parse(v.created_at || '') || 0;
+      if (t >= d24) visits24h += 1;
+      if (t >= d7) visits7d += 1;
+    }
+  } catch {}
+
+  const usersStats = {
+    total: registeredUsersTotal,
+    newCount: newUsersCount,
+    seenAt: seenAtIso,
+    recent: recentUsers,
+  };
+  const visitsStats = {
+    total: visitsTotal,
+    last24h: visits24h,
+    last7d: visits7d,
+  };
+
   return res.status(200).json({
+      users: usersStats,
+      visits: visitsStats,
     ok: true,
     admin: { email: user.email, id: user.id },
     supabase: {
