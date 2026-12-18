@@ -65,15 +65,17 @@ export default async function handler(req: any, res: any) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
-  const [watchlistCountRes, watchedCountRes, recentWatchlistRes] = await Promise.all([
-    adminClient.from('watchlist').select('*', { count: 'exact', head: true }),
-    adminClient.from('watched_items').select('*', { count: 'exact', head: true }),
-    adminClient
-      .from('watchlist')
-      .select('media_id, media_type, title, created_at')
-      .order('created_at', { ascending: false })
-      .limit(15),
+  const [watchlistRes, watchedRes, reviewsRes, hypeRes] = await Promise.all([
+    adminClient.from('watchlist').select('media_id', { count: 'exact' }),
+    adminClient.from('watched_items').select('media_id', { count: 'exact' }),
+    adminClient.from('reviews').select('id', { count: 'exact' }),
+    adminClient.from('hype_votes').select('media_id', { count: 'exact' }),
   ]);
+
+  const recentWatchlistRes = await adminClient
+    .from('watchlist')
+    .select('*')
+    .limit(15);
 
   let deployments: Array<{
     id: string;
@@ -123,10 +125,12 @@ export default async function handler(req: any, res: any) {
     ok: true,
     admin: { email: user.email, id: user.id },
     supabase: {
-      watchlistTotal: watchlistCountRes.count ?? null,
-      watchedTotal: watchedCountRes.count ?? null,
-      watchlistError: watchlistCountRes.error?.message || null,
-      watchedError: watchedCountRes.error?.message || null,
+      watchlistTotal: watchlistRes.count ?? watchlistRes.data?.length ?? null,
+      watchedTotal: watchedRes.count ?? watchedRes.data?.length ?? null,
+      reviewsTotal: reviewsRes.count ?? reviewsRes.data?.length ?? null,
+      hypeVotesTotal: hypeRes.count ?? hypeRes.data?.length ?? null,
+      watchlistError: watchlistRes.error?.message || recentWatchlistRes.error?.message || null,
+      watchedError: watchedRes.error?.message || null,
       recentWatchlist: recentWatchlistRes.data || [],
     },
     vercel: {
