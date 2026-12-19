@@ -825,6 +825,7 @@ function App() {
 
   const isLight = theme === 'light';
   const isHorrorCultActive = mediaType === 'movie' && genre === '27' && collectionView === 'all';
+  const horrorAutoPagesRef = useRef(0);
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -1208,6 +1209,18 @@ function App() {
 
     return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
+
+  useEffect(() => {
+    if (!isHorrorCultActive) {
+      horrorAutoPagesRef.current = 0;
+      return;
+    }
+    if (loading || debouncedQuery.trim()) return;
+    if (displayedItems.length < 8 && page < totalPages && horrorAutoPagesRef.current < 4) {
+      horrorAutoPagesRef.current += 1;
+      setPage((prev) => prev + 1);
+    }
+  }, [isHorrorCultActive, loading, debouncedQuery, displayedItems.length, page, totalPages]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
