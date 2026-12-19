@@ -2451,9 +2451,9 @@ function App() {
         }`}>
           <p>CineStream · Catálogo y disponibilidad orientativa.</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button type="button" onClick={() => setLegalDoc('privacidad')} className="hover:text-rose-500 transition">Privacidad</button>
-            <button type="button" onClick={() => setLegalDoc('terminos')} className="hover:text-rose-500 transition">Términos</button>
-            <button type="button" onClick={() => setLegalDoc('cookies')} className="hover:text-rose-500 transition">Cookies</button>
+            <a href="/privacidad.html" className="hover:text-rose-500 transition">Privacidad</a>
+            <a href="/terminos.html" className="hover:text-rose-500 transition">Términos</a>
+            <a href="/cookies.html" className="hover:text-rose-500 transition">Cookies</a>
             <a href="/contacto.html" className="hover:text-rose-500 transition">Contacto</a>
           </div>
 </footer>
