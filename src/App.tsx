@@ -1178,6 +1178,18 @@ function App() {
         });
       }
     }
+    if (isHorrorCultActive) {
+      const isGoodHorrorCult = (it: any) => {
+        const rt = Number(it?.rtScore || 0);
+        const imdb = Number(String(it?.imdbRating || '').replace(',', '.'));
+        const tmdb = Number(it?.voteAverage || 0);
+        return Boolean(it?.certifiedFresh) || rt >= 70 || (Number.isFinite(imdb) && imdb >= 7) || tmdb >= 7.2;
+      };
+      list = list
+        .filter(isGoodHorrorCult)
+        .sort((a: any, b: any) => (Number(b?.rtScore || 0) - Number(a?.rtScore || 0)) || (Number(b?.voteAverage || 0) - Number(a?.voteAverage || 0)));
+    }
+
     return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
 

@@ -225,7 +225,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const tmdbRes = await fetch(`${endpoint}?${params.toString()}`);
     const tmdbData = await tmdbRes.json();
-    const rawItems = (tmdbData.results || []).slice(0, isPopularWithPlatform ? 20 : 16);
+    let combinedResults: any[] = [...(tmdbData.results || [])];
+
+    if (isPopularWithPlatform && combinedResults.length < 20 && (tmdbData.total_pages || 1) > 1) {
+      const seenIds = new Set(combinedResults.map((r: any) => r?.id));
+      const maxPages = Math.min(tmdbData.total_pages || 1, 3);
+      for (let extraPage = 2; extraPage <= maxPages && combinedResults.length < 24; extraPage++) {
+        const extraParams = new URLSearchParams(params);
+        extraParams.set('page', String(extraPage));
+        const extraRes = await fetch(`${endpoint}?${extraParams.toString()}`);
+        if (!extraRes.ok) break;
+        const extraData = await extraRes.json();
+        for (const r of (extraData.results || [])) {
+          if (r?.id && !seenIds.has(r.id)) {
+            seenIds.add(r.id);
+            combinedResults.push(r);
+          }
+        }
+      }
+    }
+
+    const rawItems = combinedResults.slice(0, isPopularWithPlatform ? 24 : 16);
 
     const enriched = await Promise.all(
       rawItems.map(async (item: any) => {
