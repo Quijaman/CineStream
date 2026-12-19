@@ -82,6 +82,7 @@ const MOVIE_GENRES = [
   { id: '10749', label: '💘Romance' },
 ];
 
+const MOVIE_GENRE_IDS = new Set(MOVIE_GENRES.map((g) => g.id).filter(Boolean));
 const TV_GENRES = [
   { id: '', label: 'Todos los géneros' },
   { id: '35', label: 'Comedia' },
@@ -825,8 +826,6 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const isLight = theme === 'light';
-  const [horrorCultMode, setHorrorCultMode] = useState(false);
-  const isHorrorCultActive = horrorCultMode && mediaType === 'movie' && collectionView === 'all';
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -1185,33 +1184,6 @@ function App() {
         });
       }
     }
-    if (isHorrorCultActive) {
-      const isGoodHorrorCult = (it: any) => {
-        const rt = Number(it?.rtScore || 0);
-        const imdb = Number(String(it?.imdbRating || '').replace(',', '.'));
-        const tmdb = Number(it?.voteAverage || 0);
-        return Boolean(it?.certifiedFresh) || rt >= 70 || (Number.isFinite(imdb) && imdb >= 7) || tmdb >= 7.2;
-      };
-      const scoreHorror = (it: any) =>
-        (Number(it?.rtScore || 0) * 1.2) +
-        (Number(String(it?.imdbRating || '').replace(',', '.')) * 10 || 0) +
-        (Number(it?.voteAverage || 0) * 8) +
-        (it?.certifiedFresh ? 25 : 0);
-
-      const strictList = list
-        .filter(isGoodHorrorCult)
-        .sort((a: any, b: any) => scoreHorror(b) - scoreHorror(a));
-
-      if (strictList.length >= 8) {
-        list = strictList;
-      } else {
-        const seen = new Set(strictList.map((it: any) => `${it?.mediaType || 'movie'}-${it?.id}`));
-        const fallbackPool = [...list]
-          .filter((it: any) => !seen.has(`${it?.mediaType || 'movie'}-${it?.id}`))
-          .sort((a: any, b: any) => scoreHorror(b) - scoreHorror(a));
-        list = [...strictList, ...fallbackPool].slice(0, Math.max(strictList.length, Math.min(8, [...strictList, ...fallbackPool].length)));
-      }
-    }
 
     return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
@@ -1455,9 +1427,7 @@ function App() {
       return;
     }
     const preset = MOOD_PRESETS.find((m) => m?.id === moodId);
-    if (!preset) return;
-    setHorrorCultMode(false);
-    setSelectedMood(moodId);
+    if (!preset) return; setSelectedMood(moodId);
     setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
     setBestRtOnly(preset.minRt);
     if (tab === 'newest' || tab === 'popular' || tab === 'weekly') setTab('discover');
@@ -1470,9 +1440,7 @@ function App() {
     setTimeout(() => setCopiedTitle(false), 2200);
   };
 
-  const applyQuickCollection = (preset: 'horror' | 'romance' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => {
-    setHorrorCultMode(preset === 'horror');
-    if (preset === 'international') {
+  const applyQuickCollection = (preset: 'horror' | 'romance' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => { if (preset === 'international') {
       setCollectionView('all');
       const next = !internationalOnly;
       setInternationalOnly(next);
@@ -1501,7 +1469,7 @@ function App() {
     }
     if (preset === 'horror') {
       setMediaType('movie');
-      setGenre((prev) => { const next = prev === '27' ? '' : '27'; setHorrorCultMode(next === '27'); return next; });
+      setGenre((prev) => { const next = prev === '27' ? '' : '27'; return next; });
     } else if (preset === 'home_rt') {
       const isActive = yearFrom === '2025' && yearTo === '2026' && access === 'flatrate' && bestRtOnly;
       if (isActive) {
@@ -1768,26 +1736,6 @@ function App() {
 
           <button
             type="button"
-            onClick={() => applyQuickCollection('horror')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
-              isHorrorCultActive
-                ? 'bg-gradient-to-r from-purple-700 via-fuchsia-800 to-rose-700 border-fuchsia-400/60 text-white shadow-md shadow-fuchsia-900/35 ring-1 ring-fuchsia-400/30'
-                : (isLight
-                  ? 'bg-white border-purple-200/80 text-purple-900 hover:bg-purple-50/70'
-                  : 'bg-zinc-900/85 border-purple-500/25 text-purple-200 hover:bg-purple-950/40')
-            }`}
-          >
-            <Skull className={`w-3.5 h-3.5 ${isHorrorCultActive ? 'text-amber-300' : 'text-fuchsia-400'}`} />
-            <span>Terror y Culto</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-              isHorrorCultActive ? 'bg-black/35 text-amber-200' : 'bg-purple-500/15 text-purple-400 dark:text-purple-300'
-            }`}>
-              Culto
-            </span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => applyQuickCollection('home_rt')}
             className={`px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-medium whitespace-nowrap border active:scale-[0.98] transition-all duration-200 shrink-0 ${
               bestRtOnly && access === 'flatrate' && collectionView === 'all'
@@ -1935,25 +1883,6 @@ function App() {
             </div>
             <span className="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">
               Top Hype Global
-            </span>
-          </div>
-        )}
-
-        {/* Banner Distintivo cuando está activa la sección Terror y Culto */}
-        {isHorrorCultActive && (
-          <div className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
-            isLight
-              ? 'bg-gradient-to-r from-purple-50 via-fuchsia-50/70 to-rose-50/60 border-purple-200 text-purple-950'
-              : 'bg-gradient-to-r from-purple-950/55 via-fuchsia-950/35 to-rose-950/30 border-fuchsia-500/30 text-purple-100'
-          }`}>
-            <div className="flex items-center gap-2">
-              <Skull className="w-4 h-4 text-fuchsia-400 shrink-0" />
-              <span>
-                <strong>Terror y Culto:</strong> Terror contemporáneo, suspenso y joyas de culto.
-              </span>
-            </div>
-            <span className="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">
-              Modo Culto
             </span>
           </div>
         )}
@@ -2207,7 +2136,7 @@ function App() {
               <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Género</label>
               <select
                 value={genre}
-                onChange={(e) => { setHorrorCultMode(false); setGenre(e.target.value); }}
+                onChange={(e) => { setGenre(e.target.value); }}
                 className={`w-full border rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
@@ -2271,9 +2200,7 @@ function App() {
 
             <div className="flex items-end">
               <button
-                onClick={() => {
-                  setHorrorCultMode(false);
-                  setGenre('');
+                onClick={() => { setGenre('');
                   setAccess('');
                   setPlatformFilter('');
                   setYearFrom('');
@@ -2342,12 +2269,7 @@ function App() {
                     onClick={() => openDetails(item)}
                     className={`group cursor-pointer rounded-2xl border overflow-hidden hover:-translate-y-1 active:scale-[0.99] transition-all duration-300 flex flex-col ${collectionView === 'watchlist' ? 'shrink-0 w-[44vw] max-w-[190px] snap-start sm:w-auto sm:max-w-none' : ''} ${
                       watched ? 'opacity-65' : ''
-                    } ${
-                      isHorrorCultActive
-                        ? (isLight
-                          ? 'bg-white border-purple-200/90 hover:border-fuchsia-500/60 shadow-sm hover:shadow-md'
-                          : 'bg-zinc-900/75 border-purple-500/20 hover:border-fuchsia-400/60 hover:shadow-xl hover:shadow-purple-950/40')
-                        : (isLight
+                    } ${(isLight
                           ? 'bg-white border-stone-200 hover:border-rose-500/50 shadow-sm hover:shadow-md'
                           : 'bg-zinc-900/70 border-white/10 hover:border-rose-500/50 hover:shadow-xl hover:shadow-black/50')
                     }`}
@@ -2406,12 +2328,6 @@ function App() {
                         </button>
                       </div>
 
-                      {isHorrorCultActive && (
-                        <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-purple-950/85 backdrop-blur-md border border-fuchsia-400/40 text-[10px] font-semibold text-fuchsia-200 flex items-center gap-1">
-                          <Skull className="w-3 h-3 text-fuchsia-300" /> Culto
-                        </div>
-                      )}
-
                       {collectionView === 'hyped' && (
                         <div className="absolute top-2 left-2 flex items-center gap-1.5">
                           <div className="px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-zinc-950 text-[10px] font-extrabold flex items-center gap-1 shadow">
@@ -2430,7 +2346,7 @@ function App() {
                         </div>
                       )}
 
-                      {!isHorrorCultActive && (tab === 'popular' || tab === 'weekly' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
+                      {(tab === 'popular' || tab === 'weekly' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
                         <div className="absolute top-2 left-2 h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white">
                           #{idx + 1}
                         </div>
