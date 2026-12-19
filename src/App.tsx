@@ -2446,17 +2446,23 @@ function App() {
 
         <AdBanner slotId="1000000002" format="auto" />
 
-        <footer className={`mt-10 border-t pt-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left ${
+        <footer className={`relative z-20 mt-10 border-t pt-6 text-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left ${
           isLight ? 'border-stone-200 text-stone-500' : 'border-white/10 text-zinc-400'
         }`}>
           <p>CineStream · Catálogo y disponibilidad orientativa.</p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <a href="/privacidad.html" className="hover:text-rose-500 transition">Privacidad</a>
-            <a href="/terminos.html" className="hover:text-rose-500 transition">Términos</a>
-            <a href="/cookies.html" className="hover:text-rose-500 transition">Cookies</a>
-            <a href="/contacto.html" className="hover:text-rose-500 transition">Contacto</a>
+          <div className="relative z-20 pointer-events-auto flex flex-wrap items-center justify-center gap-4">
+            {([
+              ['/privacidad.html', 'Privacidad'],
+              ['/terminos.html', 'Términos'],
+              ['/cookies.html', 'Cookies'],
+              ['/contacto.html', 'Contacto'],
+            ] as const).map(([href, label]) => (
+              <a key={href} href={href} target="_self" onClick={(e) => { e.stopPropagation(); }} className="relative z-20 pointer-events-auto hover:text-rose-500 transition">
+                {label}
+              </a>
+            ))}
           </div>
-</footer>
+        </footer>
       </main>
 
       {/* Barra inferior rapida para movil */}
