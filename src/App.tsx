@@ -1100,7 +1100,11 @@ function App() {
           return [...prev, ...fresh];
         });
         setPage(append ? Math.max(Number(data.page || 0), targetPage) : (data.page || 1));
-        setTotalPages(data.totalPages || 1);
+        setTotalPages((prevTotal) => {
+          const incoming = Number(data.totalPages) || 1;
+          if (!append) return incoming;
+          return Math.max(prevTotal, incoming, targetPage);
+        });
         if (!append) {
           setHeroSeed((s) => s + 1 + Math.floor(Math.random() * 7));
         }
