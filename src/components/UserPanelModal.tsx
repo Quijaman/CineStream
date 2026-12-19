@@ -144,7 +144,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     const missingIds = watchedIds
       .filter((id) => {
         const existing = currentMeta[id];
-        if (!existing || !existing.title || /^T.{1,4}tulos*(IDs*)?#d+/i.test(existing.title) || (mergedWatchedTypes[id] === 'tv' && !existing.isTv)) return true;
+        if (!existing || !existing.title || /^T.{1,4}tulo\s*(ID\s*)?#\d+/i.test(existing.title) || ((mergedWatchedTypes[id] === 'tv' || knownTvSet.has(id)) && !existing.isTv)) return true;
         return false;
       })
       .slice(0, 30);
@@ -808,7 +808,7 @@ const knownTvSet = new Set<number>([
                   <div className="space-y-2">
                     {watchedIds.filter((wid) => {
       const inf = findMediaInfo(wid);
-      const tvFlag = inf.isTv || isKnownTvId(wid);
+      const numId = Number(wid); const tvFlag = inf.isTv || isKnownTvId(numId) || mergedWatchedTypes[numId] === 'tv' || knownTvSet.has(numId);
       if (mediaFilter === 'tv') return tvFlag;
       if (mediaFilter === 'movie') return !tvFlag;
       return true;
