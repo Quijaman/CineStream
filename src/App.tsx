@@ -665,6 +665,7 @@ function App() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [localVisibleLimit, setLocalVisibleLimit] = useState(16);
   const [loadingRandom, setLoadingRandom] = useState(false);
   const [error, setError] = useState('');
 
@@ -1093,7 +1094,12 @@ function App() {
           const hit = __ov[`${it.mediaType || 'movie'}_${it.id}`] || __ov[`movie_${it.id}`] || __ov[`tv_${it.id}`];
           return hit ? { ...it, rtScore: typeof it.rtScore === 'number' && it.rtScore > 0 ? it.rtScore : hit.rtScore, certifiedFresh: it.certifiedFresh || hit.rtScore >= 75 } : it;
         });
-        setItems((prev) => (append ? [...prev, ...__hydrated] : __hydrated));
+        setItems((prev) => {
+          if (!append) return __hydrated;
+          const seen = new Set(prev.map((it: any) => `${it?.mediaType || 'movie'}-${it?.id}`));
+          const fresh = __hydrated.filter((it: any) => !seen.has(`${it?.mediaType || 'movie'}-${it?.id}`));
+          return [...prev, ...fresh];
+        });
         setPage(data.page || 1);
         setTotalPages(data.totalPages || 1);
         if (!append) {
@@ -1106,7 +1112,7 @@ function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, internationalOnly, originLang, platformFilter]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, bestRtOnly, internationalOnly, originLang, platformFilter]
   );
 
   useEffect(() => {
@@ -1441,7 +1447,7 @@ function App() {
     }
   };
   const handleSelectMood = (moodId: string) => {
-    setCollectionView('all');
+    setLocalVisibleLimit(16); setCollectionView('all');
     if (selectedMood === moodId) {
       setSelectedMood('');
       setGenre('');
@@ -2327,7 +2333,7 @@ function App() {
         ) : (
           <>
             <div className={collectionView === 'watchlist' ? 'flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 sm:gap-5' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-5'}>
-              {displayedItems.filter((it): it is MediaItem => Boolean(it && it.id !== undefined)).map((item, idx) => {
+              {displayedItems.filter((it): it is MediaItem => Boolean(it && it.id !== undefined)).slice(0, collectionView === 'all' ? undefined : localVisibleLimit).map((item, idx) => {
                 const saved = isInWatchlist(item);
                 const watched = isWatched(item.id);
                 return (
@@ -2485,9 +2491,10 @@ function App() {
               })}
             </div>
 
-            {page < totalPages && collectionView === 'all' && (
+            {collectionView === 'all' && page < totalPages ? (
               <div className="flex justify-center pt-5">
                 <button
+                  type="button"
                   onClick={() => fetchCatalog(page + 1, true)}
                   disabled={loadingMore}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-xs active:scale-[0.98] transition-all duration-200 disabled:opacity-50 shadow-lg ${
@@ -2501,7 +2508,19 @@ function App() {
                   )}
                 </button>
               </div>
-            )}
+            ) : collectionView !== 'all' && displayedItems.length > localVisibleLimit ? (
+              <div className="flex justify-center pt-5">
+                <button
+                  type="button"
+                  onClick={() => setLocalVisibleLimit((n) => n + 16)}
+                  className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-xs active:scale-[0.98] transition-all duration-200 shadow-lg ${
+                    isLight ? 'bg-stone-900 text-white hover:bg-stone-800' : 'bg-white text-zinc-950 hover:bg-zinc-200'
+                  }`}
+                >
+                  Mostrar más ({displayedItems.length - localVisibleLimit} restantes) <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : null}
           </>
         )}
 
