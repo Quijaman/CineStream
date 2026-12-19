@@ -35,6 +35,39 @@ import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } f
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
+const RT_OVERRIDES_KEY = 'cinestream_rt_overrides_v1';
+const RT_OVERRIDE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readRtOverrides(): Record<string, { rtScore: number; imdbRating?: string | null; ts: number }> {
+  try {
+    const raw = localStorage.getItem(RT_OVERRIDES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const now = Date.now();
+    const clean: Record<string, { rtScore: number; imdbRating?: string | null; ts: number }> = {};
+    for (const [k, v] of Object.entries(parsed || {})) {
+      const item = v as any;
+      if (item && typeof item.rtScore === 'number' && item.rtScore > 0 && now - Number(item.ts || 0) < RT_OVERRIDE_TTL_MS) {
+        clean[k] = { rtScore: item.rtScore, imdbRating: item.imdbRating ?? null, ts: Number(item.ts) };
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function saveRtOverride(id: number | string, mediaType: string, rtScore: number, imdbRating?: string | null) {
+  if (!Number.isFinite(Number(rtScore)) || Number(rtScore) <= 0) return;
+  try {
+    const map = readRtOverrides();
+    const key = `${mediaType || 'movie'}_${id}`;
+    map[key] = { rtScore: Number(rtScore), imdbRating: imdbRating ?? null, ts: Date.now() };
+    localStorage.setItem(RT_OVERRIDES_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+
 const MOVIE_GENRES = [
   { id: '', label: 'Todos los géneros' },
   { id: '35', label: 'Comedia' },
