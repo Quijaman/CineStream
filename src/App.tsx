@@ -1185,9 +1185,25 @@ function App() {
         const tmdb = Number(it?.voteAverage || 0);
         return Boolean(it?.certifiedFresh) || rt >= 70 || (Number.isFinite(imdb) && imdb >= 7) || tmdb >= 7.2;
       };
-      list = list
+      const scoreHorror = (it: any) =>
+        (Number(it?.rtScore || 0) * 1.2) +
+        (Number(String(it?.imdbRating || '').replace(',', '.')) * 10 || 0) +
+        (Number(it?.voteAverage || 0) * 8) +
+        (it?.certifiedFresh ? 25 : 0);
+
+      const strictList = list
         .filter(isGoodHorrorCult)
-        .sort((a: any, b: any) => (Number(b?.rtScore || 0) - Number(a?.rtScore || 0)) || (Number(b?.voteAverage || 0) - Number(a?.voteAverage || 0)));
+        .sort((a: any, b: any) => scoreHorror(b) - scoreHorror(a));
+
+      if (strictList.length >= 8) {
+        list = strictList;
+      } else {
+        const seen = new Set(strictList.map((it: any) => `${it?.mediaType || 'movie'}-${it?.id}`));
+        const fallbackPool = [...list]
+          .filter((it: any) => !seen.has(`${it?.mediaType || 'movie'}-${it?.id}`))
+          .sort((a: any, b: any) => scoreHorror(b) - scoreHorror(a));
+        list = [...strictList, ...fallbackPool].slice(0, Math.max(strictList.length, Math.min(8, [...strictList, ...fallbackPool].length)));
+      }
     }
 
     return list;
