@@ -824,8 +824,8 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const isLight = theme === 'light';
-  const isHorrorCultActive = mediaType === 'movie' && genre === '27' && collectionView === 'all';
-  const horrorAutoPagesRef = useRef(0);
+  const [horrorCultMode, setHorrorCultMode] = useState(false);
+  const isHorrorCultActive = horrorCultMode && mediaType === 'movie' && collectionView === 'all';
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -1210,18 +1210,6 @@ function App() {
     return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
 
-  useEffect(() => {
-    if (!isHorrorCultActive) {
-      horrorAutoPagesRef.current = 0;
-      return;
-    }
-    if (loading || debouncedQuery.trim()) return;
-    if (displayedItems.length < 8 && page < totalPages && horrorAutoPagesRef.current < 4) {
-      horrorAutoPagesRef.current += 1;
-      setPage((prev) => prev + 1);
-    }
-  }, [isHorrorCultActive, loading, debouncedQuery, displayedItems.length, page, totalPages]);
-
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
@@ -1462,6 +1450,7 @@ function App() {
     }
     const preset = MOOD_PRESETS.find((m) => m?.id === moodId);
     if (!preset) return;
+    setHorrorCultMode(false);
     setSelectedMood(moodId);
     setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
     setBestRtOnly(preset.minRt);
@@ -1476,6 +1465,7 @@ function App() {
   };
 
   const applyQuickCollection = (preset: 'horror' | 'romance' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => {
+    setHorrorCultMode(preset === 'horror');
     if (preset === 'international') {
       setCollectionView('all');
       const next = !internationalOnly;
@@ -1505,7 +1495,7 @@ function App() {
     }
     if (preset === 'horror') {
       setMediaType('movie');
-      setGenre((prev) => (prev === '27' ? '' : '27'));
+      setGenre((prev) => { const next = prev === '27' ? '' : '27'; setHorrorCultMode(next === '27'); return next; });
     } else if (preset === 'home_rt') {
       const isActive = yearFrom === '2025' && yearTo === '2026' && access === 'flatrate' && bestRtOnly;
       if (isActive) {
@@ -2211,7 +2201,7 @@ function App() {
               <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Género</label>
               <select
                 value={genre}
-                onChange={(e) => setGenre(e.target.value)}
+                onChange={(e) => { setHorrorCultMode(false); setGenre(e.target.value); }}
                 className={`w-full border rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-rose-500 transition ${
                   isLight ? 'bg-stone-50 border-stone-200 text-stone-900' : 'bg-zinc-950 border-white/10 text-white'
                 }`}
@@ -2276,6 +2266,7 @@ function App() {
             <div className="flex items-end">
               <button
                 onClick={() => {
+                  setHorrorCultMode(false);
                   setGenre('');
                   setAccess('');
                   setPlatformFilter('');
