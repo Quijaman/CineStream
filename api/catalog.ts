@@ -64,13 +64,13 @@ function buildTvBadge(firstAirDate?: string, lastAirDate?: string, numberOfSeaso
   const firstAge = days(firstAirDate);
   const lastAge = days(lastAirDate);
 
-  if (firstAge <= 60 && (numberOfSeasons ?? 1) <= 1) {
+  if (firstAge <= 90 && (numberOfSeasons ?? 1) <= 1) {
     return { isNewSeries: true, isNewSeason: false, badgeLabel: 'Serie nueva' };
   }
-  if (lastAge <= 45 && firstAge > 60) {
+  if (lastAge <= 90 && firstAge > 90) {
     return { isNewSeries: false, isNewSeason: true, badgeLabel: 'Temporada nueva' };
   }
-  if (firstAge <= 45) {
+  if (firstAge <= 90) {
     return { isNewSeries: true, isNewSeason: false, badgeLabel: 'Serie nueva' };
   }
   return { isNewSeries: false, isNewSeason: false, badgeLabel: null };
