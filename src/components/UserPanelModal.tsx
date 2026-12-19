@@ -144,7 +144,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     const missingIds = watchedIds
       .filter((id) => {
         const existing = currentMeta[id];
-        if (!existing || !existing.title || existing.title.startsWith('Título ID #')) return true;
+        if (!existing || !existing.title || /^T.{1,4}tulos*(IDs*)?#d+/i.test(existing.title) || (mergedWatchedTypes[id] === 'tv' && !existing.isTv)) return true;
         return false;
       })
       .slice(0, 30);
@@ -160,8 +160,8 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
           if (cancelled) return;
           const inWatch = watchlist.some((w) => Number(w.id) === id);
           const inCatalog = catalogItems.find((c) => Number(c.id) === id);
-          const preferredType = inCatalog?.mediaType === 'tv' ? 'tv' : 'movie';
-          const typesToTry = ['tv', 'movie'];
+          const preferredType: 'tv' | 'movie' = mergedWatchedTypes[id] === 'tv' || inCatalog?.mediaType === 'tv' ? 'tv' : 'movie';
+          const typesToTry: Array<'tv' | 'movie'> = preferredType === 'tv' ? ['tv', 'movie'] : ['movie', 'tv'];
 
           for (const mType of typesToTry) {
             try {
@@ -207,7 +207,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, watchedIds, watchlist, catalogItems]);
+  }, [isOpen, watchedIds, watchlist, catalogItems, mergedWatchedTypes]);
   const [signingOut, setSigningOut] = useState(false);
   const [syncingNow, setSyncingNow] = useState(false);
 
@@ -377,7 +377,7 @@ const knownTvSet = new Set<number>([
     const match = fromWatchlist || fromCatalog;
     if (match) {
       const cached = resolvedWatchedMeta[id];
-      const isTv = match.mediaType === 'tv' || (match.mediaType !== 'movie' && Boolean(cached?.isTv));
+      const isTv = mergedWatchedTypes[id] === 'tv' || Boolean(cached?.isTv) || (match.mediaType === 'tv' && mergedWatchedTypes[id] !== 'movie');
       const yr = match.year || (match.releaseDate ? String(match.releaseDate).slice(0, 4) : '');
       return {
         title: match.title || match.name || `Título #${id}`,
