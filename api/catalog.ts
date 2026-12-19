@@ -109,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.setHeader(
         'Cache-Control',
         isTvNewest
-          ? 's-maxage=3600, stale-while-revalidate=1800'
+          ? 's-maxage=300, stale-while-revalidate=300'
           : 's-maxage=43200, stale-while-revalidate=7200'
       );
   const TMDB_KEY = process.env.TMDB_API_KEY;
@@ -118,7 +118,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
   const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   let omdbCallsThisRequest = 0;
-  const MAX_OMDB_CALLS = 4;
+  const MAX_OMDB_CALLS = 25;
 
   if (!TMDB_KEY) {
     return res.status(500).json({ error: 'Falta TMDB_API_KEY en las variables de entorno.' });
@@ -268,7 +268,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           : Infinity;
 
         const hasFreshRealRt = cachedEntry && cachedEntry.rt_score !== null && ageDays < 90;
-        const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 14;
+        const hasFreshEmpty = cachedEntry && cachedEntry.rt_score === null && ageDays < 2;
 
         if (cachedEntry) {
           if (cachedEntry.rt_score !== null && cachedEntry.rt_score > 0) {
