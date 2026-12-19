@@ -170,7 +170,6 @@ function readStoredList(key: string): MediaItem[] {
   }
 }
 
-export default 
 function getTvStatusBadge(item: any): string | null {
   if (item?.badgeLabel) return String(item.badgeLabel);
   if (item?.mediaType !== 'tv') return null;
@@ -186,6 +185,16 @@ function getTvStatusBadge(item: any): string | null {
   if (firstAge <= 90 && (seasons <= 1 || !item?.lastAirDate)) return 'Serie nueva';
   if (lastAge <= 90 && firstAge > 90) return 'Temporada nueva';
   return null;
+}
+
+function saveWatchedMediaType(id: number, mediaType?: string) {
+  try {
+    if (mediaType !== 'movie' && mediaType !== 'tv') return;
+    const raw = localStorage.getItem(WATCHED_TYPES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[Number(id)] = mediaType;
+    localStorage.setItem(WATCHED_TYPES_KEY, JSON.stringify(map));
+  } catch {}
 }
 
 function App() {
@@ -219,16 +228,6 @@ function App() {
 
   const [watchlist, setWatchlist] = useState<MediaItem[]>(() => readStoredList('cinestream_watchlist'));
   const [watchedIds, setWatchedIds] = useState<number[]>(() => {
-
-function saveWatchedMediaType(id: number, mediaType?: string) {
-  try {
-    if (mediaType !== 'movie' && mediaType !== 'tv') return;
-    const raw = localStorage.getItem(WATCHED_TYPES_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    map[Number(id)] = mediaType;
-    localStorage.setItem(WATCHED_TYPES_KEY, JSON.stringify(map));
-  } catch {}
-}
     try {
       const raw = localStorage.getItem('cinestream_watched');
       if (!raw) return [];
@@ -3070,3 +3069,6 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
 
 
+
+
+export default App;
