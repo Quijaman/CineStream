@@ -170,7 +170,25 @@ function readStoredList(key: string): MediaItem[] {
   }
 }
 
-export default function App() {
+export default 
+function getTvStatusBadge(item: any): string | null {
+  if (item?.badgeLabel) return String(item.badgeLabel);
+  if (item?.mediaType !== 'tv') return null;
+  const now = Date.now();
+  const daysSince = (val?: string) => {
+    if (!val) return Infinity;
+    const t = Date.parse(val);
+    return Number.isNaN(t) ? Infinity : (now - t) / 86400000;
+  };
+  const firstAge = daysSince(item?.firstAirDate || item?.first_air_date || item?.releaseDate);
+  const lastAge = daysSince(item?.lastAirDate || item?.last_air_date);
+  const seasons = Number(item?.numberOfSeasons || item?.number_of_seasons || 0);
+  if (firstAge <= 90 && (seasons <= 1 || !item?.lastAirDate)) return 'Serie nueva';
+  if (lastAge <= 90 && firstAge > 90) return 'Temporada nueva';
+  return null;
+}
+
+function App() {
   const [mediaType, setMediaType] = useState<'movie' | 'tv'>('movie');
   const [tab, setTab] = useState<'newest' | 'popular' | 'top_rated' | 'discover'>('newest');
   const [query, setQuery] = useState('');
@@ -2257,6 +2275,11 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                             </span>
                           )}
                         </div>
+                        {getTvStatusBadge(item) && (
+                          <span className="mr-1.5 rounded bg-amber-500/95 px-1.5 py-0.5 text-[10px] font-bold text-zinc-950">
+                            {getTvStatusBadge(item)}
+                          </span>
+                        )}
                         <span className="text-[10px] sm:text-[11px] text-zinc-300 font-medium">{item.year}</span>
                       </div>
                     </div>
@@ -2913,35 +2936,6 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       </p>
                     )}
 
-                    <div className={`pt-2 border-t ${isLight ? 'border-stone-200' : 'border-zinc-800/80'} flex flex-wrap items-center gap-2`}>
-                      <span className="text-[11px] text-zinc-500">Buscar en:</span>
-                      <a
-                        href={`https://letterboxd.com/search/${encodeURIComponent(selected.originalTitle || selected.title)}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border-zinc-700/80'} border transition`}
-                      >
-                        Letterboxd ↗
-                      </a>
-                      <a
-                        href={`https://x.com/search?q=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} movie OR serie`)}&f=top`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border-zinc-700/80'} border transition`}
-                      >
-                        X (Twitter) ↗
-                      </a>
-                      {extraDetails?.trailerUrl && (
-                      <a
-                        href={extraDetails.trailerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
-                      >
-                        <span>Tráiler oficial</span>
-                      </a>
-                    )}
-                    </div>
                   </div>
                 )}
               </div>
