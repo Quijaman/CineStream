@@ -1069,7 +1069,7 @@ function App() {
         const __ov = readRtOverrides();
         const __hydrated = (data.results || []).map((it: any) => {
           const hit = __ov[`${it.mediaType || 'movie'}_${it.id}`] || __ov[`movie_${it.id}`] || __ov[`tv_${it.id}`];
-          return hit ? { ...it, rtScore: it.rtScore ?? hit.rtScore, certifiedFresh: it.certifiedFresh || hit.rtScore >= 75 } : it;
+          return hit ? { ...it, rtScore: typeof it.rtScore === 'number' && it.rtScore > 0 ? it.rtScore : hit.rtScore, certifiedFresh: it.certifiedFresh || hit.rtScore >= 75 } : it;
         });
         setItems((prev) => (append ? [...prev, ...__hydrated] : __hydrated));
         setPage(data.page || 1);
