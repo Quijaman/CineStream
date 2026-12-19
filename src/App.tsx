@@ -698,6 +698,8 @@ function App() {
           cast: Array.isArray(d.cast) && d.cast.length ? d.cast : (prev?.cast || []),
           genres: Array.isArray(d.genres) && d.genres.length ? d.genres : (prev?.genres || []),
           awards: d.awards ?? prev?.awards ?? null,
+          rtScore: typeof d.rtScore === 'number' ? d.rtScore : (prev?.rtScore ?? null),
+          imdbRating: d.imdbRating ?? prev?.imdbRating ?? null,
           trivia: Array.isArray(d.trivia) && d.trivia.length ? d.trivia : (prev?.trivia || []),
           trailerUrl: d.trailerUrl ?? prev?.trailerUrl ?? null,
           youtubeFree: d.youtubeFree ?? prev?.youtubeFree ?? null,
@@ -750,6 +752,8 @@ function App() {
     cast: string[];
     genres?: string[];
     awards?: string | null;
+    rtScore?: number | null;
+    imdbRating?: string | null;
     trivia?: string[];
     youtubeFree?: {
       videoId: string;
@@ -1168,6 +1172,8 @@ function App() {
           cast: Array.isArray(d.cast) ? d.cast : [],
           genres: Array.isArray(d.genres) ? d.genres : [],
           awards: d.awards || null,
+          rtScore: typeof d.rtScore === 'number' ? d.rtScore : null,
+          imdbRating: d.imdbRating || null,
           trivia: Array.isArray(d.trivia) ? d.trivia : [],
           trailerUrl: d.trailerUrl || null,
           youtubeFree: d.youtubeFree || null,

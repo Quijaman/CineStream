@@ -406,6 +406,8 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
       current_season: mediaType === 'tv'
         ? (Number(data?.last_episode_to_air?.season_number || data?.next_episode_to_air?.season_number) || null)
         : null,
+      rtScore,
+      imdbRating,
     });
   } catch {
     return res.status(200).json({
@@ -418,8 +420,6 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
       trivia: [],
       trailerUrl: null,
       youtubeFree: null,
-      rtScore,
-      imdbRating,
     });
   }
 }
