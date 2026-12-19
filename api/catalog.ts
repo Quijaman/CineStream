@@ -31,6 +31,51 @@ function filterInternationalList<T extends Record<string, any>>(list: T[], inter
   });
 }
 
+
+async function translateToSpanish(text: string, sourceLang = 'en'): Promise<string> {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  const langPair = `${(sourceLang || 'en').slice(0, 2).toLowerCase()}|es`;
+  if (langPair.startsWith('es|')) return clean;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 500))}&langpair=${encodeURIComponent(langPair)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return clean;
+    const data = await res.json();
+    const translated = String(data?.responseData?.translatedText || '').trim();
+    if (!translated || translated.toUpperCase().includes('MYMEMORY WARNING')) return clean;
+    return translated;
+  } catch {
+    return clean;
+  }
+}
+
+function buildTvBadge(firstAirDate?: string, lastAirDate?: string, numberOfSeasons?: number) {
+  const now = Date.now();
+  const days = (d?: string) => {
+    if (!d) return Infinity;
+    const t = Date.parse(d);
+    return Number.isNaN(t) ? Infinity : (now - t) / (1000 * 60 * 60 * 24);
+  };
+  const firstAge = days(firstAirDate);
+  const lastAge = days(lastAirDate);
+
+  if (firstAge <= 60 && (numberOfSeasons ?? 1) <= 1) {
+    return { isNewSeries: true, isNewSeason: false, badgeLabel: 'Serie nueva' };
+  }
+  if (lastAge <= 45 && firstAge > 60) {
+    return { isNewSeries: false, isNewSeason: true, badgeLabel: 'Temporada nueva' };
+  }
+  if (firstAge <= 45) {
+    return { isNewSeries: true, isNewSeason: false, badgeLabel: 'Serie nueva' };
+  }
+  return { isNewSeries: false, isNewSeason: false, badgeLabel: null };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rawUrlStr = String((req as any)?.url || '');
     const qIdx = rawUrlStr.indexOf('?');
@@ -303,7 +348,66 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const baseFiltered = certifiedOnly === 'true' ? enriched.filter((x) => x.certifiedFresh) : enriched;
     const finalResults = filterInternationalList(baseFiltered, international, originLang);
-    return res.status(200).json({ page: tmdbData.page || 1, totalPages: tmdbData.total_pages || 1, results: finalResults });
+    const enrichedResults = await Promise.all(
+      (finalResults || []).map(async (entry: any) => {
+        const rawOverview = String(entry?.overview || '').trim();
+        const isMissingEs =
+          !rawOverview ||
+          rawOverview.toLowerCase().includes('sin descripción disponible en español');
+
+        let overview = isMissingEs ? '' : rawOverview;
+        let overviewTranslated = false;
+        const origLang = String(entry?.originalLanguage || entry?.original_language || 'en');
+        let overviewSourceLang = origLang || 'es';
+
+        if (isMissingEs && entry?.id) {
+          const type = entry?.mediaType || mediaType;
+          try {
+            const fallbackLang = origLang && origLang !== 'es' ? origLang : 'en';
+            const r = await fetch(`${TMDB_BASE}/${type}/${entry.id}?api_key=${TMDB_KEY}&language=${fallbackLang}`);
+            if (r.ok) {
+              const d = await r.json();
+              const foreignOverview = String(d?.overview || '').trim();
+              if (foreignOverview) {
+                const translated = await translateToSpanish(foreignOverview, fallbackLang);
+                overview = translated || foreignOverview;
+                overviewTranslated = overview !== foreignOverview;
+                overviewSourceLang = fallbackLang;
+              }
+            }
+          } catch {
+            // Si falla, caer al mensaje base
+          }
+        }
+
+        if (!overview) {
+          overview = 'Sin descripción disponible en español.';
+        }
+
+        const isTv = (entry?.mediaType || mediaType) === 'tv';
+        const tvBadge = isTv
+          ? buildTvBadge(
+              entry?.firstAirDate || entry?.first_air_date || entry?.releaseDate,
+              entry?.lastAirDate || entry?.last_air_date,
+              entry?.numberOfSeasons || entry?.number_of_seasons
+            )
+          : { isNewSeries: false, isNewSeason: false, badgeLabel: null };
+
+        return {
+          ...entry,
+          overview,
+          overviewTranslated,
+          overviewSourceLang,
+          ...tvBadge,
+        };
+      })
+    );
+
+    return res.status(200).json({
+      page: tmdbData.page || 1,
+      totalPages: tmdbData.total_pages || 1,
+      results: enrichedResults,
+    });
   } catch (err: any) {
     return res.status(500).json({ error: err.message || 'Error consultando catálogo.' });
   }
