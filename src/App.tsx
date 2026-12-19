@@ -187,6 +187,19 @@ function getTvStatusBadge(item: any): string | null {
   return null;
 }
 
+
+function syncKnownTvId(id: number, mediaType?: string) {
+  if (mediaType !== 'tv' || !Number.isFinite(id)) return;
+  try {
+    const key = 'cinestream_known_tv_ids_v1';
+    const raw = localStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    const set = new Set(Array.isArray(arr) ? arr.map(Number).filter(Number.isFinite) : []);
+    set.add(Number(id));
+    localStorage.setItem(key, JSON.stringify([...set]));
+  } catch {}
+}
+
 function saveWatchedMediaType(id: number, mediaType?: string) {
   try {
     if (mediaType !== 'movie' && mediaType !== 'tv') return;
@@ -194,6 +207,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
     const map = raw ? JSON.parse(raw) : {};
     map[Number(id)] = mediaType;
     localStorage.setItem(WATCHED_TYPES_KEY, JSON.stringify(map));
+    syncKnownTvId(id, mediaType);
   } catch {}
 }
 
