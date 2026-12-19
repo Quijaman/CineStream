@@ -1100,7 +1100,7 @@ function App() {
           const fresh = __hydrated.filter((it: any) => !seen.has(`${it?.mediaType || 'movie'}-${it?.id}`));
           return [...prev, ...fresh];
         });
-        setPage(data.page || 1);
+        setPage(append ? Math.max(Number(data.page || 0), targetPage) : (data.page || 1));
         setTotalPages(data.totalPages || 1);
         if (!append) {
           setHeroSeed((s) => s + 1 + Math.floor(Math.random() * 7));
