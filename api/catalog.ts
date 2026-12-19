@@ -60,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
     const providerIds = MX_PROVIDER_IDS[platformParam] || '';
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=7200');
+      res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=7200');
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
   const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
@@ -113,30 +113,57 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (tab === 'newest') {
         const today = new Date().toISOString().split('T')[0];
-        const twoMonthsAgo = new Date(Date.now() - 75 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-        params.set(`${dateField}.gte`, yearFrom ? `${yearFrom}-01-01` : twoMonthsAgo);
-        params.set(`${dateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
-        params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
-      if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
-      if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
-      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
-      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
-        params.set('vote_count.gte', '15');
+        const daysBack = mediaType === 'movie' ? 90 : 30;
+        const pastDate = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        const activeDateField = mediaType === 'movie' ? 'primary_release_date' : 'air_date';
+
+        params.set(`${activeDateField}.gte`, yearFrom ? `${yearFrom}-01-01` : pastDate);
+        params.set(`${activeDateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
+        params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'popularity.desc');
+        params.set('vote_count.gte', mediaType === 'movie' ? '5' : '10');
+        if (providerIds) {
+          params.set('watch_region', 'MX');
+          params.set('with_watch_providers', providerIds);
+        }
+        if (originLang) {
+          params.delete('without_original_language');
+          params.set('with_original_language', originLang);
+        } else if (international) {
+          params.delete('with_original_language');
+          params.set('without_original_language', 'en');
+        }
       } else if (String(tab) === 'top_rated') {
         params.set('sort_by', 'vote_average.desc');
-      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
         params.set('vote_count.gte', mediaType === 'movie' ? '1500' : '600');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
+        if (providerIds) {
+          params.set('watch_region', 'MX');
+          params.set('with_watch_providers', providerIds);
+        }
+        if (originLang) {
+          params.delete('without_original_language');
+          params.set('with_original_language', originLang);
+        } else if (international) {
+          params.delete('with_original_language');
+          params.set('without_original_language', 'en');
+        }
       } else {
-        params.set('sort_by', String(tab) === 'top_rated' ? 'vote_average.desc' : 'popularity.desc');
-      if (String(tab) === 'top_rated') { params.set('vote_count.gte', '80'); }
-      if (providerIds) { params.set('watch_region', 'MX'); params.set('with_watch_providers', providerIds); }
-      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
-      if (originLang) { params.delete('without_original_language'); params.set('with_original_language', originLang); } else if (international) { params.delete('with_original_language'); params.set('without_original_language', 'en'); }
+        params.set('sort_by', 'popularity.desc');
         params.set('vote_count.gte', '40');
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
+        if (providerIds) {
+          params.set('watch_region', 'MX');
+          params.set('with_watch_providers', providerIds);
+        }
+        if (originLang) {
+          params.delete('without_original_language');
+          params.set('with_original_language', originLang);
+        } else if (international) {
+          params.delete('with_original_language');
+          params.set('without_original_language', 'en');
+        }
       }
     }
 
