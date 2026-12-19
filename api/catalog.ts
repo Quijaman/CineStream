@@ -290,7 +290,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (shouldCallOmdb) {
           omdbCallsThisRequest += 1;
           try {
-            const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}&apikey=${OMDB_KEY}`, {
+            const omdbRes = await fetch(`${OMDB_BASE}?i=${imdbId}${mediaType === 'tv' ? '&type=series' : ''}&apikey=${OMDB_KEY}`, {
               signal: AbortSignal.timeout(6000),
             });
             const omdb = await omdbRes.json();
