@@ -59,7 +59,7 @@ export function SupportButtons({
         {open && (
           <div
             role="menu"
-            className="border border-zinc-200 bg-white text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-zinc-200 bg-white p-1.5 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
           >
             {mpUrl && (
               <a
@@ -109,7 +109,7 @@ export function SupportButtons({
       {open && (
         <div
           role="menu"
-          className="absolute bottom-full z-50 mb-2 w-56 rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
+          className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
         >
           {mpUrl && (
             <a
