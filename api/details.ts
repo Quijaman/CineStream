@@ -47,6 +47,8 @@ function formatMoney(amount: number): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  let rtScore: number | null = null;
+  let imdbRating: string | null = null;
   try {
     const q = (req.query || {}) as Record<string, string | string[]>;
     const id = String(Array.isArray(q.id) ? q.id[0] : q.id || '').trim();
@@ -72,6 +74,8 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
         trivia: [],
         trailerUrl: null,
         youtubeFree: null,
+        rtScore: null,
+        imdbRating: null,
       });
     }
 
@@ -171,7 +175,11 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
           .select('rt_score, imdb_rating, awards, updated_at')
           .eq('imdb_id', imdbId)
           .maybeSingle();
-        if (cRow) cachedEntry = cRow;
+        if (cRow) {
+          cachedEntry = cRow;
+          if (cachedEntry.rt_score !== null && Number(cachedEntry.rt_score) > 0) rtScore = Number(cachedEntry.rt_score);
+          if (cachedEntry.imdb_rating && cachedEntry.imdb_rating !== 'N/A') imdbRating = String(cachedEntry.imdb_rating);
+        }
       } catch {}
     }
 
@@ -196,6 +204,12 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
             const rawAwards = String(omdb.Awards || '').trim();
             if (rawAwards && rawAwards !== 'N/A') awards = translateAwardsToSpanish(rawAwards);
             const rawBo = String(omdb.BoxOffice || '').trim();
+            const rtHit = (omdb.Ratings || []).find((r: any) => r.Source === 'Rotten Tomatoes');
+            if (rtHit?.Value) {
+              const parsed = parseInt(String(rtHit.Value).replace('%', ''), 10);
+              if (Number.isFinite(parsed) && parsed > 0) rtScore = parsed;
+            }
+            if (omdb.imdbRating && omdb.imdbRating !== 'N/A') imdbRating = String(omdb.imdbRating);
             if (rawBo && rawBo !== 'N/A') boxOffice = rawBo;
 
             if (sb) {
@@ -404,6 +418,8 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
       trivia: [],
       trailerUrl: null,
       youtubeFree: null,
+      rtScore,
+      imdbRating,
     });
   }
 }
