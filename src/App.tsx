@@ -107,6 +107,9 @@ const STREAMING_PLATFORMS = [
   { id: 'mubi', label: 'Mubi' },
   { id: 'vix', label: 'ViX' },
   { id: 'claro', label: 'Claro Video' },
+  { id: 'pluto', label: 'Pluto TV' },
+  { id: 'paramount', label: 'Paramount+' },
+  { id: 'universal', label: 'Universal+' },
   { id: 'youtube', label: 'YouTube' },
 ];
 
@@ -256,6 +259,8 @@ function App() {
   const [platformFilter, setPlatformFilter] = useState('');
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [bestRtOnly, setBestRtOnly] = useState(false);
+  const [ratingSource, setRatingSource] = useState<'all' | 'rt' | 'imdb' | 'cinestream'>('all');
+  const [ratingMin, setRatingMin] = useState<string>('');
   const [awardsOnly, setAwardsOnly] = useState(false);
   const [internationalOnly, setInternationalOnly] = useState(false);
   const [originLang, setOriginLang] = useState('');
@@ -1107,7 +1112,7 @@ function App() {
       list = list.filter((it) => it.accessModel !== 'unavailable');
     }
 
-    if (platformFilter && collectionView !== 'all') {
+    if (platformFilter) {
       const needle = platformFilter.toLowerCase();
       list = list.filter((it) => {
         const allProviders = [
@@ -1145,7 +1150,21 @@ function App() {
     }
 
     return list;
-  }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, internationalOnly, originLang]);
+    if (ratingSource !== 'all' && ratingMin) {
+      const minVal = Number(ratingMin);
+      if (Number.isFinite(minVal) && minVal > 0) {
+        list = list.filter((it: any) => {
+          if (ratingSource === 'rt') return Number(it.rtScore || 0) >= minVal;
+          if (ratingSource === 'imdb') return Number(String(it.imdbRating || '').replace(',', '.')) >= minVal;
+          if (ratingSource === 'cinestream') {
+            const cs = Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? it.voteAverage ?? 0);
+            return cs >= minVal;
+          }
+          return true;
+        });
+      }
+    }
+  }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
 
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
@@ -2164,6 +2183,8 @@ function App() {
                   setYearTo('');
                   setCertifiedOnly(false);
                   setBestRtOnly(false);
+                  setRatingSource('all');
+                  setRatingMin('');
                   setAwardsOnly(false);
                   setInternationalOnly(false);
                   setOriginLang('');

@@ -92,6 +92,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const MX_PROVIDER_IDS: Record<string, string> = {
       netflix: '8',
       amazon: '119|9',
+      pluto: '300',
+      paramount: '531',
+      universal: '1899|2207',
       max: '1899|384',
       disney: '337',
       apple: '350|2',
