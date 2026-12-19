@@ -169,7 +169,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (tab === 'newest') {
         const today = new Date().toISOString().split('T')[0];
-        const daysBack = mediaType === 'movie' ? 90 : 30;
+        const daysBack = genre ? (mediaType === 'movie' ? 730 : 365) : (mediaType === 'movie' ? 90 : 30);
         const pastDate = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         const activeDateField = mediaType === 'movie' ? 'primary_release_date' : 'air_date';
 
