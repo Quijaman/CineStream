@@ -1,26 +1,79 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contacto - CineStream MX</title>
-  <link rel="icon" type="image/webp" href="/logo.webp" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contacto · CineStream MX</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #09090b; color: #e4e4e7; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 2rem 1rem; }
-    a { color: #f43f5e; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    h1 { color: #ffffff; }
-    .back { display: inline-block; margin-bottom: 1.5rem; font-weight: 600; }
-    .card { background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 1.5rem; margin-top: 1.5rem; }
+    :root {
+      --bg: #09090b;
+      --card: #121216;
+      --border: rgba(255,255,255,0.1);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, rgba(244,63,94,0.14), transparent 45%), var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 28px;
+    }
+    .brand { color: var(--text); text-decoration: none; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .back {
+      color: var(--muted); text-decoration: none; font-size: 14px;
+      border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px;
+    }
+    .back:hover { color: var(--text); border-color: rgba(244,63,94,0.5); }
+    article {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; padding: 28px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; }
+    h2 { margin: 24px 0 8px; font-size: 17px; color: #fecdd3; }
+    p { margin: 0 0 12px; color: #d4d4d8; font-size: 15px; }
+    a { color: #fda4af; }
+    code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; }
+    footer {
+      margin-top: 24px; display: flex; flex-wrap: wrap; gap: 16px;
+      font-size: 13px; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
   </style>
 </head>
 <body>
-  <a href="/" class="back">← Volver a CineStream MX</a>
-  <h1>Contacto</h1>
-  <div class="card">
-    <p>Para sugerencias, reportes o temas de privacidad de <strong>CineStream MX</strong>:</p>
-    <p><strong>Correo:</strong> <a href="mailto:alan.morales@gmail.com">alan.morales@gmail.com</a></p>
-    <p><strong>Sitio:</strong> <a href="https://www.cinestream.com.mx">www.cinestream.com.mx</a></p>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">Cine<span>Stream</span> MX</a>
+      <a class="back" href="/">Volver al catálogo</a>
+    </header>
+    <article>
+      <h1>Contacto</h1>
+      <p class="sub">Reportes de catálogo, sugerencias o consultas sobre CineStream MX.</p>
+      
+      <h2>Escríbenos</h2>
+      <p>Para dudas generales, correcciones de fichas o temas de colaboración, escribe a <a href="mailto:alan.morales@gmail.com">alan.morales@gmail.com</a>.</p>
+      <p>Incluye el título de la película o serie y la plataforma si se trata de un error de disponibilidad.</p>
+    
+      <details style="margin-top:20px;color:#a1a1aa;font-size:13px;"><summary style="cursor:pointer;">Texto previo respaldado</summary><p style="margin-top:8px;color:#a1a1aa;">← Volver a CineStream MX Contacto Para sugerencias, reportes o temas de privacidad de CineStream MX : Correo: alan.morales@gmail.com Sitio: www.cinestream.com.mx</p></details>
+    </article>
+    <footer>
+      <a href="/privacidad.html">Privacidad</a>
+      <a href="/terminos.html">Términos</a>
+      <a href="/cookies.html">Cookies</a>
+      <a href="/contacto.html">Contacto</a>
+    </footer>
   </div>
 </body>
 </html>
