@@ -105,7 +105,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
     const providerIds = MX_PROVIDER_IDS[platformParam] || '';
-      res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=7200');
+      const isTvNewest = String((req as any)?.query?.mediaType || '') === 'tv' && String((req as any)?.query?.tab || '') === 'newest';
+      res.setHeader(
+        'Cache-Control',
+        isTvNewest
+          ? 's-maxage=3600, stale-while-revalidate=1800'
+          : 's-maxage=43200, stale-while-revalidate=7200'
+      );
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
   const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
@@ -249,7 +255,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           try {
             const { data: cRow } = await sb
               .from('rt_cache')
-              .select('rt_score, imdb_rating, awards, updated_at')
+              .select('rt_score, imdb_rating, awards, updated_at, first_air_date, last_air_date, number_of_seasons, badge_label')
               .eq('imdb_id', imdbId)
               .maybeSingle();
             if (cRow) cachedEntry = cRow;
@@ -306,6 +312,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                     rt_score: isRealRt ? rtScore : null,
                     imdb_rating: imdbRating,
                     awards,
+                    first_air_date: mediaType === 'tv' ? (detail?.first_air_date || item.first_air_date || null) : null,
+                    last_air_date: mediaType === 'tv' ? (detail?.last_air_date || null) : null,
+                    number_of_seasons: mediaType === 'tv' && typeof detail?.number_of_seasons === 'number' ? detail.number_of_seasons : null,
+                    badge_label: mediaType === 'tv'
+                      ? buildTvBadge(
+                          detail?.first_air_date || item.first_air_date || undefined,
+                          detail?.last_air_date || undefined,
+                          typeof detail?.number_of_seasons === 'number' ? detail.number_of_seasons : undefined
+                        ).badgeLabel
+                      : null,
                     updated_at: new Date().toISOString(),
                   });
                 } catch {}
