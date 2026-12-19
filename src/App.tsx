@@ -762,6 +762,7 @@ function App() {
               (d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : prev.poster),
             providers: hasApiProviders ? apiProviders : (prev.providers || apiProviders),
             rtScore: typeof d.rtScore === 'number' && d.rtScore > 0 ? d.rtScore : prev.rtScore,
+            imdbRating: d.imdbRating || (prev as any)?.imdbRating || null,
           };
         });
       })
@@ -1903,7 +1904,7 @@ function App() {
                     Mejor reseñada
                   </span>
                   <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
-                  <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ''}</span>
+                  <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ((heroItem as any)?.imdbRating ? `IMDb ${(heroItem as any).imdbRating}` : '')}</span>
                   <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
                     <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
                   </span>
@@ -2319,7 +2320,7 @@ function App() {
 
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent p-2.5 sm:p-3 pt-8 sm:pt-10 flex items-center justify-between">
                         <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold">
-                          <span className="text-rose-400">RT {typeof item.rtScore === 'number' && item.rtScore > 0 ? `${item.rtScore}%` : '—'}</span>
+                          <span className="text-rose-400">{typeof item.rtScore === 'number' && item.rtScore > 0 ? `RT ${item.rtScore}%` : ((item as any)?.imdbRating ? `IMDb ${(item as any).imdbRating}` : 'RT —')}</span>
                           <span className="text-amber-400 flex items-center gap-0.5">
                             <Star className="w-3 h-3 fill-amber-400" /> {item.imdbRating}
                           </span>
@@ -2520,7 +2521,7 @@ function App() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className={`text-[11px] sm:text-xs px-2 py-0.5 rounded ${isLight ? 'bg-stone-900/75 text-white' : 'bg-white/10 text-zinc-200'}`}>{selected.year}</span>
-                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : 'RT —'}</span>
+                    <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{typeof selected.rtScore === 'number' && selected.rtScore > 0 ? `RT ${selected.rtScore}%` : ''}</span>
                     <span className={`text-[11px] sm:text-xs font-bold ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>★ {selected.imdbRating}</span>
                     {getCommunityRating(selected) && (
                       <span
