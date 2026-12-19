@@ -2921,7 +2921,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-emerald-950/60 text-emerald-300 border-zinc-700/80'} border transition`}
                       >
-                        Letterboxd â†—
+                        Letterboxd ↗
                       </a>
                       <a
                         href={`https://x.com/search?q=${encodeURIComponent(`${selected.originalTitle || selected.title} ${selected.year} movie OR serie`)}&f=top`}
@@ -2929,7 +2929,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                         rel="noopener noreferrer"
                         className={`text-[11px] px-2.5 py-1.5 rounded-md ${isLight ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-200' : 'bg-zinc-800 hover:bg-sky-950/60 text-sky-300 border-zinc-700/80'} border transition`}
                       >
-                        X (Twitter) â†—
+                        X (Twitter) ↗
                       </a>
                       {extraDetails?.trailerUrl && (
                       <a
@@ -2992,7 +2992,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
                       >
                         <div className={`flex items-center justify-between gap-2 text-xs font-medium ${isLight ? 'text-stone-900' : 'text-white'}`}>
                           <span className="line-clamp-1">{s.title}</span>
-                          <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} text-[11px] shrink-0`}>â†“ {s.downloads}</span>
+                          <span className={`${isLight ? 'text-emerald-800' : 'text-emerald-400'} text-[11px] shrink-0`}>↓ {s.downloads}</span>
                         </div>
                         <p className="text-[11px] text-zinc-400 line-clamp-2 mt-1">{s.description}</p>
                       </a>
