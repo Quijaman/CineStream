@@ -264,7 +264,7 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 
 function App() {
   const [mediaType, setMediaType] = useState<'movie' | 'tv'>('movie');
-  const [tab, setTab] = useState<'newest' | 'popular' | 'top_rated' | 'discover'>('newest');
+  const [tab, setTab] = useState<'newest' | 'popular' | 'weekly' | 'top_rated' | 'discover'>('newest');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [genre, setGenre] = useState('');
@@ -1067,7 +1067,7 @@ function App() {
       setError('');
 
       try {
-        const effectiveAccess = tab === 'popular' && !access ? 'streaming' : access;
+        const effectiveAccess = (tab === 'popular' || tab === 'weekly') && !access ? 'streaming' : access;
         const params = new URLSearchParams({
           mediaType,
           tab,
@@ -1123,7 +1123,7 @@ function App() {
             .filter((it: any): it is MediaItem => Boolean(it && it.id !== undefined))
           : [...items];
 
-    if (collectionView === 'all' && tab === 'popular') {
+    if (collectionView === 'all' && (tab === 'popular' || tab === 'weekly')) {
       list = list.filter((it) => it.accessModel !== 'unavailable');
     }
 
@@ -2348,7 +2348,7 @@ function App() {
                         </div>
                       )}
 
-                      {!isHorrorCultActive && (tab === 'popular' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
+                      {!isHorrorCultActive && (tab === 'popular' || tab === 'weekly' || tab === 'top_rated' || bestRtOnly) && idx < 10 && collectionView === 'all' && (
                         <div className="absolute top-2 left-2 h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white">
                           #{idx + 1}
                         </div>

@@ -105,8 +105,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     };
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
-    const isPopularWithPlatform = String((req as any)?.query?.tab || '') === 'popular' && Boolean(platformParam);
-    const providerIds = isPopularWithPlatform ? '' : (MX_PROVIDER_IDS[platformParam] || '');
+    const rawTab = String(Array.isArray((req as any)?.query?.tab) ? (req as any).query.tab[0] : (req as any)?.query?.tab ?? '').trim().toLowerCase();
+    const isPopularWithPlatform = (rawTab === 'popular' || rawTab === 'weekly') && Boolean(platformParam);
+    const providerIds = MX_PROVIDER_IDS[platformParam] || '';
       const isTvNewest = String((req as any)?.query?.mediaType || '') === 'tv' && String((req as any)?.query?.tab || '') === 'newest';
       res.setHeader(
         'Cache-Control',
@@ -150,8 +151,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (query.trim()) {
       endpoint = `${TMDB_BASE}/search/${mediaType}`;
       params.set('query', query.trim());
-    } else if (tab === 'popular') {
+    } else if (tab === 'popular' && !providerIds) {
       endpoint = `${TMDB_BASE}/trending/${mediaType}/day`;
+    } else if (tab === 'weekly' && !providerIds) {
+      endpoint = `${TMDB_BASE}/trending/${mediaType}/week`;
     } else {
       endpoint = `${TMDB_BASE}/discover/${mediaType}`;
       params.set('watch_region', 'MX');
@@ -222,7 +225,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const tmdbRes = await fetch(`${endpoint}?${params.toString()}`);
     const tmdbData = await tmdbRes.json();
-    const rawItems = (tmdbData.results || []).slice(0, 16);
+    const rawItems = (tmdbData.results || []).slice(0, isPopularWithPlatform ? 20 : 16);
 
     const enriched = await Promise.all(
       rawItems.map(async (item: any) => {
