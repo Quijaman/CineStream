@@ -1066,7 +1066,12 @@ function App() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error cargando datos');
 
-        setItems((prev) => (append ? [...prev, ...(data.results || [])] : data.results || []));
+        const __ov = readRtOverrides();
+        const __hydrated = (data.results || []).map((it: any) => {
+          const hit = __ov[`${it.mediaType || 'movie'}_${it.id}`] || __ov[`movie_${it.id}`] || __ov[`tv_${it.id}`];
+          return hit ? { ...it, rtScore: it.rtScore ?? hit.rtScore, certifiedFresh: it.certifiedFresh || hit.rtScore >= 75 } : it;
+        });
+        setItems((prev) => (append ? [...prev, ...__hydrated] : __hydrated));
         setPage(data.page || 1);
         setTotalPages(data.totalPages || 1);
         if (!append) {
