@@ -1424,7 +1424,7 @@ function App() {
     setSelectedMood(moodId);
     setGenre(mediaType === 'movie' ? preset.movieGenre : preset.tvGenre);
     setBestRtOnly(preset.minRt);
-    if (tab === 'newest' || tab === 'popular') setTab('discover');
+    if (tab === 'newest' || tab === 'popular' || tab === 'weekly') setTab('discover');
   };
 
   const handleCopyForTv = (item: MediaItem) => {
@@ -1440,7 +1440,7 @@ function App() {
       const next = !internationalOnly;
       setInternationalOnly(next);
       if (next) {
-        if (tab === 'newest' || tab === 'popular') setTab('discover');
+        if (tab === 'newest' || tab === 'popular' || tab === 'weekly') setTab('discover');
       } else {
         setOriginLang('');
                   setSelectedMood('');
@@ -1459,7 +1459,7 @@ function App() {
     if (preset === 'romance') {
       setCollectionView('all');
       setGenre((prev) => { const nextG = prev === '10749' ? '' : '10749'; setSelectedMood(nextG === '10749' ? 'romance' : ''); return nextG; });
-      if (tab === 'newest' || tab === 'popular') setTab('discover');
+      if (tab === 'newest' || tab === 'popular' || tab === 'weekly') setTab('discover');
       return;
     }
     if (preset === 'horror') {
@@ -2022,6 +2022,7 @@ function App() {
           {[
             { id: 'newest', label: 'Recién llegadas', icon: Sparkles },
             { id: 'popular', label: 'Top Popular Hoy', icon: Flame },
+            { id: 'weekly', label: 'Top Semanal', icon: TrendingUp },
             { id: 'top_rated', label: 'Top Histórico', icon: Trophy },
             { id: 'discover', label: 'Catálogo (1920–2026)', icon: Calendar },
           ].map((item) => {
