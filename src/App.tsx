@@ -95,6 +95,21 @@ const TV_GENRES = [
   { id: '10749', label: '💘Romance' },
 ];
 
+const PLATFORM_ALIASES: Record<string, string[]> = {
+  netflix: ['netflix'],
+  amazon: ['prime video', 'amazon prime', 'amazon'],
+  max: ['max', 'hbo max'],
+  disney: ['disney+', 'disney plus', 'disney'],
+  apple: ['apple tv+', 'apple tv', 'apple'],
+  'mercado play': ['mercado play'],
+  mubi: ['mubi'],
+  vix: ['vix', 'vix+'],
+  claro: ['claro video', 'claro'],
+  pluto: ['pluto tv', 'pluto'],
+  paramount: ['paramount+', 'paramount plus', 'paramount'],
+  universal: ['universal+', 'universal plus', 'universal'],
+};
+
 const STREAMING_PLATFORMS = [
   { id: '', label: 'Todas' },
   { id: 'netflix', label: 'Netflix' },
@@ -1113,14 +1128,14 @@ function App() {
     }
 
     if (platformFilter) {
-      const needle = platformFilter.toLowerCase();
+      const aliases = PLATFORM_ALIASES[platformFilter.toLowerCase()] || [platformFilter.toLowerCase()];
       list = list.filter((it) => {
         const allProviders = [
           ...(it.providers?.free || []),
           ...(it.providers?.flatrate || []),
           ...(it.providers?.rent || []),
-        ].map((p) => p.toLowerCase());
-        return (allProviders || []).filter(Boolean).some((p) => p.includes(needle));
+        ].map((prov) => String(prov || '').toLowerCase());
+        return allProviders.some((prov) => aliases.some((alias) => prov.includes(alias)));
       });
     }
 

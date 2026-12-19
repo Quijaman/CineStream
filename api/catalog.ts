@@ -92,22 +92,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const MX_PROVIDER_IDS: Record<string, string> = {
       netflix: '8',
       amazon: '119|9',
-      pluto: '300',
-      paramount: '531',
-      universal: '1899|2207',
       max: '1899|384',
       disney: '337',
       apple: '350|2',
-      'mercado play': '2077',
-      tubi: '73',
+      'mercado play': '1968',
       mubi: '11',
-      vix: '457',
+      vix: '526',
       claro: '167',
-      youtube: '192|235',
+      pluto: '300',
+      paramount: '531|2303',
+      universal: '1899|2207|212',
     };
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
-    const providerIds = MX_PROVIDER_IDS[platformParam] || '';
+    const isPopularWithPlatform = String((req as any)?.query?.tab || '') === 'popular' && Boolean(platformParam);
+    const providerIds = isPopularWithPlatform ? '' : (MX_PROVIDER_IDS[platformParam] || '');
       const isTvNewest = String((req as any)?.query?.mediaType || '') === 'tv' && String((req as any)?.query?.tab || '') === 'newest';
       res.setHeader(
         'Cache-Control',
