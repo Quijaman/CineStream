@@ -50,7 +50,7 @@ export function SupportButtons({
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/25 dark:text-amber-200"
+          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-950 transition hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
         >
           <span>Donación</span>
           <span className="text-[9px] opacity-80">{open ? '\u25B2' : '\u25BC'}</span>
@@ -59,7 +59,7 @@ export function SupportButtons({
         {open && (
           <div
             role="menu"
-            className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-zinc-700/80 bg-zinc-900 p-1.5 shadow-xl"
+            className="border border-zinc-200 bg-white text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
           >
             {mpUrl && (
               <a
@@ -68,7 +68,7 @@ export function SupportButtons({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#009EE3]/25"
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#009EE3]/15 dark:text-white dark:hover:bg-[#009EE3]/25"
               >
                 <span>Mercado Pago</span>
                 <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px]">MX</span>
@@ -81,7 +81,7 @@ export function SupportButtons({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0070BA]/25"
+                className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#0070BA]/15 dark:text-white dark:hover:bg-[#0070BA]/25"
               >
                 <span>PayPal</span>
                 <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px]">Global</span>
@@ -118,7 +118,7 @@ export function SupportButtons({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#009EE3]/25"
+              className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#009EE3]/15 dark:text-white dark:hover:bg-[#009EE3]/25"
             >
               <span>Mercado Pago</span>
               <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px]">MX</span>
@@ -131,7 +131,7 @@ export function SupportButtons({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0070BA]/25"
+              className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#0070BA]/15 dark:text-white dark:hover:bg-[#0070BA]/25"
             >
               <span>PayPal</span>
               <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px]">Global</span>
