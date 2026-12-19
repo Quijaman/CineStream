@@ -53,6 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const mediaType = String(Array.isArray(q.mediaType) ? q.mediaType[0] : q.mediaType || 'movie') === 'tv' ? 'tv' : 'movie';
     const TMDB_KEY = (process.env.TMDB_API_KEY || '').trim();
     const OMDb_KEY = (process.env.OMDB_API_KEY || '').trim();
+    const forceRt = String(q.forceRt || '').trim() === '1' || String(q.forceRt || '').trim() === 'true';
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -185,9 +186,10 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
       awards = translateAwardsToSpanish(String(cachedEntry.awards));
     }
 
-    if (OMDb_KEY && imdbId && !hasFreshRealRt && !hasFreshEmpty) {
+    if (OMDb_KEY && imdbId && (forceRt || (!hasFreshRealRt && !hasFreshEmpty))) {
       try {
         const omdbRes = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(OMDb_KEY)}`);
+        if (forceRt) res.setHeader('Cache-Control', 'no-store');
         if (omdbRes.ok) {
           const omdb = await omdbRes.json();
           if (omdb?.Response === 'True') {
