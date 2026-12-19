@@ -1164,8 +1164,7 @@ function App() {
         .sort((a, b) => (b.rtScore || 0) - (a.rtScore || 0));
     }
 
-    return list;
-    if (ratingSource !== 'all' && ratingMin) {
+        if (ratingSource !== 'all' && ratingMin) {
       const minVal = Number(ratingMin);
       if (Number.isFinite(minVal) && minVal > 0) {
         list = list.filter((it: any) => {
@@ -1179,6 +1178,7 @@ function App() {
         });
       }
     }
+    return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
 
   const heroItem = useMemo(() => {
@@ -2103,6 +2103,49 @@ function App() {
                 {hideWatched ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span className="hidden xs:inline">{hideWatched ? 'Ocultando' : 'Ocultar vistas'}</span>
               </button>
+
+              <div className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] sm:text-xs ${btnSubtle}`}>
+                <select
+                  aria-label="Fuente de calificación"
+                  value={ratingSource}
+                  onChange={(e) => {
+                    const next = e.target.value as 'all' | 'rt' | 'imdb' | 'cinestream';
+                    setRatingSource(next);
+                    if (next === 'all') setRatingMin('');
+                    else if (!ratingMin) setRatingMin(next === 'rt' ? '70' : '7');
+                  }}
+                  className="bg-transparent focus:outline-none cursor-pointer font-medium"
+                >
+                  <option value="all" className="text-zinc-900">Calif.: Todas</option>
+                  <option value="rt" className="text-zinc-900">RT</option>
+                  <option value="imdb" className="text-zinc-900">IMDb</option>
+                  <option value="cinestream" className="text-zinc-900">CineStream</option>
+                </select>
+                {ratingSource !== 'all' && (
+                  <select
+                    aria-label="Calificación mínima"
+                    value={ratingMin}
+                    onChange={(e) => setRatingMin(e.target.value)}
+                    className="bg-transparent focus:outline-none cursor-pointer font-semibold border-l border-current/20 pl-1.5"
+                  >
+                    {ratingSource === 'rt' ? (
+                      <>
+                        <option value="60" className="text-zinc-900">60%+</option>
+                        <option value="70" className="text-zinc-900">70%+</option>
+                        <option value="80" className="text-zinc-900">80%+</option>
+                        <option value="90" className="text-zinc-900">90%+</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="6" className="text-zinc-900">6.0+</option>
+                        <option value="7" className="text-zinc-900">7.0+</option>
+                        <option value="8" className="text-zinc-900">8.0+</option>
+                        <option value="9" className="text-zinc-900">9.0+</option>
+                      </>
+                    )}
+                  </select>
+                )}
+              </div>
 
               <button
                 type="button"
