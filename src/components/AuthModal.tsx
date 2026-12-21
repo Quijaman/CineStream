@@ -251,8 +251,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : 'Tu contraseña'}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+                className={`w-full rounded-xl border pl-9 pr-10 py-2 text-sm outline-none transition ${inputCls}`}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 transition"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           {mode === 'login' && (
             <div className="flex justify-end -mt-1">
@@ -262,7 +271,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
                 onClick={handleForgotPassword}
                 className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition disabled:opacity-50"
               >
-                {resetting ? 'Enviando enlace...' : '\u00bfOlvidaste tu contrase?a?'}
+                {resetting ? 'Enviando enlace...' : '¿Olvidaste tu contraseña?'}
               </button>
             </div>
           )}
@@ -280,8 +289,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite tu contraseña"
                   autoComplete="new-password"
-                  className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
+                  className={`w-full rounded-xl border pl-9 pr-10 py-2 text-sm outline-none transition ${inputCls}`}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 transition"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
           )}
