@@ -3036,49 +3036,57 @@ function App() {
 
                     {authUser ? (
                       <form onSubmit={handleSubmitReview} className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           {[1, 2, 3, 4, 5].map((starVal) => {
                             const isFull = newReviewRating >= starVal;
                             const isHalf = !isFull && newReviewRating >= starVal - 0.5;
+                            const clipId = `cs-star-${starVal}`;
                             return (
-                              <div key={starVal} className="inline-flex items-center">
+                              <div key={starVal} className="relative inline-flex h-6 w-6 select-none items-center justify-center">
+                                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                                  <defs>
+                                    <clipPath id={clipId}>
+                                      <rect x="0" y="0" width="12" height="24" />
+                                    </clipPath>
+                                  </defs>
+                                  <path
+                                    d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z"
+                                    className={isLight ? 'fill-stone-300' : 'fill-zinc-700'}
+                                  />
+                                  {isFull && (
+                                    <path
+                                      d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z"
+                                      className="fill-amber-400"
+                                    />
+                                  )}
+                                  {isHalf && (
+                                    <path
+                                      d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z"
+                                      clipPath={`url(#${clipId})`}
+                                      className="fill-amber-400"
+                                    />
+                                  )}
+                                </svg>
                                 <button
                                   type="button"
                                   onClick={() => setNewReviewRating(starVal - 0.5)}
-                                  className={`text-xs leading-none px-0.5 ${
-                                    isHalf || isFull ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
-                                  }`}
-                                  title={`${starVal - 0.5} estrellas`}
-                                >
-                                  ½
-                                </button>
+                                  aria-label={`Calificar ${starVal - 0.5} de 5`}
+                                  title={`${starVal - 0.5} / 5`}
+                                  className="absolute inset-y-0 left-0 w-1/2 cursor-pointer bg-transparent"
+                                />
                                 <button
                                   type="button"
                                   onClick={() => setNewReviewRating(starVal)}
-                                  className={`text-base leading-none transition ${
-                                    isFull ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
-                                  }`}
-                                  title={`${starVal} estrella(s)`}
-                                >
-                                  ★
-                                </button>
+                                  aria-label={`Calificar ${starVal} de 5`}
+                                  title={`${starVal} / 5`}
+                                  className="absolute inset-y-0 right-0 w-1/2 cursor-pointer bg-transparent"
+                                />
                               </div>
                             );
                           })}
-                          <select
-                            value={newReviewRating}
-                            onChange={(e) => setNewReviewRating(Number(e.target.value))}
-                            aria-label="Calificación decimal"
-                            className={`ml-1 rounded-lg border px-1.5 py-0.5 text-[11px] ${
-                              isLight
-                                ? 'bg-white border-stone-300 text-stone-800'
-                                : 'bg-zinc-900 border-white/15 text-zinc-200'
-                            }`}
-                          >
-                            {[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => (
-                              <option key={v} value={v}>{v.toFixed(1)} / 5</option>
-                            ))}
-                          </select>
+                          <span className={`ml-1.5 text-[11px] font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+                            {Number(newReviewRating).toFixed(1)}/5
+                          </span>
                         </div>
                         <textarea
                           value={newReviewText}
