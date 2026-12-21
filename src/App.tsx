@@ -838,7 +838,7 @@ function App() {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: item.title || item.name || 'CineStream MX',
+          title: item.title || item.name || 'CineStream',
           url: shareUrl,
         });
         return;
@@ -1655,7 +1655,7 @@ function App() {
           {/* Fila 1: Marca + Switch Peliculas/Series + Tema */}
           <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"><img src="/logo.webp" alt="CineStream MX" className="h-full w-full object-contain" /></div>
+              <div className="h-10 w-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"><img src="/logo.webp" alt="CineStream" className="h-full w-full object-contain" /></div>
               <div>
                 <h1 className={`text-sm sm:text-lg font-bold tracking-tight leading-none ${isLight ? 'text-stone-900' : 'text-white'}`}>
                   CineStream
@@ -2722,7 +2722,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => handleShareMedia(selected)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium border active:scale-[0.98] transition-all duration-200 bg-rose-600/15 hover:bg-rose-600/25 text-rose-200 border-rose-500/35"
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border active:scale-[0.98] transition-all duration-200 ${isLight ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-rose-600/20 hover:bg-rose-600/30 text-rose-200 border-rose-500/40'}`}
                   >
                     <span>{copiedShareLink ? 'Enlace copiado' : 'Compartir'}</span>
                   </button>
@@ -2862,7 +2862,7 @@ function App() {
                             rel="noreferrer"
                             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow-sm transition"
                           >
-                            <span>â–¶ Ver completa en YouTube</span>
+                            <span>▶ Ver completa en YouTube</span>
                             <span className="text-[10px] opacity-90">({extraDetails.youtubeFree.channelTitle})</span>
                           </a>
                         ) : extraDetails?.trailerUrl ? (
