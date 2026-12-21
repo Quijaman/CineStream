@@ -1370,61 +1370,43 @@ const handleSubmitReview = async (e: React.FormEvent) => {
       return Number.isFinite(v) && v > 0 ? v : 0;
     };
 
-    const getCompositeScore = (it: any): number => {
-      const rt = getRealRt(it);
-      const imdbTen = getImdb(it) * 10;
-      const vote = Number(it?.voteAverage ?? it?.vote_average ?? 0) * 10;
-      const commKey = `${it?.mediaType || 'movie'}-${it?.id}`;
-      const comm = Number(communityRatings?.[commKey]?.avg || 0) * 20;
-      return Math.max(rt, imdbTen, vote, comm);
-    };
-
-    const basePool = withArt(items);
-    const fallbackPool = withArt([
-      ...(watchlist || []),
-      ...Object.values(hypedItems || {}).map((entry: any) => entry?.item || entry),
-    ]);
-    const pool = basePool.length ? basePool : fallbackPool;
+    const pool = withArt(items);
     if (!pool.length) return null;
 
     const currentYear = new Date().getFullYear();
     const rankByRtThenYear = (arr: any[]) =>
       [...arr].sort((a, b) => {
+        const aBoth = getRealRt(a) >= 70 && getImdb(a) >= 7 ? 1 : 0;
+        const bBoth = getRealRt(b) >= 70 && getImdb(b) >= 7 ? 1 : 0;
+        if (bBoth !== aBoth) return bBoth - aBoth;
         const diffRt = getRealRt(b) - getRealRt(a);
         if (diffRt !== 0) return diffRt;
-        const diffImdb = getImdb(b) - getImdb(a);
-        if (diffImdb !== 0) return diffImdb;
-        return getYear(b) - getYear(a);
+        const diffYear = getYear(b) - getYear(a);
+        if (diffYear !== 0) return diffYear;
+        return getImdb(b) - getImdb(a);
       });
-
-    const rankFallback = (arr: any[]) =>
-      [...arr].sort((a, b) => {
-        const diffScore = getCompositeScore(b) - getCompositeScore(a);
-        if (Math.abs(diffScore) >= 1) return diffScore;
-        return getYear(b) - getYear(a);
-      });
-
-    const hasBothHigh = (it: any) => getRealRt(it) >= 70 && getImdb(it) >= 7;
-    const hasRtHigh = (it: any) => getRealRt(it) >= 70;
-    const hasAnyRt = (it: any) => getRealRt(it) > 0;
 
     const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
     const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
 
-    const candidates =
-      recent2y.some(hasBothHigh) ? rankByRtThenYear(recent2y.filter(hasBothHigh)) :
-      recent4y.some(hasBothHigh) ? rankByRtThenYear(recent4y.filter(hasBothHigh)) :
-      pool.some(hasBothHigh) ? rankByRtThenYear(pool.filter(hasBothHigh)) :
-      recent2y.some(hasRtHigh) ? rankByRtThenYear(recent2y.filter(hasRtHigh)) :
-      recent4y.some(hasRtHigh) ? rankByRtThenYear(recent4y.filter(hasRtHigh)) :
-      pool.some(hasRtHigh) ? rankByRtThenYear(pool.filter(hasRtHigh)) :
-      pool.some(hasAnyRt) ? rankByRtThenYear(pool.filter(hasAnyRt)) :
-      rankFallback(pool);
+    const rt70Recent2y = recent2y.filter((it) => getRealRt(it) >= 70);
+    const rt70Recent4y = recent4y.filter((it) => getRealRt(it) >= 70);
+    const rt70All = pool.filter((it) => getRealRt(it) >= 70);
+    const rt60All = pool.filter((it) => getRealRt(it) >= 60);
+    const rtAnyAll = pool.filter((it) => getRealRt(it) > 0);
 
+    const candidates =
+      rt70Recent2y.length > 0 ? rankByRtThenYear(rt70Recent2y) :
+      rt70Recent4y.length > 0 ? rankByRtThenYear(rt70Recent4y) :
+      rt70All.length > 0 ? rankByRtThenYear(rt70All) :
+      rt60All.length > 0 ? rankByRtThenYear(rt60All) :
+      rtAnyAll.length > 0 ? rankByRtThenYear(rtAnyAll) :
+      [];
+
+    if (!candidates.length) return null;
     const topSlice = candidates.slice(0, Math.min(6, candidates.length));
-    if (!topSlice.length) return pool[0] || null;
     return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length];
-  }, [items, watchlist, hypedItems, communityRatings, debouncedQuery, collectionView, heroSeed]);
+  }, [items, communityRatings, debouncedQuery, collectionView, heroSeed]);
 
   const openDetails = async (item: MediaItem) => {
     const catalogMatch = (items || []).find((it: any) => Number(it.id) === Number(item.id) && (it.mediaType || 'movie') === (item.mediaType || 'movie'))
