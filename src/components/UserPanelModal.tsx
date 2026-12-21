@@ -687,8 +687,25 @@ const knownTvSet = new Set<number>([
                 <p className={`py-8 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
                   Aún no tienes títulos en tu lista.
                 </p>
-              ) : (
-                watchlist.map((item) => {
+              ) : (() => {
+                const filteredWatchlist = watchlist.filter((item) => {
+                  const isTv = item?.mediaType === 'tv' || (item as any)?.media_type === 'tv';
+                  if (mediaFilter === 'tv') return isTv;
+                  if (mediaFilter === 'movie') return !isTv;
+                  return true;
+                });
+                if (filteredWatchlist.length === 0) {
+                  return (
+                    <p className={`py-8 text-center text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                      {mediaFilter === 'tv'
+                        ? 'No tienes series en tu lista.'
+                        : mediaFilter === 'movie'
+                          ? 'No tienes películas en tu lista.'
+                          : 'Aún no tienes títulos en tu lista.'}
+                    </p>
+                  );
+                }
+                return filteredWatchlist.map((item) => {
                   const label = item.title || item.name || `Título #${item.id}`;
                   const isTv = item.mediaType === 'tv';
                   const posterUrl = getPosterUrl(item);
@@ -746,7 +763,7 @@ const knownTvSet = new Set<number>([
                     </div>
                   );
                 })
-              )}
+              })()}
             </div>
           )}
 
