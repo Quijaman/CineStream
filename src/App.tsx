@@ -17,7 +17,7 @@
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { SupportButtons } from './components/SupportButtons';
 const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
-import { getCinemaAvatar } from './components/UserPanelModal';
+import { getCinemaAvatar } from './utils/cinemaAvatar';
 const UserPanelModal = lazy(() => import('./components/UserPanelModal').then((m) => ({ default: m.UserPanelModal })));
 const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import type { User } from '@supabase/supabase-js';
