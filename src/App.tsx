@@ -555,8 +555,12 @@ function App() {
       setAuthUser(data.session?.user ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       setAuthUser(session?.user ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthModalOpen(false);
+        setUserPanelOpen(true);
+      }
     });
 
     return () => {

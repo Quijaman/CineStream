@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Mail, Lock, User, Loader2, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { X, Mail, Lock, Eye, EyeOff, User, Loader2, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface AuthModalProps {
@@ -14,9 +14,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  const handleForgotPassword = async () => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setErrorMsg('Escribe tu correo arriba para enviarte el enlace de recuperación.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg('La conexión con Supabase no está configurada en este entorno.');
+      return;
+    }
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setResetting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: window.location.origin,
+      });
+      if (error) {
+        setErrorMsg(error.message || 'No se pudo enviar el correo de recuperación.');
+      } else {
+        setInfoMsg('Te enviamos un enlace a tu correo para restablecer tu contraseña.');
+      }
+    } finally {
+      setResetting(false);
+    }
+  };
+
 
   useEffect(() => {
     if (!isOpen) {
@@ -214,7 +245,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
             <div className="relative">
               <Lock className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -223,6 +254,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
                 className={`w-full rounded-xl border pl-9 pr-3 py-2 text-sm outline-none transition ${inputCls}`}
               />
             </div>
+          {mode === 'login' && (
+            <div className="flex justify-end -mt-1">
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={handleForgotPassword}
+                className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition disabled:opacity-50"
+              >
+                {resetting ? 'Enviando enlace...' : '\u00bfOlvidaste tu contrase\u00f1a?'}
+              </button>
+            </div>
+          )}
           </div>
 
           {mode === 'register' && (
@@ -231,7 +274,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
               <div className="relative">
                 <Lock className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showConfirmPassword ? 'text' : 'password'}
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

@@ -1,6 +1,5 @@
 import React, {useState, useEffect, useRef} from 'react';
-import {
-  X,
+import { X,
   Bookmark,
   CheckCircle2,
   LogOut,
@@ -13,8 +12,7 @@ import {
   KeyRound,
   RefreshCw,
   Film,
-  Tv,
-} from 'lucide-react';
+  Tv,  Eye, EyeOff } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -228,6 +226,7 @@ export const UserPanelModal: React.FC<UserPanelModalProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -631,9 +630,19 @@ const knownTvSet = new Set<number>([
                   <KeyRound className="h-3.5 w-3.5 text-rose-500" />
                   <span>Cambiar contraseña</span>
                 </label>
+                <div className="flex justify-end mb-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-200 transition"
+                  >
+                    {showNewPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {showNewPassword ? 'Ocultar contrase\u00f1as' : 'Ver contrase\u00f1as'}
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
-                    type="password"
+                    type={showNewPassword ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Nueva contraseña (mín. 6)"
@@ -641,7 +650,7 @@ const knownTvSet = new Set<number>([
                     className={`rounded-xl border px-3 py-1.5 text-xs outline-none transition ${inputCls}`}
                   />
                   <input
-                    type="password"
+                    type={showNewPassword ? 'text' : 'password'}
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     placeholder="Confirmar contraseña"
