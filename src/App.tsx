@@ -1270,19 +1270,12 @@ function App() {
           if (ratingSource === 'imdb') return Number(String(it.imdbRating || '').replace(',', '.')) >= minVal;
           if (ratingSource === 'cinestream') {
             const mediaType = it.mediaType || 'movie';
-            const keys = [
-              `${mediaType}-${it.id}`,
-              `movie-${it.id}`,
-              `tv-${it.id}`,
-              `${mediaType}:${it.id}`,
-              String(it.id),
-            ];
+            const keys = [`${mediaType}-${it.id}`, `movie-${it.id}`, `tv-${it.id}`, String(it.id)];
             const commEntry = keys.map((k) => communityRatings?.[k]).find((v) => v && Number(v.count || 0) > 0);
             const commAvg = Number(commEntry?.avg || 0);
             const fallbackCs = Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? 0);
             const score = commAvg > 0 ? commAvg : fallbackCs;
-            if (score <= 0) return false;
-            return score >= minVal;
+            return score > 0 && score >= minVal;
           }
           return true;
         });
@@ -3047,8 +3040,18 @@ function App() {
                             const isFull = newReviewRating >= starVal;
                             const isHalf = !isFull && newReviewRating >= starVal - 0.5;
                             const clipId = `cs-star-${starVal}`;
+                            const handleStarClick = () => {
+                              setNewReviewRating((prev) => (prev === starVal ? Math.max(0.5, starVal - 0.5) : starVal));
+                            };
                             return (
-                              <div key={starVal} className="relative inline-flex h-6 w-6 select-none items-center justify-center">
+                              <button
+                                key={starVal}
+                                type="button"
+                                onClick={handleStarClick}
+                                aria-label={`Calificar ${starVal} estrellas`}
+                                title={newReviewRating === starVal ? `Click para ${(starVal - 0.5).toFixed(1)}/5` : `${starVal}/5`}
+                                className="relative inline-flex h-6 w-6 cursor-pointer select-none items-center justify-center bg-transparent"
+                              >
                                 <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
                                   <defs>
                                     <clipPath id={clipId}>
@@ -3073,21 +3076,7 @@ function App() {
                                     />
                                   )}
                                 </svg>
-                                <button
-                                  type="button"
-                                  onClick={() => setNewReviewRating(starVal - 0.5)}
-                                  aria-label={`Calificar ${starVal - 0.5} de 5`}
-                                  title={`${starVal - 0.5} / 5`}
-                                  className="absolute inset-y-0 left-0 w-1/2 cursor-pointer bg-transparent"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setNewReviewRating(starVal)}
-                                  aria-label={`Calificar ${starVal} de 5`}
-                                  title={`${starVal} / 5`}
-                                  className="absolute inset-y-0 right-0 w-1/2 cursor-pointer bg-transparent"
-                                />
-                              </div>
+                              </button>
                             );
                           })}
                           <span className={`ml-1.5 text-[11px] font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
@@ -3109,7 +3098,7 @@ function App() {
                         <div className="flex justify-end">
                           <button
                             type="submit"
-                            disabled={submittingReview || !newReviewText.trim()}
+                            disabled={submittingReview}
                             className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white transition"
                           >
                             {submittingReview ? 'Publicando...' : 'Publicar reseña'}
