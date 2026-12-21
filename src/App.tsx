@@ -1270,7 +1270,13 @@ function App() {
           if (ratingSource === 'imdb') return Number(String(it.imdbRating || '').replace(',', '.')) >= minVal;
           if (ratingSource === 'cinestream') {
             const mediaType = it.mediaType || 'movie';
-            const keys = [`${mediaType}:${it.id}`, String(it.id)];
+            const keys = [
+              `${mediaType}-${it.id}`,
+              `movie-${it.id}`,
+              `tv-${it.id}`,
+              `${mediaType}:${it.id}`,
+              String(it.id),
+            ];
             const commEntry = keys.map((k) => communityRatings?.[k]).find((v) => v && Number(v.count || 0) > 0);
             const commAvg = Number(commEntry?.avg || 0);
             const fallbackCs = Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? 0);
