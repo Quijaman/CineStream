@@ -36,6 +36,28 @@ import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } f
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
+function renderHalfStars(rating: number, isLight: boolean, sizeClass = 'h-3.5 w-3.5') {
+  const val = Math.max(0, Math.min(5, Number(rating) || 0));
+  return (
+    <span className="inline-flex items-center gap-0.5 align-middle">
+      {[1, 2, 3, 4, 5].map((starVal) => {
+        const isFull = val >= starVal;
+        const isHalf = !isFull && val >= starVal - 0.5;
+        const clipId = `cs-rev-${starVal}-${Math.round(val * 10)}`;
+        return (
+          <svg key={starVal} viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+            <defs>
+              <clipPath id={clipId}><rect x="0" y="0" width="12" height="24" /></clipPath>
+            </defs>
+            <path d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z" className={isLight ? 'fill-stone-300' : 'fill-zinc-700'} />
+            {isFull && <path d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z" className="fill-amber-400" />}
+            {isHalf && <path d="M12 2.2l2.95 6.08 6.7.95-4.87 4.7 1.17 6.67L12 17.44l-5.95 3.16 1.17-6.67-4.87-4.7 6.7-.95L12 2.2z" clipPath={`url(#${clipId})`} className="fill-amber-400" />}
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
 const RT_OVERRIDES_KEY = 'cinestream_rt_overrides_v1';
 const RT_OVERRIDE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -434,7 +456,11 @@ function App() {
     }
   }, []);
 
-  const handleSubmitReview = async (e: React.FormEvent) => {
+    const existingUserReview = useMemo(() => {
+    if (!authUser?.id || !Array.isArray(reviews)) return null;
+    return reviews.find((r) => r?.user_id === authUser.id) || null;
+  }, [reviews, authUser?.id]);
+const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase || !authUser) {
       setAuthModalOpen(true);
@@ -451,7 +477,7 @@ function App() {
         'Usuario';
       const authorAvatarId = (authUser.user_metadata?.avatar_id as string | undefined) || null;
 
-      const { error } = await supabase.from('reviews').insert({
+      const reviewPayload = {
         user_id: authUser.id,
         media_id: Number(selected.id),
         media_type: selected.mediaType || 'movie',
@@ -459,7 +485,18 @@ function App() {
         author_avatar_id: authorAvatarId,
         rating: Math.min(5, Math.max(0.5, Math.round(Number(newReviewRating) * 2) / 2)),
         comment: cleanComment || null,
-      });
+      };
+      const { error } = existingUserReview?.id
+        ? await supabase
+            .from('reviews')
+            .update({
+              rating: reviewPayload.rating,
+              comment: reviewPayload.comment,
+              author_name: reviewPayload.author_name,
+              author_avatar_id: reviewPayload.author_avatar_id,
+            })
+            .eq('id', existingUserReview.id)
+        : await supabase.from('reviews').insert(reviewPayload);
 
       if (error) {
         console.error('Error publicando reseña:', error);
@@ -683,6 +720,14 @@ function App() {
   const [error, setError] = useState('');
 
   const [selected, setSelected] = useState<MediaItem | null>(null);
+
+  useEffect(() => {
+    if (!selected?.id) return;
+    if (existingUserReview) {
+      setNewReviewRating(Number(existingUserReview.rating) || 5);
+      setNewReviewText(existingUserReview.comment || '');
+    }
+  }, [selected?.id, existingUserReview]);
   const [resolvedAffiliateActions, setResolvedAffiliateActions] = useState<Array<{ platform: string; label: string; url: string; badge: string }>>([]);
 
   useEffect(() => {
@@ -1275,7 +1320,8 @@ function App() {
             const commAvg = Number(commEntry?.avg || 0);
             const fallbackCs = Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? 0);
             const score = commAvg > 0 ? commAvg : fallbackCs;
-            return score > 0 && score >= minVal;
+            if (score <= 0) return false;
+            return Number.isFinite(minVal) && minVal > 0 ? score >= minVal : true;
           }
           return true;
         });
@@ -3145,7 +3191,7 @@ function App() {
                                   </span>
                                   {rev.rating && (
                                     <span className="text-[11px] font-bold text-amber-500 ml-1">
-                                      {'★'.repeat(Number(rev.rating))}
+                                      {renderHalfStars(Number(rev.rating), isLight)} <span className="text-[10px] text-amber-500/90 ml-0.5">{Number(rev.rating).toFixed(1)}</span>
                                     </span>
                                   )}
                                 </div>
