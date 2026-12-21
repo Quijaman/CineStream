@@ -1347,29 +1347,66 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   }, [internationalOnly, collectionView, loading, loadingMore, displayedItems.length, page, totalPages, fetchCatalog]);
 
   const heroItem = useMemo(() => {
-    const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
-    if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
+    if (debouncedQuery.trim() || collectionView !== 'all') return null;
 
-    const getRealScore = (it: any): number | null => {
-      if (it && it.isRealRt === false) return null;
-      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
-      const val = Number(raw);
-      return Number.isFinite(val) && val > 0 ? val : null;
+    const withArt = (arr: any[]) =>
+      (arr || []).filter((it) => Boolean(it && it.id !== undefined && (it.backdrop || it.poster)));
+
+    const getYear = (it: any): number => {
+      const rawY = it?.year ?? String(it?.releaseDate || it?.release_date || it?.first_air_date || '').slice(0, 4);
+      const y = Number(rawY);
+      return Number.isFinite(y) && y > 1900 ? y : 0;
     };
 
-    const goodRealPool = [...pool]
-      .filter((it) => {
-        const score = getRealScore(it);
-        return score !== null && score >= 75;
-      })
-      .sort((a, b) => (getRealScore(b) || 0) - (getRealScore(a) || 0));
+    const getRealRt = (it: any): number => {
+      if (it?.isRealRt === false) return 0;
+      const v = Number(typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    };
 
-    if (!goodRealPool.length) return null;
+    const getCompositeScore = (it: any): number => {
+      const rt = getRealRt(it);
+      const imdb = Number(it?.imdbRating || 0) * 10;
+      const vote = Number(it?.voteAverage ?? it?.vote_average ?? 0) * 10;
+      const commKey = `${it?.mediaType || 'movie'}-${it?.id}`;
+      const comm = Number(communityRatings?.[commKey]?.avg || 0) * 20;
+      return Math.max(rt, imdb, vote, comm);
+    };
 
-    const candidates = goodRealPool.slice(0, Math.min(8, goodRealPool.length));
-    const idx = Math.abs(heroSeed) % candidates.length;
-    return candidates[idx] || candidates[0] || null;
-  }, [items, debouncedQuery, collectionView, heroSeed]);
+    const basePool = withArt(items);
+    const fallbackPool = withArt([
+      ...(watchlist || []),
+      ...Object.values(hypedItems || {}).map((entry: any) => entry?.item || entry),
+    ]);
+    const pool = basePool.length ? basePool : fallbackPool;
+    if (!pool.length) return null;
+
+    const currentYear = new Date().getFullYear();
+    const rankByScoreAndYear = (arr: any[]) =>
+      [...arr].sort((a, b) => {
+        const diffScore = getCompositeScore(b) - getCompositeScore(a);
+        if (Math.abs(diffScore) >= 2) return diffScore;
+        const diffYear = getYear(b) - getYear(a);
+        if (diffYear !== 0) return diffYear;
+        return getRealRt(b) - getRealRt(a);
+      });
+
+    const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
+    const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
+
+    const candidates =
+      recent2y.filter((it) => getRealRt(it) >= 75).length > 0
+        ? rankByScoreAndYear(recent2y.filter((it) => getRealRt(it) >= 75))
+        : recent2y.filter((it) => getCompositeScore(it) > 0).length > 0
+          ? rankByScoreAndYear(recent2y.filter((it) => getCompositeScore(it) > 0))
+          : recent4y.length > 0
+            ? rankByScoreAndYear(recent4y)
+            : rankByScoreAndYear(pool);
+
+    const topSlice = candidates.slice(0, Math.min(6, candidates.length));
+    if (!topSlice.length) return pool[0] || null;
+    return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length];
+  }, [items, watchlist, hypedItems, communityRatings, debouncedQuery, collectionView, heroSeed]);
 
   const openDetails = async (item: MediaItem) => {
     const catalogMatch = (items || []).find((it: any) => Number(it.id) === Number(item.id) && (it.mediaType || 'movie') === (item.mediaType || 'movie'))
