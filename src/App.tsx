@@ -441,7 +441,7 @@ function App() {
       return;
     }
     const cleanComment = newReviewText.trim();
-    if (!selected?.id || !cleanComment) return;
+    if (!selected?.id) return;
 
     setSubmittingReview(true);
     try {
@@ -457,8 +457,8 @@ function App() {
         media_type: selected.mediaType || 'movie',
         author_name: authorName,
         author_avatar_id: authorAvatarId,
-        rating: newReviewRating,
-        comment: cleanComment,
+        rating: Math.min(5, Math.max(0.5, Math.round(Number(newReviewRating) * 2) / 2)),
+        comment: cleanComment || null,
       });
 
       if (error) {
@@ -1269,7 +1269,12 @@ function App() {
           if (ratingSource === 'rt') return Number(it.rtScore || 0) >= minVal;
           if (ratingSource === 'imdb') return Number(String(it.imdbRating || '').replace(',', '.')) >= minVal;
           if (ratingSource === 'cinestream') {
-            const cs = Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? it.voteAverage ?? 0);
+            const mediaType = it.mediaType || 'movie';
+            const commKey = `${mediaType}:${it.id}`;
+            const commAvg = Number(communityRatings?.[commKey]?.avg || 0);
+            const cs = commAvg > 0
+              ? commAvg
+              : Number(it.cinestreamScore ?? it.cineStreamScore ?? it.communityScore ?? it.voteAverage ?? 0);
             return cs >= minVal;
           }
           return true;
@@ -2173,7 +2178,9 @@ function App() {
                     const next = e.target.value as 'all' | 'rt' | 'imdb' | 'cinestream';
                     setRatingSource(next);
                     if (next === 'all') setRatingMin('');
-                    else if (!ratingMin) setRatingMin(next === 'rt' ? '70' : '7');
+                    else if (next === 'rt') setRatingMin('70');
+                    else if (next === 'imdb') setRatingMin('7');
+                    else setRatingMin('3.5');
                   }}
                   className="bg-transparent focus:outline-none cursor-pointer font-medium"
                 >
@@ -2196,12 +2203,20 @@ function App() {
                         <option value="80" className="text-zinc-900">80%+</option>
                         <option value="90" className="text-zinc-900">90%+</option>
                       </>
-                    ) : (
+                    ) : ratingSource === 'imdb' ? (
                       <>
                         <option value="6" className="text-zinc-900">6.0+</option>
                         <option value="7" className="text-zinc-900">7.0+</option>
                         <option value="8" className="text-zinc-900">8.0+</option>
-                        <option value="9" className="text-zinc-900">9.0+</option>
+                        <option value="8.5" className="text-zinc-900">8.5+</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="1.5" className="text-zinc-900">1.5+</option>
+                        <option value="2.5" className="text-zinc-900">2.5+</option>
+                        <option value="3.5" className="text-zinc-900">3.5+</option>
+                        <option value="4" className="text-zinc-900">4.0+</option>
+                        <option value="4.5" className="text-zinc-900">4.5+</option>
                       </>
                     )}
                   </select>
@@ -3020,23 +3035,49 @@ function App() {
 
                     {authUser ? (
                       <form onSubmit={handleSubmitReview} className="space-y-2">
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((starVal) => (
-                            <button
-                              key={starVal}
-                              type="button"
-                              onClick={() => setNewReviewRating(starVal)}
-                              className={`text-base leading-none transition ${
-                                starVal <= newReviewRating ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
-                              }`}
-                              title={`${starVal} estrella(s)`}
-                            >
-                              ★
-                            </button>
-                          ))}
-                          <span className={`text-[11px] ml-1.5 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
-                            {newReviewRating}/5
-                          </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[1, 2, 3, 4, 5].map((starVal) => {
+                            const isFull = newReviewRating >= starVal;
+                            const isHalf = !isFull && newReviewRating >= starVal - 0.5;
+                            return (
+                              <div key={starVal} className="inline-flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setNewReviewRating(starVal - 0.5)}
+                                  className={`text-xs leading-none px-0.5 ${
+                                    isHalf || isFull ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
+                                  }`}
+                                  title={`${starVal - 0.5} estrellas`}
+                                >
+                                  ½
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setNewReviewRating(starVal)}
+                                  className={`text-base leading-none transition ${
+                                    isFull ? 'text-amber-400' : isLight ? 'text-stone-300' : 'text-zinc-600'
+                                  }`}
+                                  title={`${starVal} estrella(s)`}
+                                >
+                                  ★
+                                </button>
+                              </div>
+                            );
+                          })}
+                          <select
+                            value={newReviewRating}
+                            onChange={(e) => setNewReviewRating(Number(e.target.value))}
+                            aria-label="Calificación decimal"
+                            className={`ml-1 rounded-lg border px-1.5 py-0.5 text-[11px] ${
+                              isLight
+                                ? 'bg-white border-stone-300 text-stone-800'
+                                : 'bg-zinc-900 border-white/15 text-zinc-200'
+                            }`}
+                          >
+                            {[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => (
+                              <option key={v} value={v}>{v.toFixed(1)} / 5</option>
+                            ))}
+                          </select>
                         </div>
                         <textarea
                           value={newReviewText}
