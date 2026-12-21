@@ -829,6 +829,66 @@ function App() {
   } | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [copiedTitle, setCopiedTitle] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  const handleShareMedia = async (item: any) => {
+    if (!item || item.id === undefined) return;
+    const mediaType = item.mediaType === 'tv' ? 'tv' : 'movie';
+    const shareUrl = `${window.location.origin}/ficha/${mediaType}-${item.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: item.title || item.name || 'CineStream MX',
+          url: shareUrl,
+        });
+        return;
+      }
+    } catch {
+      // Si el usuario cancela el sheet nativo, caemos al portapapeles
+    }
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 2200);
+    } catch {
+      window.prompt('Copia este enlace:', shareUrl);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('media') || '').trim();
+    const match = raw.match(/^(movie|tv)[-_](\d+)$/i);
+    if (!match) return;
+    const mediaType = match[1].toLowerCase();
+    const id = Number(match[2]);
+    if (!Number.isFinite(id)) return;
+    fetch(`/api/details?id=${id}&mediaType=${mediaType}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+                const releaseDate = String(d.release_date || d.first_air_date || '');
+        const item = {
+          id,
+          mediaType: mediaType as 'movie' | 'tv',
+          title: d.title || d.name || d.original_title || d.original_name || `Título #${id}`,
+          originalTitle: d.original_title || d.original_name || d.title || d.name || '',
+          overview: d.overview || '',
+          year: releaseDate.slice(0, 4),
+          releaseDate,
+          imdbId: d.imdb_id || d.imdbId || '',
+          rtScore: typeof d.rtScore === 'number' ? d.rtScore : 0,
+          isRealRt: Boolean(d.isRealRt),
+          poster: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : null,
+          backdrop: d.backdrop_path ? `https://image.tmdb.org/t/p/w780${d.backdrop_path}` : null,
+          providers: d.providers || { free: [], flatrate: [], rent: [] },
+        } as unknown as MediaItem;
+        if (typeof openDetails === 'function') {
+          openDetails(item);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -2659,6 +2719,13 @@ function App() {
                   {copiedTitle ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedTitle ? 'Copiado' : 'Copiar título'}
                 </button>
+                  <button
+                    type="button"
+                    onClick={() => handleShareMedia(selected)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium border active:scale-[0.98] transition-all duration-200 bg-rose-600/15 hover:bg-rose-600/25 text-rose-200 border-rose-500/35"
+                  >
+                    <span>{copiedShareLink ? 'Enlace copiado' : 'Compartir'}</span>
+                  </button>
 
                 {extraDetails?.trailerUrl && (
                       <a
