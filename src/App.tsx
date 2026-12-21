@@ -1361,9 +1361,9 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     };
 
     const getRealRt = (it: any): number => {
-      if (it?.isRealRt === false) return 0;
-      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
-      const v = Number(raw);
+      if (!it || it.isRealRt === false) return 0;
+      const raw = it.rtScore ?? it.rt_score ?? it.rottenTomatoes ?? '';
+      const v = Number(String(raw).replace('%', '').trim());
       return Number.isFinite(v) && v > 0 ? v : 0;
     };
 
@@ -1403,19 +1403,25 @@ const handleSubmitReview = async (e: React.FormEvent) => {
       return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length] || null;
     }
 
-    if (heroFallbackItem && getRealRt(heroFallbackItem) >= 70 && (heroFallbackItem.backdrop || heroFallbackItem.poster)) {
+    if (heroFallbackItem && (heroFallbackItem.backdrop || heroFallbackItem.poster)) {
       return heroFallbackItem;
     }
     return null;
   }, [items, watchlist, hypedItems, communityRatings, debouncedQuery, collectionView, heroSeed, heroFallbackItem]);
 
   useEffect(() => {
-    if (loading || debouncedQuery.trim() || collectionView !== 'all') return;
-    const hasPrimary = (items || []).some((it: any) => {
-      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
-      return it?.isRealRt !== false && Number(raw) >= 70 && (it?.backdrop || it?.poster);
-    });
-    if (hasPrimary) return;
+    if (debouncedQuery.trim() || collectionView !== 'all') return;
+    const rtOf = (it: any) => {
+      if (!it || it.isRealRt === false) return 0;
+      const raw = it.rtScore ?? it.rt_score ?? it.rottenTomatoes ?? '';
+      const v = Number(String(raw).replace('%', '').trim());
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    };
+    const hasPrimary = (items || []).some((it: any) => rtOf(it) >= 70 && (it?.backdrop || it?.poster));
+    if (hasPrimary) {
+      setHeroFallbackItem(null);
+      return;
+    }
 
     let cancelled = false;
     const params = new URLSearchParams({
@@ -1429,12 +1435,13 @@ const handleSubmitReview = async (e: React.FormEvent) => {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
-        const list = Array.isArray(data.items) ? data.items : [];
-        const pick = list.find((it: any) => {
-          const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
-          return it?.isRealRt !== false && Number(raw) >= 70 && (it?.backdrop || it?.poster);
-        });
-        if (pick) setHeroFallbackItem(pick);
+        const list = Array.isArray(data)
+          ? data
+          : (Array.isArray(data.items) ? data.items : (Array.isArray(data.results) ? data.results : []));
+        const artList = list.filter((it: any) => it && (it.backdrop || it.poster));
+        const ranked = [...artList].sort((a: any, b: any) => rtOf(b) - rtOf(a));
+        const pick = ranked.find((it: any) => rtOf(it) >= 70) || ranked.find((it: any) => rtOf(it) >= 65) || null;
+        setHeroFallbackItem(pick);
       })
       .catch(() => {});
     return () => { cancelled = true; };
