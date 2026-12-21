@@ -2523,6 +2523,7 @@ function App() {
           <p>CineStream · Catálogo y disponibilidad orientativa.</p>
           <div className="relative z-20 pointer-events-auto flex flex-wrap items-center justify-center gap-4">
             {([
+              ['/quienes-somos.html', 'Quiénes somos'],
               ['/privacidad.html', 'Privacidad'],
               ['/terminos.html', 'Términos'],
               ['/cookies.html', 'Cookies'],
