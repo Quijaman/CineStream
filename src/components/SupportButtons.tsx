@@ -50,7 +50,7 @@ export function SupportButtons({
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-950 transition hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+          className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/60 bg-amber-700 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition hover:bg-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
         >
           <span>Donación</span>
           <span className="text-[9px] opacity-80">{open ? '\u25B2' : '\u25BC'}</span>

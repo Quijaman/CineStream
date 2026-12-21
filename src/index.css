@@ -4,3 +4,9 @@
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+html:not(.dark) [aria-haspopup="menu"] {
+  background-color: #b45309 !important;
+  color: #ffffff !important;
+  border-color: #92400e !important;
+}
