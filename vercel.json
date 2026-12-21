@@ -1,1 +1,5 @@
-{}
+﻿{
+  "rewrites": [
+    { "source": "/ficha/:media", "destination": "/api/share?media=:media" }
+  ]
+}
