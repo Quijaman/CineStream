@@ -16,11 +16,12 @@
 
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { SupportButtons } from './components/SupportButtons';
-import { AuthModal } from './components/AuthModal';
-import { UserPanelModal, getCinemaAvatar } from './components/UserPanelModal';
-import { AdminPanel } from './components/AdminPanel';
+const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+import { getCinemaAvatar } from './components/UserPanelModal';
+const UserPanelModal = lazy(() => import('./components/UserPanelModal').then((m) => ({ default: m.UserPanelModal })));
+const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import type { User } from '@supabase/supabase-js';
-import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Film, Tv, Flame, Trophy, Sparkles, Search, Subtitles, ExternalLink,
   Award, Star, Calendar, MessageSquareQuote, CheckCircle2, DollarSign,
@@ -3228,11 +3229,22 @@ function App() {
         </div>
       )}
 
-      <AuthModal
-        isOpen={authModalOpen}
+      {authModalOpen && (
+
+
+        <Suspense fallback={null}>
+
+
+          <AuthModal isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         isLight={isLight}
       />
+
+
+        </Suspense>
+
+
+      )}
           {authUser && roleChecked && isAdmin && (
             <button
               type="button"
@@ -3243,14 +3255,24 @@ function App() {
               Admin
             </button>
           )}
-          <AdminPanel
-            isOpen={adminPanelOpen}
+          {adminPanelOpen && (
+
+            <Suspense fallback={null}>
+
+              <AdminPanel isOpen={adminPanelOpen}
             onClose={() => setAdminPanelOpen(false)}
             user={authUser}
             isLight={isLight}
           />
-          <UserPanelModal
-        isOpen={userPanelOpen}
+
+            </Suspense>
+
+          )}
+          {userPanelOpen && (
+
+            <Suspense fallback={null}>
+
+              <UserPanelModal isOpen={userPanelOpen}
         onClose={() => setUserPanelOpen(false)}
         user={authUser}
         isLight={isLight}
@@ -3287,6 +3309,10 @@ function App() {
           openDetails(media as any);
         }}
       />
+
+            </Suspense>
+
+          )}
 </div>
   );
 }
