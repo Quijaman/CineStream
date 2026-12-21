@@ -1331,6 +1331,21 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     return list;
   }, [items, watchlist, hypedItems, collectionView, tab, platformFilter, awardsOnly, hideWatched, watchedIds, bestRtOnly, ratingSource, ratingMin, internationalOnly, originLang]);
 
+  const intlAutoPagesRef = React.useRef(0);
+  useEffect(() => {
+    if (!internationalOnly || collectionView !== 'all') {
+      intlAutoPagesRef.current = 0;
+      return;
+    }
+    if (loading || loadingMore) return;
+    if (displayedItems.length >= 8 || page >= totalPages || intlAutoPagesRef.current >= 3) return;
+    const timer = setTimeout(() => {
+      intlAutoPagesRef.current += 1;
+      fetchCatalog(page + 1, true);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [internationalOnly, collectionView, loading, loadingMore, displayedItems.length, page, totalPages, fetchCatalog]);
+
   const heroItem = useMemo(() => {
     const pool = items.filter((it) => Boolean(it && (it.backdrop || it.poster)));
     if (!pool.length || debouncedQuery.trim() || collectionView !== 'all') return null;
@@ -1587,7 +1602,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   const applyQuickCollection = (preset: 'horror' | 'romance' | 'home_rt' | 'awards' | 'watchlist' | 'hyped' | 'international') => { if (preset === 'international') {
       setCollectionView('all');
       const next = !internationalOnly;
-      setInternationalOnly(next);
+      intlAutoPagesRef.current = 0; setInternationalOnly(next);
       if (next) {
         if (tab === 'newest' || tab === 'popular' || tab === 'weekly') setTab('discover');
       } else {
@@ -2580,7 +2595,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
               })}
             </div>
 
-            {collectionView === 'all' && page < totalPages ? (
+            {collectionView === 'all' && (page < totalPages || (internationalOnly && displayedItems.length < 8 && !loadingMore)) ? (
               <div className="flex justify-center pt-5">
                 <button
                   type="button"
