@@ -1370,11 +1370,11 @@ const handleSubmitReview = async (e: React.FormEvent) => {
       return Number.isFinite(v) && v > 0 ? v : 0;
     };
 
-    const pool = withArt(items);
+    const pool = withArt(items).filter((it) => getRealRt(it) >= 70);
     if (!pool.length) return null;
 
     const currentYear = new Date().getFullYear();
-    const rankByRtThenYear = (arr: any[]) =>
+    const rankCandidates = (arr: any[]) =>
       [...arr].sort((a, b) => {
         const aBoth = getRealRt(a) >= 70 && getImdb(a) >= 7 ? 1 : 0;
         const bBoth = getRealRt(b) >= 70 && getImdb(b) >= 7 ? 1 : 0;
@@ -1389,23 +1389,13 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
     const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
 
-    const rt70Recent2y = recent2y.filter((it) => getRealRt(it) >= 70);
-    const rt70Recent4y = recent4y.filter((it) => getRealRt(it) >= 70);
-    const rt70All = pool.filter((it) => getRealRt(it) >= 70);
-    const rt60All = pool.filter((it) => getRealRt(it) >= 60);
-    const rtAnyAll = pool.filter((it) => getRealRt(it) > 0);
-
     const candidates =
-      rt70Recent2y.length > 0 ? rankByRtThenYear(rt70Recent2y) :
-      rt70Recent4y.length > 0 ? rankByRtThenYear(rt70Recent4y) :
-      rt70All.length > 0 ? rankByRtThenYear(rt70All) :
-      rt60All.length > 0 ? rankByRtThenYear(rt60All) :
-      rtAnyAll.length > 0 ? rankByRtThenYear(rtAnyAll) :
-      [];
+      recent2y.length > 0 ? rankCandidates(recent2y) :
+      recent4y.length > 0 ? rankCandidates(recent4y) :
+      rankCandidates(pool);
 
-    if (!candidates.length) return null;
     const topSlice = candidates.slice(0, Math.min(6, candidates.length));
-    return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length];
+    return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length] || null;
   }, [items, communityRatings, debouncedQuery, collectionView, heroSeed]);
 
   const openDetails = async (item: MediaItem) => {
