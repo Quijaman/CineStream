@@ -105,9 +105,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     };
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
+    const rawRegion = String(Array.isArray((req as any)?.query?.region) ? (req as any).query.region[0] : (req as any)?.query?.region ?? 'MX').trim().toUpperCase();
+    const watchRegion: 'MX' | 'US' = rawRegion === 'US' ? 'US' : 'MX';
     const rawTab = String(Array.isArray((req as any)?.query?.tab) ? (req as any).query.tab[0] : (req as any)?.query?.tab ?? '').trim().toLowerCase();
     const isPopularWithPlatform = (rawTab === 'popular' || rawTab === 'weekly') && Boolean(platformParam);
-    const providerIds = MX_PROVIDER_IDS[platformParam] || '';
+    const providerIds = watchRegion === 'MX' ? (MX_PROVIDER_IDS[platformParam] || '') : (MX_PROVIDER_IDS[platformParam] || '');
       const isTvNewest = String((req as any)?.query?.mediaType || '') === 'tv' && String((req as any)?.query?.tab || '') === 'newest';
       res.setHeader(
         'Cache-Control',
@@ -157,7 +159,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       endpoint = `${TMDB_BASE}/trending/${mediaType}/week`;
     } else {
       endpoint = `${TMDB_BASE}/discover/${mediaType}`;
-      params.set('watch_region', 'MX');
+      params.set('watch_region', watchRegion);
 
       if (access === 'free') params.set('with_watch_monetization_types', 'free|ads');
       else if ((access === 'flatrate' || access === 'streaming')) params.set('with_watch_monetization_types', 'flatrate');
@@ -178,7 +180,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'popularity.desc');
         params.set('vote_count.gte', mediaType === 'movie' ? '5' : '10');
         if (providerIds) {
-          params.set('watch_region', 'MX');
+          params.set('watch_region', watchRegion);
           params.set('with_watch_providers', providerIds);
         }
         if (originLang) {
@@ -194,7 +196,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
         if (providerIds) {
-          params.set('watch_region', 'MX');
+          params.set('watch_region', watchRegion);
           params.set('with_watch_providers', providerIds);
         }
         if (originLang) {
@@ -210,7 +212,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
         if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
         if (providerIds) {
-          params.set('watch_region', 'MX');
+          params.set('watch_region', watchRegion);
           params.set('with_watch_providers', providerIds);
         }
         if (originLang) {
@@ -259,7 +261,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const detail = await detailRes.json();
 
         const imdbId = detail?.external_ids?.imdb_id || null;
-        const mxProviders = detail?.['watch/providers']?.results?.MX || {};
+        const mxProviders = detail?.['watch/providers']?.results?.[watchRegion] || detail?.['watch/providers']?.results?.MX || {};
 
         const freeList = [...(mxProviders.free || []), ...(mxProviders.ads || [])].map((p: any) => p.provider_name);
         const subList = (mxProviders.flatrate || []).map((p: any) => p.provider_name);

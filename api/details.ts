@@ -79,6 +79,8 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
       });
     }
 
+    const rawRegion = String(Array.isArray((req as any)?.query?.region) ? (req as any).query.region[0] : (req as any)?.query?.region ?? 'MX').trim().toUpperCase();
+    const activeRegion: 'MX' | 'US' = rawRegion === 'US' ? 'US' : 'MX';
     const append = mediaType === 'movie'
       ? 'credits,release_dates,watch/providers,external_ids,videos'
       : 'credits,content_ratings,watch/providers,external_ids,videos';
@@ -128,12 +130,13 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
           : null;
         return rel?.certification?.trim() || null;
       };
-      certification = pickCert('MX') || pickCert('US');
+      certification = pickCert(activeRegion) || pickCert('MX') || pickCert('US');
     } else {
       const results = Array.isArray(data?.content_ratings?.results) ? data.content_ratings.results : [];
+      const pref = results.find((x: any) => x?.iso_3166_1 === activeRegion)?.rating?.trim();
       const mx = results.find((x: any) => x?.iso_3166_1 === 'MX')?.rating?.trim();
       const us = results.find((x: any) => x?.iso_3166_1 === 'US')?.rating?.trim();
-      certification = mx || us || null;
+      certification = pref || mx || us || null;
     }
 
     // Director / Creador
@@ -347,7 +350,7 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
     }
     // Proveedores en Mexico (watch/providers)
     const wpResults = data?.['watch/providers']?.results || {};
-    const mxRegion = wpResults['MX'] || {};
+    const mxRegion = wpResults[activeRegion] || wpResults['MX'] || {};
     const mapProvNames = (arr: any) =>
       Array.isArray(arr)
         ? Array.from(new Set(arr.map((p: any) => String(p?.provider_name || '').trim()).filter(Boolean)))

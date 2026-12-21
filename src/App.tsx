@@ -748,7 +748,7 @@ function App() {
     hydratedDetailKeyRef.current = key;
 
     let cancelled = false;
-    fetch(`/api/details?id=${selected.id}&mediaType=${mediaType}`)
+    fetch(`/api/details?id=${selected.id}&mediaType=${mediaType}&region=${region}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d) return;
@@ -864,7 +864,7 @@ function App() {
     const mediaType = match[1].toLowerCase();
     const id = Number(match[2]);
     if (!Number.isFinite(id)) return;
-    fetch(`/api/details?id=${id}&mediaType=${mediaType}`)
+    fetch(`/api/details?id=${id}&mediaType=${mediaType}&region=${region}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
@@ -893,6 +893,17 @@ function App() {
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [region, setRegion] = useState<'MX' | 'US'>(() => {
+    try {
+      const saved = localStorage.getItem('cinestream_region');
+      return saved === 'US' ? 'US' : 'MX';
+    } catch {
+      return 'MX';
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('cinestream_region', region); } catch {}
+  }, [region]);
   const isLight = theme === 'light';
   useEffect(() => {
     document.documentElement.classList.toggle('dark', !isLight);
@@ -1155,6 +1166,7 @@ function App() {
           page: String(targetPage),
         });
 
+        params.set('region', region);
         const res = await fetch(`/api/catalog?${params.toString()}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error cargando datos');
@@ -1316,7 +1328,7 @@ function App() {
     setLoadingSubs(true);
     setLoadingSocial(true);
 
-    fetch(`/api/details?id=${item.id}&mediaType=${item.mediaType}`)
+    fetch(`/api/details?id=${item.id}&mediaType=${item.mediaType}&region=${region}`)
       .then((r) => r.json())
       .then((d) => {
         if (!d) return;
@@ -1457,6 +1469,7 @@ function App() {
           platform: platformFilter,
           page: String(targetPage),
         });
+        params.set('region', region);
         const res = await fetch(`/api/catalog?${params.toString()}`);
         if (!res.ok) return null;
         return res.json();
@@ -2223,7 +2236,24 @@ function App() {
             </div>
 
             <div>
-              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Acceso (MX)</label>
+              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>País</label>
+              <select
+                aria-label="País"
+                value={region}
+                onChange={(e) => {
+                  const next = e.target.value === 'US' ? 'US' : 'MX';
+                  setRegion(next);
+                  setPage(1);
+                }}
+                className={`w-full rounded-xl border px-3 py-2 text-xs outline-none transition ${isLight ? 'border-stone-300 bg-white text-stone-900' : 'border-zinc-700 bg-zinc-900 text-zinc-100'}`}
+              >
+                <option value="MX">México (MX)</option>
+                <option value="US">Estados Unidos (US)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className={`block text-[11px] mb-1 ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Acceso ({region})</label>
               <select
                 value={access}
                 onChange={(e) => setAccess(e.target.value)}
