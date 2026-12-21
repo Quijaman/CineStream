@@ -831,6 +831,7 @@ function App() {
   const [copiedTitle, setCopiedTitle] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
 
+
   const handleShareMedia = async (item: any) => {
     if (!item || item.id === undefined) return;
     const mediaType = item.mediaType === 'tv' ? 'tv' : 'movie';
@@ -893,6 +894,9 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const isLight = theme === 'light';
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', !isLight);
+  }, [isLight]);
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
