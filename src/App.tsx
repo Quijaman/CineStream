@@ -79,7 +79,7 @@ const MOVIE_GENRES = [
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
   { id: '80', label: 'Crimen' },
-  { id: '10749', label: '💘Romance' },
+  { id: '10749', label: 'Romance' },
 ];
 
 const MOVIE_GENRE_IDS = new Set(MOVIE_GENRES.map((g) => g.id).filter(Boolean));
@@ -93,7 +93,7 @@ const TV_GENRES = [
   { id: '9648', label: 'Misterio' },
   { id: '16', label: 'Animación' },
   { id: '99', label: 'Documental' },
-  { id: '10749', label: '💘Romance' },
+  { id: '10749', label: 'Romance' },
 ];
 
 const PLATFORM_ALIASES: Record<string, string[]> = {
@@ -199,7 +199,7 @@ const MOOD_PRESETS = [
   {
     id: 'romance',
     emoji: '✨',
-    label: '💘Romance',
+    label: 'Romance',
     description: 'Historias de amor, química y emociones intensas',
     movieGenre: '10749',
     tvGenre: '10749',
