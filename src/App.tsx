@@ -2062,6 +2062,8 @@ function App() {
                 <img
                   src={heroItem.backdrop || heroItem.poster || ''}
                   alt={heroItem.title}
+                  fetchPriority="high"
+                  decoding="async"
                   className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
                     isLight ? 'opacity-100' : 'opacity-95'
                   }`}
