@@ -262,7 +262,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, isLight }
                 onClick={handleForgotPassword}
                 className="text-xs text-rose-500 hover:text-rose-400 hover:underline transition disabled:opacity-50"
               >
-                {resetting ? 'Enviando enlace...' : '\u00bfOlvidaste tu contrase\u00f1a?'}
+                {resetting ? 'Enviando enlace...' : '\u00bfOlvidaste tu contrase?a?'}
               </button>
             </div>
           )}
