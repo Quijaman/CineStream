@@ -313,6 +313,7 @@ function App() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [myHypeIds, setMyHypeIds] = useState<number[]>([]);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [roleChecked, setRoleChecked] = useState<boolean>(false);
   const [reviews, setReviews] = useState<any[]>([]);
   const [communityRatings, setCommunityRatings] = useState<Record<string, { avg: number; count: number }>>({});
   const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
@@ -342,8 +343,10 @@ function App() {
   useEffect(() => {
     if (!supabase || !authUser) {
       setIsAdmin(false);
+      setRoleChecked(true);
       return;
     }
+    setRoleChecked(false);
     supabase
       .from('user_roles')
       .select('role')
@@ -353,9 +356,13 @@ function App() {
         if (error) {
           console.error('Error comprobando rol de admin:', error);
           setIsAdmin(false);
+          setRoleChecked(true);
           return;
         }
-        setIsAdmin(data?.role === 'admin');
+        const ok = data?.role === 'admin';
+        setIsAdmin(ok);
+        if (!ok) setAdminPanelOpen(false);
+        setRoleChecked(true);
       });
   }, [authUser]);
 
@@ -3120,7 +3127,7 @@ function App() {
         onClose={() => setAuthModalOpen(false)}
         isLight={isLight}
       />
-          {authUser && (
+          {authUser && roleChecked && isAdmin && (
             <button
               type="button"
               onClick={() => setAdminPanelOpen(true)}
