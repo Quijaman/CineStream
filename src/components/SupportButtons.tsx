@@ -71,7 +71,7 @@ export function SupportButtons({
                 className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#009EE3]/15 dark:text-white dark:hover:bg-[#009EE3]/25"
               >
                 <span>Mercado Pago</span>
-                <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px]">MX</span>
+                <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px] font-semibold text-white">MX</span>
               </a>
             )}
             {ppUrl && (
@@ -84,7 +84,7 @@ export function SupportButtons({
                 className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#0070BA]/15 dark:text-white dark:hover:bg-[#0070BA]/25"
               >
                 <span>PayPal</span>
-                <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px]">Global</span>
+                <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px] font-semibold text-white">Global</span>
               </a>
             )}
           </div>
@@ -100,7 +100,7 @@ export function SupportButtons({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-semibold text-zinc-100 shadow transition hover:border-zinc-500"
+        className="inline-flex items-center gap-2 rounded-xl border border-amber-500/50 bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-950 shadow transition hover:bg-amber-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-500"
       >
         <span>Donación</span>
         <span className="text-xs opacity-75">{open ? '\u25B2' : '\u25BC'}</span>
@@ -109,7 +109,7 @@ export function SupportButtons({
       {open && (
         <div
           role="menu"
-          className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
+          className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
         >
           {mpUrl && (
             <a
@@ -121,7 +121,7 @@ export function SupportButtons({
               className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#009EE3]/15 dark:text-white dark:hover:bg-[#009EE3]/25"
             >
               <span>Mercado Pago</span>
-              <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px]">MX</span>
+              <span className="rounded bg-[#009EE3] px-1.5 py-0.5 text-[10px] font-semibold text-white">MX</span>
             </a>
           )}
           {ppUrl && (
@@ -134,7 +134,7 @@ export function SupportButtons({
               className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-zinc-900 transition hover:bg-[#0070BA]/15 dark:text-white dark:hover:bg-[#0070BA]/25"
             >
               <span>PayPal</span>
-              <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px]">Global</span>
+              <span className="rounded bg-[#0070BA] px-1.5 py-0.5 text-[10px] font-semibold text-white">Global</span>
             </a>
           )}
         </div>
