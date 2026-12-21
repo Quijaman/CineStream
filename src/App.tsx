@@ -1346,6 +1346,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     return () => clearTimeout(timer);
   }, [internationalOnly, collectionView, loading, loadingMore, displayedItems.length, page, totalPages, fetchCatalog]);
 
+  const [heroFallbackItem, setHeroFallbackItem] = useState<MediaItem | null>(null);
+
   const heroItem = useMemo(() => {
     if (debouncedQuery.trim() || collectionView !== 'all') return null;
 
@@ -1370,10 +1372,6 @@ const handleSubmitReview = async (e: React.FormEvent) => {
       return Number.isFinite(v) && v > 0 ? v : 0;
     };
 
-    const pool = withArt(items).filter((it) => getRealRt(it) >= 70);
-    if (!pool.length) return null;
-
-    const currentYear = new Date().getFullYear();
     const rankCandidates = (arr: any[]) =>
       [...arr].sort((a, b) => {
         const aBoth = getRealRt(a) >= 70 && getImdb(a) >= 7 ? 1 : 0;
@@ -1386,17 +1384,61 @@ const handleSubmitReview = async (e: React.FormEvent) => {
         return getImdb(b) - getImdb(a);
       });
 
-    const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
-    const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
+    const currentYear = new Date().getFullYear();
+    const primaryPool = withArt(items).filter((it) => getRealRt(it) >= 70);
+    const savedPool = withArt([
+      ...(watchlist || []),
+      ...Object.values(hypedItems || {}).map((entry: any) => entry?.item || entry),
+    ]).filter((it) => getRealRt(it) >= 70);
 
-    const candidates =
-      recent2y.length > 0 ? rankCandidates(recent2y) :
-      recent4y.length > 0 ? rankCandidates(recent4y) :
-      rankCandidates(pool);
+    const pool = primaryPool.length ? primaryPool : savedPool;
+    if (pool.length) {
+      const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
+      const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
+      const candidates =
+        recent2y.length > 0 ? rankCandidates(recent2y) :
+        recent4y.length > 0 ? rankCandidates(recent4y) :
+        rankCandidates(pool);
+      const topSlice = candidates.slice(0, Math.min(6, candidates.length));
+      return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length] || null;
+    }
 
-    const topSlice = candidates.slice(0, Math.min(6, candidates.length));
-    return topSlice[Math.abs(Number(heroSeed || 0)) % topSlice.length] || null;
-  }, [items, communityRatings, debouncedQuery, collectionView, heroSeed]);
+    if (heroFallbackItem && getRealRt(heroFallbackItem) >= 70 && (heroFallbackItem.backdrop || heroFallbackItem.poster)) {
+      return heroFallbackItem;
+    }
+    return null;
+  }, [items, watchlist, hypedItems, communityRatings, debouncedQuery, collectionView, heroSeed, heroFallbackItem]);
+
+  useEffect(() => {
+    if (loading || debouncedQuery.trim() || collectionView !== 'all') return;
+    const hasPrimary = (items || []).some((it: any) => {
+      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
+      return it?.isRealRt !== false && Number(raw) >= 70 && (it?.backdrop || it?.poster);
+    });
+    if (hasPrimary) return;
+
+    let cancelled = false;
+    const params = new URLSearchParams({
+      mediaType,
+      tab: 'top_rated',
+      certifiedOnly: 'true',
+      region,
+      page: '1',
+    });
+    fetch(`/api/catalog?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list = Array.isArray(data.items) ? data.items : [];
+        const pick = list.find((it: any) => {
+          const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
+          return it?.isRealRt !== false && Number(raw) >= 70 && (it?.backdrop || it?.poster);
+        });
+        if (pick) setHeroFallbackItem(pick);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [items, loading, mediaType, region, debouncedQuery, collectionView]);
 
   const openDetails = async (item: MediaItem) => {
     const catalogMatch = (items || []).find((it: any) => Number(it.id) === Number(item.id) && (it.mediaType || 'movie') === (item.mediaType || 'movie'))
