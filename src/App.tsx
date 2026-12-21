@@ -1360,17 +1360,23 @@ const handleSubmitReview = async (e: React.FormEvent) => {
 
     const getRealRt = (it: any): number => {
       if (it?.isRealRt === false) return 0;
-      const v = Number(typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore);
+      const raw = typeof it?.rtScore === 'string' ? it.rtScore.replace('%', '').trim() : it?.rtScore;
+      const v = Number(raw);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    };
+
+    const getImdb = (it: any): number => {
+      const v = Number(it?.imdbRating ?? it?.imdb_rating ?? 0);
       return Number.isFinite(v) && v > 0 ? v : 0;
     };
 
     const getCompositeScore = (it: any): number => {
       const rt = getRealRt(it);
-      const imdb = Number(it?.imdbRating || 0) * 10;
+      const imdbTen = getImdb(it) * 10;
       const vote = Number(it?.voteAverage ?? it?.vote_average ?? 0) * 10;
       const commKey = `${it?.mediaType || 'movie'}-${it?.id}`;
       const comm = Number(communityRatings?.[commKey]?.avg || 0) * 20;
-      return Math.max(rt, imdb, vote, comm);
+      return Math.max(rt, imdbTen, vote, comm);
     };
 
     const basePool = withArt(items);
@@ -1382,26 +1388,33 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     if (!pool.length) return null;
 
     const currentYear = new Date().getFullYear();
-    const rankByScoreAndYear = (arr: any[]) =>
+    const rankByYearAndScore = (arr: any[]) =>
       [...arr].sort((a, b) => {
-        const diffScore = getCompositeScore(b) - getCompositeScore(a);
-        if (Math.abs(diffScore) >= 2) return diffScore;
         const diffYear = getYear(b) - getYear(a);
         if (diffYear !== 0) return diffYear;
-        return getRealRt(b) - getRealRt(a);
+        const diffScore = getCompositeScore(b) - getCompositeScore(a);
+        if (Math.abs(diffScore) >= 1) return diffScore;
+        return getImdb(b) - getImdb(a);
       });
 
+    const meetsBoth = (it: any) => getImdb(it) >= 7 && getRealRt(it) >= 70;
     const recent2y = pool.filter((it) => getYear(it) >= currentYear - 2);
     const recent4y = pool.filter((it) => getYear(it) >= currentYear - 4);
 
+    const bothRecent2y = rankByYearAndScore(recent2y.filter(meetsBoth));
+    const bothRecent4y = rankByYearAndScore(recent4y.filter(meetsBoth));
+    const bothAll = rankByYearAndScore(pool.filter(meetsBoth));
+
     const candidates =
-      recent2y.filter((it) => getRealRt(it) >= 75).length > 0
-        ? rankByScoreAndYear(recent2y.filter((it) => getRealRt(it) >= 75))
-        : recent2y.filter((it) => getCompositeScore(it) > 0).length > 0
-          ? rankByScoreAndYear(recent2y.filter((it) => getCompositeScore(it) > 0))
-          : recent4y.length > 0
-            ? rankByScoreAndYear(recent4y)
-            : rankByScoreAndYear(pool);
+      bothRecent2y.length > 0
+        ? bothRecent2y
+        : bothRecent4y.length > 0
+          ? bothRecent4y
+          : bothAll.length > 0
+            ? bothAll
+            : recent2y.filter((it) => getCompositeScore(it) > 0).length > 0
+              ? rankByYearAndScore(recent2y.filter((it) => getCompositeScore(it) > 0))
+              : rankByYearAndScore(pool);
 
     const topSlice = candidates.slice(0, Math.min(6, candidates.length));
     if (!topSlice.length) return pool[0] || null;
