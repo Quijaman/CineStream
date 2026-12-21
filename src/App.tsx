@@ -1198,7 +1198,7 @@ function App() {
         setLoadingMore(false);
       }
     },
-    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, bestRtOnly, internationalOnly, originLang, platformFilter]
+    [mediaType, tab, debouncedQuery, genre, yearFrom, yearTo, access, certifiedOnly, bestRtOnly, internationalOnly, originLang, platformFilter, region]
   );
 
   useEffect(() => {
