@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { MediaItem, SubdivxItem, SocialHighlight } from './types';
 import { AdBanner } from './components/AdBanner';
+import { trackPageView, trackEvent } from './utils/analytics';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
 import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } from './utils/affiliateLinks';
 
@@ -722,6 +723,20 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   const [selected, setSelected] = useState<MediaItem | null>(null);
 
   useEffect(() => {
+    if (selected && (selected as any).id !== undefined) {
+      const s: any = selected;
+      const mType = s.mediaType === 'tv' ? 'tv' : 'movie';
+      const label = String(s.title || s.name || s.originalTitle || s.id);
+      trackPageView(`/ficha/${mType}-${s.id}`, `${label} · CineStream`);
+      trackEvent('open_title_modal', { media_type: mType, media_id: String(s.id), title: label });
+    } else if (collectionView && collectionView !== 'all') {
+      trackPageView(`/${collectionView}`, document.title);
+    } else {
+      trackPageView('/', document.title);
+    }
+  }, [selected?.id, collectionView]);
+
+  useEffect(() => {
     if (!selected?.id) return;
     if (existingUserReview) {
       setNewReviewRating(Number(existingUserReview.rating) || 5);
@@ -884,6 +899,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
 
   const handleShareMedia = async (item: any) => {
     if (!item || item.id === undefined) return;
+    trackEvent('share_title', { media_type: item.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(item.id), title: String(item.title || (item as any).name || '') });
     const mediaType = item.mediaType === 'tv' ? 'tv' : 'movie';
     const shareUrl = `${window.location.origin}/ficha/${mediaType}-${item.id}`;
     try {
@@ -1111,6 +1127,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
 
   const toggleWatchlist = (item: MediaItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    const existsNow = (watchlist || []).filter(Boolean).some((x) => x && x.id === item.id && x.mediaType === item.mediaType);
+    trackEvent('watchlist_toggle', { action: existsNow ? 'remove' : 'add', media_type: item.mediaType || mediaType, media_id: String(item.id), title: String(item.title || (item as any).name || '') });
     setWatchlist((prev) => {
       const exists = (prev || []).filter(Boolean).some((x) => x && x?.id === item.id && x.mediaType === item.mediaType);
       const next = exists
