@@ -901,7 +901,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
     if (!item || item.id === undefined) return;
     trackEvent('share_title', { media_type: item.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(item.id), title: String(item.title || (item as any).name || '') });
     const mediaType = item.mediaType === 'tv' ? 'tv' : 'movie';
-    const shareUrl = `${window.location.origin}/ficha/${mediaType}-${item.id}`;
+    const shareUrl = `${window.location.origin}/ficha/${mediaType}-${item.id}?utm_source=share&utm_medium=social`;
     try {
       if (navigator.share) {
         await navigator.share({
@@ -3388,6 +3388,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                       </button>
                     ))}
                     <a
+                      onClick={() => trackEvent('subtitle_click', { media_type: selected.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(selected.id), title: String(selected.title || (selected as any).name || '') })}
                       href={subSearchUrl}
                       target="_blank"
                       rel="noreferrer"
