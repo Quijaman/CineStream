@@ -80,7 +80,7 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
     }
 
     const rawRegion = String(Array.isArray((req as any)?.query?.region) ? (req as any).query.region[0] : (req as any)?.query?.region ?? 'MX').trim().toUpperCase();
-    const activeRegion: 'MX' | 'US' = rawRegion === 'US' ? 'US' : 'MX';
+    const activeRegion: 'MX' | 'US' | 'ES' = rawRegion === 'US' || rawRegion === 'ES' ? rawRegion : 'MX';
     const append = mediaType === 'movie'
       ? 'credits,release_dates,watch/providers,external_ids,videos'
       : 'credits,content_ratings,watch/providers,external_ids,videos';
@@ -326,7 +326,7 @@ const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KE
 
     if (!youtubeFree) {
       const wpResults = data?.['watch/providers']?.results || {};
-      for (const region of ['MX', 'US']) {
+      for (const region of ['MX', 'ES', 'US']) {
         const regionData = wpResults[region];
         if (!regionData) continue;
         const freeList = [

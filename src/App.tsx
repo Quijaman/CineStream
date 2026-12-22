@@ -959,10 +959,10 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   const [legalDoc, setLegalDoc] = useState<LegalDocKey>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [region, setRegion] = useState<'MX' | 'US'>(() => {
+  const [region, setRegion] = useState<'MX' | 'US' | 'ES'>(() => {
     try {
       const saved = localStorage.getItem('cinestream_region');
-      return saved === 'US' ? 'US' : 'MX';
+      return saved === 'US' || saved === 'ES' ? saved : 'MX';
     } catch {
       return 'MX';
     }
@@ -2418,7 +2418,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 aria-label="País"
                 value={region}
                 onChange={(e) => {
-                  const next = e.target.value === 'US' ? 'US' : 'MX';
+                  const next: 'MX' | 'US' | 'ES' = e.target.value === 'US' || e.target.value === 'ES' ? e.target.value : 'MX';
                   setRegion(next);
                   setPage(1);
                 }}
@@ -2426,6 +2426,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
               >
                 <option value="MX">México (MX)</option>
                 <option value="US">Estados Unidos (US)</option>
+                <option value="ES">España (ES)</option>
               </select>
             </div>
 

@@ -106,7 +106,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const rawPlat = (req as any)?.query?.platform;
     const platformParam = String(Array.isArray(rawPlat) ? rawPlat[0] : rawPlat ?? '').trim().toLowerCase();
     const rawRegion = String(Array.isArray((req as any)?.query?.region) ? (req as any).query.region[0] : (req as any)?.query?.region ?? 'MX').trim().toUpperCase();
-    const watchRegion: 'MX' | 'US' = rawRegion === 'US' ? 'US' : 'MX';
+    const watchRegion: 'MX' | 'US' | 'ES' = rawRegion === 'US' || rawRegion === 'ES' ? rawRegion : 'MX';
     const rawTab = String(Array.isArray((req as any)?.query?.tab) ? (req as any).query.tab[0] : (req as any)?.query?.tab ?? '').trim().toLowerCase();
     const isPopularWithPlatform = (rawTab === 'popular' || rawTab === 'weekly') && Boolean(platformParam);
     const providerIds = watchRegion === 'MX' ? (MX_PROVIDER_IDS[platformParam] || '') : (MX_PROVIDER_IDS[platformParam] || '');
