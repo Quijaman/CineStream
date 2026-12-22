@@ -3099,7 +3099,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
 
               <div className={`p-3.5 sm:p-4 rounded-2xl ${isLight ? 'bg-stone-50 border-stone-200' : 'bg-zinc-950/70 border-white/10'} border space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>Dónde ver en México</h4>
+                  <h4 className={`text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-stone-600' : 'text-zinc-400'}`}>{region === 'MX' ? 'Dónde ver en México' : 'Dónde ver'}</h4>
                   <a
                     href={selected.rtSearchUrl}
                     target="_blank"
