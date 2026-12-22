@@ -2945,7 +2945,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
-                      >
+                      
+                        onClick={() => trackEvent('trailer_click', { media_type: selected.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(selected.id), title: String(selected.title || (selected as any).name || '') })}>
                         <span>Tráiler oficial</span>
                       </a>
                     )}
@@ -3073,7 +3074,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow-sm transition"
-                          >
+                          
+                            onClick={() => trackEvent('youtube_click', { media_type: selected.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(selected.id), title: String(selected.title || (selected as any).name || '') })}>
                             <span>▶ Ver completa en YouTube</span>
                             <span className="text-[10px] opacity-90">({extraDetails.youtubeFree.channelTitle})</span>
                           </a>
@@ -3083,7 +3085,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border transition ${isLight ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'}`}
-                          >
+                          
+                            onClick={() => trackEvent('trailer_click', { media_type: selected.mediaType === 'tv' ? 'tv' : 'movie', media_id: String(selected.id), title: String(selected.title || (selected as any).name || '') })}>
                             <span>Tráiler oficial</span>
                           </a>
                         ) : null}
