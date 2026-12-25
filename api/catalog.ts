@@ -153,8 +153,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (query.trim()) {
       endpoint = `${TMDB_BASE}/search/${mediaType}`;
       params.set('query', query.trim());
-    } else if (tab === 'popular' && !providerIds && !genre) {
-      endpoint = `${TMDB_BASE}/trending/${mediaType}/day`;
     } else if (tab === 'weekly' && !providerIds && !genre) {
       endpoint = `${TMDB_BASE}/trending/${mediaType}/week`;
     } else {
