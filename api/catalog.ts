@@ -153,11 +153,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (query.trim()) {
       endpoint = `${TMDB_BASE}/search/${mediaType}`;
       params.set('query', query.trim());
-    } else if (tab === 'weekly' && !providerIds && !genre) {
-      endpoint = `${TMDB_BASE}/trending/${mediaType}/week`;
     } else {
       endpoint = `${TMDB_BASE}/discover/${mediaType}`;
       params.set('watch_region', watchRegion);
+      if (!access && (tab === 'popular' || tab === 'weekly' || String(tab) === 'top_rated')) { params.set('with_watch_monetization_types', 'flatrate|free|ads'); }
 
       if (access === 'free') params.set('with_watch_monetization_types', 'free|ads');
       else if ((access === 'flatrate' || access === 'streaming')) params.set('with_watch_monetization_types', 'flatrate');
