@@ -446,10 +446,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
     );
 
+    const finalResults = (!query.trim() && (tab === 'popular' || tab === 'weekly' || String(tab) === 'top_rated'))
+      ? enrichedResults.filter((item: any) =>
+          (item?.providers?.flatrate?.length ?? 0) > 0 ||
+          (item?.providers?.free?.length ?? 0) > 0 ||
+          (item?.providers?.ads?.length ?? 0) > 0
+        )
+      : enrichedResults;
+
     return res.status(200).json({
       page: tmdbData.page || 1,
       totalPages: tmdbData.total_pages || 1,
-      results: enrichedResults,
+      results: finalResults,
     });
   } catch (err: any) {
     return res.status(500).json({ error: err.message || 'Error consultando catálogo.' });
