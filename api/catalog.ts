@@ -115,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         'Cache-Control',
         isTvNewest
           ? 's-maxage=300, stale-while-revalidate=300'
-          : 's-maxage=43200, stale-while-revalidate=7200'
+          : 's-maxage=3600, stale-while-revalidate=7200'
       );
   const TMDB_KEY = process.env.TMDB_API_KEY;
   const OMDB_KEY = process.env.OMDB_API_KEY;
@@ -177,8 +177,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         params.set(`${activeDateField}.gte`, yearFrom ? `${yearFrom}-01-01` : pastDate);
         params.set(`${activeDateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
-        params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'popularity.desc');
-        params.set('vote_count.gte', mediaType === 'movie' ? '5' : '10');
+        params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'air_date.desc');
+        params.set('vote_count.gte', '0');
         if (providerIds) {
           params.set('watch_region', watchRegion);
           params.set('with_watch_providers', providerIds);
