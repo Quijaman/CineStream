@@ -177,7 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         params.set(`${activeDateField}.gte`, yearFrom ? `${yearFrom}-01-01` : pastDate);
         params.set(`${activeDateField}.lte`, yearTo ? `${yearTo}-12-31` : today);
-        params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'air_date.desc');
+        params.set('sort_by', mediaType === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc');
         params.set('vote_count.gte', '0');
         if (providerIds) {
           params.set('watch_region', watchRegion);
