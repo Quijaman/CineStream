@@ -1,4 +1,4 @@
-﻿function formatBottomAwards(raw?: string | null): string {
+function formatBottomAwards(raw?: string | null): string {
   const s = String(raw || '').trim();
   if (!s || s === 'N/A') return '';
   return s
@@ -1946,6 +1946,17 @@ const handleSubmitReview = async (e: React.FormEvent) => {
               <span>{isLight ? 'Claro' : 'Oscuro'}</span>
             </button>
               <SupportButtons variant="header" />
+              <button
+                type="button"
+                onClick={() => navigateEditorial(isEditorialView ? '/' : '/editorial')}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition shrink-0 touch-manipulation ${
+                  isEditorialView
+                    ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+                    : btnSubtle
+                }`}
+              >
+                {isEditorialView ? 'Catálogo' : 'Editorial'}
+              </button>
             <div className="ml-auto flex items-center gap-2 shrink-0">
             {authUser ? (
               <button
