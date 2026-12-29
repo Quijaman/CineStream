@@ -124,7 +124,6 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [copied, setCopied] = useState(false);
 
   const [publishing, setPublishing] = useState(false);
-  const [fetchingTmdb, setFetchingTmdb] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
 
