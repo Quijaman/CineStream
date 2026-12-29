@@ -80,33 +80,49 @@ function hasGoodScore(m: HeroMovieSlide): boolean {
 }
 
 export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6): HeroMovieSlide[] {
+  const isBlockedTitle = (m: HeroMovieSlide) =>
+    /\b(nfl|gameday|ufc|wwe|boxing|live|tonight|special)\b/i.test(String(m.title || ''));
+
+  const hasVerifiedGoodScore = (m: HeroMovieSlide) => {
+    const rt = Number(m.rtScore ?? 0);
+    const cs = Number(m.csScore ?? 0);
+    return rt >= 75 || cs >= 3.8;
+  };
+
+  const candidates = movies.filter((m) => !isBlockedTitle(m) && hasVerifiedGoodScore(m));
+  if (candidates.length === 0) return [];
+
   const now = Date.now();
-  const windowsDays = [120, 240, 365, 730];
+  const windowsDays = [180, 365, 1095, 36500];
 
   for (const days of windowsDays) {
     const cutoff = now - days * 24 * 60 * 60 * 1000;
-    const recentScored = movies
+    const matched = candidates
       .filter((m) => {
-        const ts = getReleaseTimestamp(m);
-        return ts > 0 && ts >= cutoff && hasGoodScore(m);
+        if (m.releaseDate) {
+          const t = Date.parse(m.releaseDate);
+          if (!Number.isNaN(t)) return t >= cutoff;
+        }
+        const y = Number(m.year ?? 0);
+        if (y > 0) return Date.UTC(y, 6, 1) >= cutoff;
+        return days === 36500;
       })
       .sort((a, b) => {
-        const scoreDiff = (Number(b.rtScore ?? 0) + Number(b.csScore ?? 0) * 15) -
-          (Number(a.rtScore ?? 0) + Number(a.csScore ?? 0) * 15);
-        if (Math.abs(scoreDiff) >= 10) return scoreDiff;
-        return getReleaseTimestamp(b) - getReleaseTimestamp(a);
+        const scoreA = Number(a.rtScore ?? 0) + Number(a.csScore ?? 0) * 15;
+        const scoreB = Number(b.rtScore ?? 0) + Number(b.csScore ?? 0) * 15;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        const yearA = Number(a.year ?? 0);
+        const yearB = Number(b.year ?? 0);
+        return yearB - yearA;
       });
-    if (recentScored.length >= Math.min(4, limit)) return recentScored.slice(0, limit);
+
+    if (matched.length >= Math.min(3, limit)) return matched.slice(0, limit);
   }
 
-  const anyRecent = movies
-    .filter((m) => getReleaseTimestamp(m) >= Date.UTC(new Date().getFullYear() - 1, 0, 1))
-    .sort((a, b) => getReleaseTimestamp(b) - getReleaseTimestamp(a));
-  if (anyRecent.length > 0) return anyRecent.slice(0, limit);
-
-  return movies.slice(0, limit);
+  return [...candidates]
+    .sort((a, b) => (Number(b.rtScore ?? 0) + Number(b.csScore ?? 0) * 15) - (Number(a.rtScore ?? 0) + Number(a.csScore ?? 0) * 15))
+    .slice(0, limit);
 }
-
 export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: HeroMixedCarouselProps) {
   const [index, setIndex] = useState(0);
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
