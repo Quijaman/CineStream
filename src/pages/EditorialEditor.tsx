@@ -87,6 +87,8 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [body, setBody] = useState(ARTICLE_TEMPLATES.review);
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
+  const [layoutMode, setLayoutMode] = useState<'tabs' | 'split'>('split');
+  const [fetchingTmdb, setFetchingTmdb] = useState(false);
 
   const applyFormat = (
     prefix: string,
@@ -290,6 +292,33 @@ ${body}
     a.download = `${finalSlug}.md`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const autofillTmdbFicha = async () => {
+    const id = tmdbIds.split(/[\s,]+/).map((x) => x.trim()).find((x) => /^\d+$/.test(x));
+    if (!id) {
+      setPublishError(true);
+      setPublishMessage('Ingresa primero un ID numérico de TMDB.');
+      return;
+    }
+    setFetchingTmdb(true);
+    setPublishError(false);
+    try {
+      const res = await fetch('/api/details?id=' + encodeURIComponent(id) + '&mediaType=movie&region=' + encodeURIComponent(region || 'MX'));
+      if (!res.ok) throw new Error('No se pudo consultar TMDB');
+      const data = await res.json();
+      const fetchedTitle = typeof data?.title === 'string' ? data.title.trim() : '';
+      if (fetchedTitle && !title.trim()) setTitle(fetchedTitle);
+      const href = '/ficha/movie-' + id;
+      const label = fetchedTitle || ("Ficha TMDB " + id);
+      setLinks((prev) => (prev.some((l) => l.url === href) ? prev : [...prev, { label, url: href, kind: "ficha" }]));
+      setPublishMessage('Ficha vinculada: ' + label);
+    } catch (e) {
+      setPublishError(true);
+      setPublishMessage(e instanceof Error ? e.message : 'Error consultando TMDB');
+    } finally {
+      setFetchingTmdb(false);
+    }
   };
 
   const handlePublishToGitHub = async () => {
