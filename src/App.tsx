@@ -2180,14 +2180,19 @@ const handleSubmitReview = async (e: React.FormEvent) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4 mb-6">
           <HeroMixedCarousel
             movies={(() => {
-              const pool = (items || []).filter((m: any) => {
-                const rt = Number(m?.rtScore ?? 0);
-                const cs = Number(getCommunityRating?.(m)?.avg ?? 0);
-                const imdb = Number(m?.imdbRating ?? 0);
-                return rt >= 75 || cs >= 3.8 || imdb >= 7.5;
+              const combined = [
+                ...(items || []),
+                ...(heroFallbackItem ? [heroFallbackItem] : []),
+                ...(Array.isArray(hypedItems) ? hypedItems : []),
+              ];
+              const seen = new Set<string>();
+              const unique = combined.filter((m: any) => {
+                const k = String(m?.id ?? m?.title ?? '');
+                if (!k || seen.has(k)) return false;
+                seen.add(k);
+                return true;
               });
-              const source = pool.length > 0 ? pool : (items || []);
-              return source.slice(0, 6).map((m: any) => ({
+              return unique.map((m: any) => ({
                 id: String(m.id ?? m.title),
                 title: String(m.title ?? ''),
                 subtitle: String(m.overview ?? ''),
@@ -2197,6 +2202,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 rtScore: Number(m?.rtScore ?? 0) || undefined,
                 csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
                 year: m?.year,
+                releaseDate: m?.releaseDate || m?.release_date,
                 onOpen: () => openDetails(m),
               })) as HeroMovieSlide[];
             })()}

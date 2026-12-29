@@ -11,6 +11,7 @@ export interface HeroMovieSlide {
   rtScore?: number;
   csScore?: number;
   year?: string | number;
+  releaseDate?: string;
   href?: string;
   onOpen?: () => void;
 }
@@ -27,7 +28,7 @@ interface CombinedSlide {
   title: string;
   subtitle: string;
   image: string;
-  fallbackImage: string;
+  fallbackImage?: string;
   badge: string;
   rtScore?: number;
   csScore?: number;
@@ -37,29 +38,34 @@ interface CombinedSlide {
   onOpen?: () => void;
 }
 
-function resolveEditorialImage(art: EditorialArticle, movies: HeroMovieSlide[]): string {
+function extractMarkdownImage(body?: string): string {
+  if (!body) return '';
+  const m = body.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+  return m?.[1]?.trim() || '';
+}
+
+function resolveEditorialOwnImage(art: EditorialArticle): string {
   const anyArt = art as unknown as {
     cover?: string;
     backdrop?: string;
     image?: string;
-    tmdbIds?: Array<string | number>;
+    heroImage?: string;
+    body?: string;
+    content?: string;
   };
-  const candidates = [anyArt.backdrop, anyArt.cover, anyArt.image]
+  const candidates = [
+    anyArt.backdrop,
+    anyArt.heroImage,
+    anyArt.cover,
+    anyArt.image,
+    extractMarkdownImage(anyArt.body || anyArt.content),
+  ]
     .map((v) => (typeof v === 'string' ? v.trim() : ''))
     .filter(Boolean);
-
-  if (candidates.length > 0) return candidates[0];
-
-  const ids = Array.isArray(anyArt.tmdbIds) ? anyArt.tmdbIds.map(String) : [];
-  if (ids.length > 0) {
-    const matched = movies.find((m) => ids.includes(String(m.id)));
-    if (matched?.image) return matched.image;
-  }
-  return movies[0]?.image || '/og-cinestream.jpg';
+  return candidates[0] || '';
 }
 
-function buildEditorialSlides(articles: EditorialArticle[], movies: HeroMovieSlide[]): CombinedSlide[] {
-  const fallbackMovieImg = movies[0]?.image || '/og-cinestream.jpg';
+function buildEditorialSlides(articles: EditorialArticle[]): CombinedSlide[] {
   return articles.slice(0, 5).map((art) => {
     const anyArt = art as unknown as { excerpt?: string; date?: string };
     return {
@@ -67,8 +73,8 @@ function buildEditorialSlides(articles: EditorialArticle[], movies: HeroMovieSli
       kind: 'editorial' as const,
       title: art.title,
       subtitle: anyArt.excerpt || 'Artículo original en la revista CineStream.',
-      image: resolveEditorialImage(art, movies),
-      fallbackImage: fallbackMovieImg,
+      image: resolveEditorialOwnImage(art),
+      fallbackImage: '',
       badge: 'Editorial · ' + (art.region || 'MX'),
       year: anyArt.date ? String(anyArt.date).slice(0, 4) : undefined,
       href: '/editorial/' + art.slug,
@@ -77,20 +83,61 @@ function buildEditorialSlides(articles: EditorialArticle[], movies: HeroMovieSli
   });
 }
 
+function scoreMovie(m: HeroMovieSlide): number {
+  const rt = Number(m.rtScore ?? 0);
+  const cs = Number(m.csScore ?? 0);
+  return rt + cs * 15;
+}
+
+function isRecentWithinDays(m: HeroMovieSlide, days: number): boolean {
+  const now = Date.now();
+  const maxAgeMs = days * 24 * 60 * 60 * 1000;
+  if (m.releaseDate) {
+    const t = Date.parse(m.releaseDate);
+    if (!Number.isNaN(t)) return now - t <= maxAgeMs && t <= now + 14 * 24 * 60 * 60 * 1000;
+  }
+  const y = Number(m.year ?? 0);
+  if (y > 0) {
+    const currentYear = new Date().getFullYear();
+    return y >= currentYear - Math.max(1, Math.ceil(days / 365));
+  }
+  return false;
+}
+
+function hasGoodScore(m: HeroMovieSlide): boolean {
+  const rt = Number(m.rtScore ?? 0);
+  const cs = Number(m.csScore ?? 0);
+  return rt >= 75 || cs >= 3.8;
+}
+
+export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6): HeroMovieSlide[] {
+  const windows = [90, 180, 365, 1095];
+  for (const days of windows) {
+    const matches = movies
+      .filter((m) => isRecentWithinDays(m, days) && hasGoodScore(m))
+      .sort((a, b) => scoreMovie(b) - scoreMovie(a));
+    if (matches.length >= Math.min(3, limit)) return matches.slice(0, limit);
+  }
+  const scoredFallback = movies
+    .filter((m) => hasGoodScore(m))
+    .sort((a, b) => scoreMovie(b) - scoreMovie(a));
+  return (scoredFallback.length > 0 ? scoredFallback : movies).slice(0, limit);
+}
+
 export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: HeroMixedCarouselProps) {
   const [index, setIndex] = useState(0);
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
   const articles = useMemo(() => getAllArticles(false), []);
 
   const slides = useMemo<CombinedSlide[]>(() => {
-    const fallbackMovieImg = movies[0]?.image || '/og-cinestream.jpg';
-    const movieSlides: CombinedSlide[] = movies.map((m) => ({
+    const curatedMovies = selectFeaturedRecentMovies(movies, 6);
+    const movieSlides: CombinedSlide[] = curatedMovies.map((m) => ({
       key: 'mov-' + m.id,
       kind: 'movie',
       title: m.title,
       subtitle: m.subtitle || 'Destacada en el catálogo de CineStream.',
-      image: m.image || fallbackMovieImg,
-      fallbackImage: m.fallbackImage || fallbackMovieImg,
+      image: m.image,
+      fallbackImage: m.fallbackImage,
       badge: m.badge || 'Mejor reseñada',
       rtScore: m.rtScore,
       csScore: m.csScore,
@@ -99,7 +146,7 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
       onOpen: m.onOpen,
     }));
 
-    const edSlides = buildEditorialSlides(articles, movies);
+    const edSlides = buildEditorialSlides(articles);
     if (edSlides.length === 0) return movieSlides;
 
     const mixed: CombinedSlide[] = [];
@@ -119,7 +166,8 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
 
   if (slides.length === 0) return null;
   const current = slides[index % slides.length];
-  const imgSrc = brokenKeys[current.key] ? current.fallbackImage : current.image;
+  const isBroken = Boolean(brokenKeys[current.key]);
+  const imgSrc = isBroken ? (current.fallbackImage || '') : current.image;
 
   const handlePrimaryClick = () => {
     if (current.kind === 'editorial' && current.slug && onOpenArticle) {
@@ -148,7 +196,7 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
           className="h-full w-full object-cover transition-all duration-500"
         />
       ) : (
-        <div className="h-full w-full bg-gradient-to-br from-zinc-900 via-zinc-950 to-amber-950/40" />
+        <div className="h-full w-full bg-gradient-to-br from-zinc-900 via-neutral-950 to-amber-900/35" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
