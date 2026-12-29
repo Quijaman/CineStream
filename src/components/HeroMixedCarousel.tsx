@@ -80,16 +80,11 @@ function hasGoodScore(m: HeroMovieSlide): boolean {
 }
 
 export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6): HeroMovieSlide[] {
+  const minTarget = Math.min(3, limit);
   const isBlocked = (m: HeroMovieSlide) =>
     /\b(nfl|gameday|ufc|wwe|boxing|live|tonight|special)\b/i.test(String(m.title || ''));
 
-  const hasRtOrCs = (m: HeroMovieSlide) => {
-    const rt = Number(m.rtScore ?? 0);
-    const cs = Number(m.csScore ?? 0);
-    return rt >= 75 || cs >= 3.8;
-  };
-
-  const pool = movies.filter((m) => !isBlocked(m) && hasRtOrCs(m));
+  const pool = movies.filter((m) => !isBlocked(m));
   if (pool.length === 0) return [];
 
   const now = Date.now();
@@ -111,35 +106,64 @@ export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6):
     return rt + cs * 15;
   };
 
-  const pickWindow = (days: number) => {
-    const cutoff = now - days * dayMs;
-    return pool
-      .filter((m) => {
-        const ms = getDateMs(m);
-        return ms > 0 && ms >= cutoff;
-      })
-      .sort((a, b) => {
-        const qDiff = getRtCsScore(b) - getRtCsScore(a);
-        if (Math.abs(qDiff) >= 10) return qDiff;
-        return getDateMs(b) - getDateMs(a);
-      });
+  const hasRtCs = (m: HeroMovieSlide, rtMin: number, csMin: number): boolean => {
+    const rt = Number(m.rtScore ?? 0);
+    const cs = Number(m.csScore ?? 0);
+    return rt >= rtMin || cs >= csMin;
   };
 
-  let selected = pickWindow(180);
-  if (selected.length < limit) {
-    const extra = pickWindow(365).filter((m) => !selected.some((x) => x.id === m.id));
-    selected = [...selected, ...extra];
+  const selected: HeroMovieSlide[] = [];
+  const addFrom = (items: HeroMovieSlide[]) => {
+    for (const item of items) {
+      if (selected.length >= limit) break;
+      if (!selected.some((x) => x.id === item.id)) {
+        selected.push(item);
+      }
+    }
+  };
+
+  const windows = [180, 365, 730, 1825, 36500];
+
+  // 1) Recientes con buena calificación estricta RT/CS, ampliando rango de días
+  for (const days of windows) {
+    const cutoff = now - days * dayMs;
+    const matches = pool
+      .filter((m) => hasRtCs(m, 75, 3.8) && (days === 36500 || getDateMs(m) >= cutoff))
+      .sort((a, b) => {
+        const diff = getRtCsScore(b) - getRtCsScore(a);
+        if (Math.abs(diff) >= 10) return diff;
+        return getDateMs(b) - getDateMs(a);
+      });
+    addFrom(matches);
+    if (selected.length >= limit) return selected.slice(0, limit);
   }
-  if (selected.length < Math.min(4, limit)) {
-    const extra = pickWindow(730).filter((m) => !selected.some((x) => x.id === m.id));
-    selected = [...selected, ...extra];
+
+  // 2) Si aún hay menos de 3, completar con RT/CS moderado (nunca IMDb)
+  if (selected.length < minTarget) {
+    for (const days of [365, 1825, 36500]) {
+      const cutoff = now - days * dayMs;
+      const matches = pool
+        .filter((m) => hasRtCs(m, 60, 3.3) && (days === 36500 || getDateMs(m) >= cutoff))
+        .sort((a, b) => {
+          const diff = getRtCsScore(b) - getRtCsScore(a);
+          if (Math.abs(diff) >= 10) return diff;
+          return getDateMs(b) - getDateMs(a);
+        });
+      addFrom(matches);
+      if (selected.length >= minTarget) break;
+    }
   }
-  if (selected.length < Math.min(3, limit)) {
-    const extra = pickWindow(1460).filter((m) => !selected.some((x) => x.id === m.id));
-    selected = [...selected, ...extra];
-  }
-  if (selected.length === 0) {
-    selected = [...pool].sort((a, b) => getRtCsScore(b) - getRtCsScore(a));
+
+  // 3) Último respaldo: solo títulos con algún score RT o CS (nunca sin ambos)
+  if (selected.length < minTarget) {
+    const anyRtOrCs = pool
+      .filter((m) => hasRtCs(m, 1, 0.1))
+      .sort((a, b) => {
+        const diff = getRtCsScore(b) - getRtCsScore(a);
+        if (Math.abs(diff) >= 10) return diff;
+        return getDateMs(b) - getDateMs(a);
+      });
+    addFrom(anyRtOrCs);
   }
 
   return selected.slice(0, limit);
