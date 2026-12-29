@@ -2186,6 +2186,25 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 ...(Array.isArray(hypedItems) ? hypedItems : []),
               ];
               const rtOverrides = readRtOverrides();
+              const catalogById = new Map<string, any>();
+              for (const src of [items || [], Array.isArray(hypedItems) ? hypedItems : []]) {
+                for (const entry of src) {
+                  if (entry?.id != null) catalogById.set(String(entry.id), entry);
+                }
+              }
+              const resolveRt = (m: any): number => {
+                const hit = catalogById.get(String(m?.id ?? ''));
+                const raw =
+                  m?.rtScore ??
+                  m?.rt_score ??
+                  m?.rottenTomatoes ??
+                  hit?.rtScore ??
+                  hit?.rt_score ??
+                  hit?.rottenTomatoes ??
+                  (m?.certifiedFresh || hit?.certifiedFresh ? 78 : 0);
+                const n = typeof raw === 'string' ? parseFloat(raw.replace('%', '').trim()) : Number(raw);
+                return Number.isFinite(n) && n > 0 ? n : 0;
+              };
               const seen = new Set<string>();
               const unique = combined.filter((m: any) => {
                 const k = String(m?.id ?? m?.title ?? '');
@@ -2200,7 +2219,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 image: String(m.backdrop || m.poster || '/og-cinestream.jpg'),
                 fallbackImage: String(m.poster || m.backdrop || '/og-cinestream.jpg'),
                 badge: Number(m?.rtScore ?? 0) >= 75 ? 'Mejor reseñada' : 'Destacada',
-                rtScore: Number(m?.rtScore ?? m?.rt_score ?? rtOverrides?.[String(m?.id ?? "")]?.rtScore ?? 0) || undefined,
+                rtScore: resolveRt(m) || undefined,
                 csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
                 year: m?.year,
                 releaseDate: m?.releaseDate || m?.release_date,
