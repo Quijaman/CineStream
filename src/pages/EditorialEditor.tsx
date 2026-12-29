@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo, useState } from 'react';
+﻿import { useRef, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   ARTICLE_TEMPLATES,
@@ -95,7 +95,7 @@ export default function EditorialEditor() {
   ) => {
     const el = bodyTextareaRef.current;
     if (!el) {
-      setBody((prev) => ``);
+      setBody((prev) => `${prev}${blockMode ? '\n\n' : ''}${prefix}${placeholder}${suffix}`);
       return;
     }
 
@@ -103,8 +103,8 @@ export default function EditorialEditor() {
     const end = el.selectionEnd ?? body.length;
     const selected = body.slice(start, end) || placeholder;
     const needsGap = blockMode && start > 0 && !body.slice(0, start).endsWith('\n\n');
-    const insertion = ${needsGap ? '\n\n' : ''};
-    const next = ${body.slice(0, start)};
+    const insertion = `${needsGap ? '\n\n' : ''}${prefix}${selected}${suffix}`;
+    const next = `${body.slice(0, start)}${insertion}${body.slice(end)}`;
 
     setBody(next);
     requestAnimationFrame(() => {
@@ -559,14 +559,22 @@ ${body}
             <button
               type="button"
               onClick={() => setEditorTab('write')}
-              className={px-3 py-1 rounded-md font-medium transition }
+              className={`px-3 py-1 rounded-md font-medium transition ${
+                editorTab === 'write'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
             >
               Escribir
             </button>
             <button
               type="button"
               onClick={() => setEditorTab('preview')}
-              className={px-3 py-1 rounded-md font-medium transition }
+              className={`px-3 py-1 rounded-md font-medium transition ${
+                editorTab === 'preview'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
             >
               Vista previa
             </button>
@@ -574,48 +582,18 @@ ${body}
         </div>
 
         <div className="flex flex-wrap gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/80 p-2 text-xs">
-          <button
-            type="button"
-            onClick={() => { setEditorTab('write'); applyFormat('## ', '', 'Subtítulo', true); }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold"
-          >
-            H2
-          </button>
-          <button
-            type="button"
-            onClick={() => { setEditorTab('write'); applyFormat('**', '**', 'negrita'); }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold"
-          >
-            B
-          </button>
-          <button
-            type="button"
-            onClick={() => { setEditorTab('write'); applyFormat('*', '*', 'cursiva'); }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 italic"
-          >
-            I
-          </button>
-          <button
-            type="button"
-            onClick={() => { setEditorTab('write'); applyFormat('- ', '', 'Elemento de lista', true); }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
-          >
-            Lista
-          </button>
-          <button
-            type="button"
-            onClick={() => { setEditorTab('write'); applyFormat('> ', '', 'Cita destacada', true); }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
-          >
-            Cita
-          </button>
+          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('## ', '', 'Subtítulo', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold">H2</button>
+          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('**', '**', 'negrita'); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold">B</button>
+          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('*', '*', 'cursiva'); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 italic">I</button>
+          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('- ', '', 'Elemento de lista', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100">Lista</button>
+          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('> ', '', 'Cita destacada', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100">Cita</button>
           <button
             type="button"
             onClick={() => {
               const url = window.prompt('URL de la imagen (https://...)') || 'https://';
               const alt = window.prompt('Texto alternativo') || 'Imagen';
               setEditorTab('write');
-              applyFormat(![](), '', '', true);
+              applyFormat(`![${alt}](${url})`, '', '', true);
             }}
             className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
           >
@@ -628,7 +606,7 @@ ${body}
               const label = firstFicha?.label || title || 'Ver ficha';
               const url = firstFicha?.url || 'https://www.cinestream.com.mx/ficha/movie-';
               setEditorTab('write');
-              applyFormat([](), '', '', true);
+              applyFormat(`[${label}](${url})`, '', '', true);
             }}
             className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
           >
