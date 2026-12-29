@@ -462,7 +462,6 @@ ${body}
             <span className="text-sm text-zinc-400">Calificación (1–5, de 0.5 en 0.5)</span>
             <select value={String(rating)} onChange={(e) => setRating(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-zinc-100"><option value="1">1 ★</option><option value="1.5">1.5 ★</option><option value="2">2 ★</option><option value="2.5">2.5 ★</option><option value="3">3 ★</option><option value="3.5">3.5 ★</option><option value="4">4 ★</option><option value="4.5">4.5 ★</option><option value="5">5 ★</option></select>
               className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-            />
           </label>
         )}
 
