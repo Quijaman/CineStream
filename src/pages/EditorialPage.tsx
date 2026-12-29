@@ -340,7 +340,7 @@ export default function EditorialPage({
                     alt={activeArticle.title}
                     className="h-full w-full object-cover opacity-55"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t ${isLight ? "from-white via-white/60 to-transparent" : "from-zinc-950 via-zinc-950/50 to-transparent"}" />
+                  <div className={`absolute inset-0 bg-gradient-to-t ${isLight ? "from-white via-white/60 to-transparent" : "from-zinc-950 via-zinc-950/50 to-transparent"}`} />
                 </div>
               )}
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-end gap-4 p-5 -mt-16 sm:-mt-20">
@@ -353,7 +353,7 @@ export default function EditorialPage({
                 )}
                 <div className="flex-1 space-y-2">
                   {activeMedia?.title && (
-                    <p className="text-xs uppercase tracking-wider font-semibold ${isLight ? "text-amber-700" : "text-amber-300"}">
+                    <p className={`text-xs uppercase tracking-wider font-semibold ${isLight ? "text-amber-700" : "text-amber-300"}`}>
                       Ficha vinculada: {activeMedia.title}
                     </p>
                   )}
