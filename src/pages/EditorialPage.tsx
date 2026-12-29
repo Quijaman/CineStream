@@ -222,6 +222,9 @@ export default function EditorialPage({
   onOpenEditor,
 }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
+
+  const articles = useMemo(() => getAllArticles(false), []);
+
   const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
 
   useEffect(() => {
@@ -250,8 +253,6 @@ export default function EditorialPage({
       active = false;
     };
   }, [articles]);
-
-  const articles = useMemo(() => getAllArticles(false), []);
 
   const activeArticle = useMemo(() => {
     if (!activeSlug) return null;
