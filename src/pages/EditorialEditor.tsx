@@ -9,6 +9,7 @@ import {
   ArticleType,
 } from '../types/editorial';
 
+const EDITORIAL_AUTOSAVE_KEY = 'cinestream_editorial_autosave_v1';
 const RATING_STEPS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"] as const;
 
 function sanitizeEditorBody(raw: string): string {
@@ -129,6 +130,7 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
   const [studioMode, setStudioMode] = useState<'split' | 'write' | 'preview'>('split');
   const [fetchingTmdb, setFetchingTmdb] = useState(false);
+  const [autosaveNotice, setAutosaveNotice] = useState<string | null>(null);
   const [tmdbPreview, setTmdbPreview] = useState<{ title?: string; poster?: string | null; backdrop?: string | null } | null>(null);
 
   const applyFormat = (
@@ -440,6 +442,55 @@ ${body}
     ? 'w-full rounded-xl bg-zinc-50 border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-amber-600'
     : 'w-full rounded-xl bg-zinc-950/80 border border-white/15 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-amber-400';
 
+  // Restaurar borrador local al montar (si no se está editando un artículo específico)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(EDITORIAL_AUTOSAVE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        title?: string; slug?: string; type?: ArticleType; region?: ArticleRegion;
+        excerpt?: string; rating?: string; tmdbIds?: string; draft?: boolean;
+        body?: string; links?: ArticleLink[]; updatedAt?: number;
+      };
+      if (!saved || (!saved.title && !saved.body)) return;
+      if (typeof saved.title === "string") setTitle(saved.title);
+      if (typeof saved.slug === "string") setSlug(saved.slug);
+      if (saved.type) setType(saved.type);
+      if (saved.region) setRegion(saved.region);
+      if (typeof saved.excerpt === "string") setExcerpt(saved.excerpt);
+      if (typeof saved.rating === "string") setRating(saved.rating);
+      if (typeof saved.tmdbIds === "string") setTmdbIds(saved.tmdbIds);
+      if (typeof saved.draft === "boolean") setDraft(saved.draft);
+      if (typeof saved.body === "string" && saved.body.trim()) setBody(saved.body);
+      if (Array.isArray(saved.links)) setLinks(saved.links);
+      setAutosaveNotice("Borrador local restaurado");
+    } catch {}
+  }, []);
+
+  // Autoguardado local + respaldo al ocultar/cambiar de ventana
+  useEffect(() => {
+    const persist = () => {
+      try {
+        localStorage.setItem(EDITORIAL_AUTOSAVE_KEY, JSON.stringify({
+          title, slug, type, region, excerpt, rating, tmdbIds, draft, body, links,
+          updatedAt: Date.now(),
+        }));
+        setAutosaveNotice("Guardado local");
+      } catch {}
+    };
+    const timer = window.setTimeout(persist, 600);
+    const onVisibility = () => { if (document.visibilityState === "hidden") persist(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [title, slug, type, region, excerpt, rating, tmdbIds, draft, body, links]);
+
+  const clearLocalDraft = () => {
+    try { localStorage.removeItem(EDITORIAL_AUTOSAVE_KEY); } catch {}
+    setAutosaveNotice("Borrador local limpiado");
+  };
   return (
     <div className={shellCls}>
       <div className="max-w-7xl mx-auto space-y-6">
@@ -456,6 +507,7 @@ ${body}
                 {wordCount} palabras · ~{readMinutes} min de lectura ·{' '}
                 <span className={draft ? 'text-amber-500 font-semibold' : 'text-emerald-500 font-semibold'}>
                   {draft ? 'Borrador (draft: true)' : 'Listo para publicar'}
+                {autosaveNotice && <span className="ml-2 text-emerald-400">· {autosaveNotice}</span>}
                 </span>
               </p>
             </div>
