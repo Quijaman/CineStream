@@ -1951,7 +1951,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 onClick={() => navigateEditorial(isEditorialView ? '/' : '/editorial')}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition shrink-0 touch-manipulation ${
                   isEditorialView
-                    ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+                    ? 'bg-zinc-950 border-zinc-900 text-amber-300 hover:bg-zinc-800 shadow-sm'
                     : btnSubtle
                 }`}
               >
