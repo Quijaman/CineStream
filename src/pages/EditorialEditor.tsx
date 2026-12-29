@@ -581,10 +581,7 @@ ${body}
                 <label className="block text-xs opacity-75 mb-1">Título</label>
                 <input
                   value={title}
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                    if (!slug.trim()) setSlug(slugify(e.target.value));
-                  }}
+                  onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ej. Cliff Booth"
                   className={inputCls}
                 />
@@ -593,12 +590,23 @@ ${body}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs opacity-75 mb-1">Slug</label>
-                  <input
-                    value={slug}
-                    onChange={(e) => setSlug(slugify(e.target.value))}
-                    placeholder="cliff-booth"
-                    className={inputCls}
-                  />
+                  <div className="flex gap-1.5">
+  <input
+    value={slug}
+    onChange={(e) => setSlug(e.target.value)}
+    onBlur={(e) => setSlug(slugify(e.target.value))}
+    placeholder="obsesion-mx"
+    className={inputCls}
+  />
+  <button
+    type="button"
+    onClick={() => setSlug(slugify(title))}
+    title="Generar slug desde el título"
+    className="px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-white/10 text-xs font-semibold shrink-0"
+  >
+    Auto
+  </button>
+</div>
                 </div>
                 <div>
                   <label className="block text-xs opacity-75 mb-1">IDs TMDB</label>
