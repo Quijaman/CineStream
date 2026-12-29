@@ -75,6 +75,7 @@ function parseFrontmatterToForm(raw: string, fallbackSlug: string) {
 }
 
 export default function EditorialEditor() {
+const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as const;
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [type, setType] = useState<ArticleType>('review');
@@ -121,6 +122,7 @@ export default function EditorialEditor() {
   const [copied, setCopied] = useState(false);
 
   const [publishing, setPublishing] = useState(false);
+  const [fetchingTmdb, setFetchingTmdb] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
 
