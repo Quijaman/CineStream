@@ -191,7 +191,8 @@ function MarkdownBody({ content, isLight = false }: { content: string; isLight?:
             </h3>
           );
         }
-        if (block === '##') return null;
+        const trimmedBlock = block.trim();
+        if (!trimmedBlock || trimmedBlock === '##' || trimmedBlock === '>') return null;
         if (block.startsWith('## ')) {
           return (
             <h2
@@ -419,7 +420,7 @@ export default function EditorialPage({
           <p className="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold">
             Revista CineStream
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <h1 className={`text-3xl sm:text-4xl font-bold tracking-tight ${isLight ? "text-zinc-950" : "text-white"}`}>
             Editorial
           </h1>
           <p className="text-sm sm:text-base text-zinc-400 max-w-2xl">
