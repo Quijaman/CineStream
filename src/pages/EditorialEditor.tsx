@@ -1,4 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import {
   ARTICLE_TEMPLATES,
   ARTICLE_TYPE_LABELS,
@@ -32,6 +33,10 @@ export default function EditorialEditor() {
   const [linkUrl, setLinkUrl] = useState('');
   const [linkKind, setLinkKind] = useState<ArticleLink['kind']>('ficha');
   const [copied, setCopied] = useState(false);
+
+  const [publishing, setPublishing] = useState(false);
+  const [publishMessage, setPublishMessage] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState(false);
 
   const finalSlug = slug.trim() || slugify(title) || 'nuevo-articulo';
   const today = new Date().toISOString().slice(0, 10);
@@ -112,6 +117,58 @@ ${body}
     a.download = `${finalSlug}.md`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePublishToGitHub = async () => {
+    if (!title.trim()) {
+      setPublishError(true);
+      setPublishMessage('Escribe un título antes de publicar.');
+      return;
+    }
+
+    setPublishing(true);
+    setPublishMessage(null);
+    setPublishError(false);
+
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        const accessToken = data.session?.access_token;
+        if (accessToken) {
+          headers.Authorization = `Bearer ${accessToken}`;
+        }
+      }
+
+      const res = await fetch('/api/editorial-publish', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          slug: finalSlug,
+          markdown,
+          message: `Editorial: ${draft ? 'borrador' : 'publicar'} ${finalSlug}`,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setPublishError(true);
+        setPublishMessage(`Error: ${data.error || 'No se pudo publicar.'}`);
+      } else {
+        setPublishError(false);
+        setPublishMessage(
+          `${data.updated ? 'Actualizado' : 'Publicado'} en GitHub (${data.path}). Vercel disparará el deploy en unos segundos.`
+        );
+      }
+    } catch {
+      setPublishError(true);
+      setPublishMessage('Error de red al conectar con /api/editorial-publish.');
+    } finally {
+      setPublishing(false);
+    }
   };
 
   return (
@@ -311,7 +368,28 @@ ${body}
         >
           Descargar {finalSlug}.md
         </button>
+
+        <button
+          type="button"
+          disabled={publishing}
+          onClick={handlePublishToGitHub}
+          className="px-4 py-2 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-sm font-semibold text-zinc-950"
+        >
+          {publishing ? 'Publicando...' : 'Publicar en GitHub'}
+        </button>
       </div>
+
+      {publishMessage && (
+        <p
+          className={`text-sm rounded px-3 py-2 border ${
+            publishError
+              ? 'bg-red-950/60 border-red-800 text-red-200'
+              : 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
+          }`}
+        >
+          {publishMessage}
+        </p>
+      )}
     </div>
   );
 }
