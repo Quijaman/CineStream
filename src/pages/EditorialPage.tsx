@@ -81,26 +81,28 @@ async function fetchTmdbMeta(tmdbId: number, region = 'MX'): Promise<TmdbMediaMe
 }
 
 
-function useIsLightTheme(): boolean {
-  const [isLight, setIsLight] = useState<boolean>(() => {
-    if (typeof document === 'undefined') return false;
-    const root = document.documentElement;
-    return root.classList.contains('light') || root.dataset.theme === 'light';
+function resolveIsLightTheme(themeProp?: 'light' | 'dark'): boolean {
+  if (themeProp === 'light') return true;
+  if (themeProp === 'dark') return false;
+  if (typeof window !== 'undefined') {
+    try {
+      const mode = localStorage.getItem('cinestream_theme_mode');
+      const val = localStorage.getItem('cinestream_theme_value');
+      if (mode === 'manual' && (val === 'light' || val === 'dark')) {
+        return val === 'light';
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  const html = document.documentElement;
+  const body = document.body;
+  return [html, body].some((el) => {
+    if (!el) return false;
+    const t = (el.getAttribute('data-theme') || el.getAttribute('data-color-mode') || '').toLowerCase();
+    return t === 'light' || el.classList.contains('light') || el.classList.contains('theme-light');
   });
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    const sync = () => {
-      setIsLight(root.classList.contains('light') || root.dataset.theme === 'light');
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return isLight;
 }
 
 const FILTER_TYPES: Array<'all' | ArticleType> = [
@@ -193,7 +195,7 @@ function MarkdownBody({ content }: { content: string }) {
           return (
             <h2
               key={i}
-              className="text-xl sm:text-2xl font-bold text-white pt-4 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-1.5"
+              className="text-xl sm:text-2xl font-bold text-white pt-4 border-b border-white/10 pb-1.5"
             >
               {renderInline(block.slice(3))}
             </h2>
@@ -244,10 +246,11 @@ export default function EditorialPage({
   activeSlug,
   onSelectSlug,
   onOpenEditor,
+  theme,
 }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
 
-  const isLight = useIsLightTheme();
+  const isLight = resolveIsLightTheme(theme);
   const articles = useMemo(() => getAllArticles(false), []);
 
   const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
@@ -291,8 +294,9 @@ export default function EditorialPage({
 
   if (activeArticle) {
     return (
-      <article className={`max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-4">
+      <div className={`min-h-screen transition-colors ${isLight ? "bg-zinc-50 text-zinc-900" : "bg-[#09090b] text-zinc-100"}`}>
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <button
             type="button"
             onClick={() => onSelectSlug(null)}
@@ -327,7 +331,7 @@ export default function EditorialPage({
           if (!heroImg && !posterImg && !fichaHref) return null;
 
           return (
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 ${isLight ? "bg-white border-zinc-200" : "bg-zinc-900/90 border-white/10"}">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/90">
               {heroImg && (
                 <div className="relative h-56 sm:h-72 w-full">
                   <img
@@ -382,7 +386,7 @@ export default function EditorialPage({
         </div>
 
         {activeArticle.links && activeArticle.links.length > 0 && (
-          <section className="rounded-2xl ${isLight ? "bg-white border-zinc-200 text-zinc-800" : "bg-zinc-900/60 border-white/10 text-zinc-100"} border rounded-2xl p-5 space-y-3">
+          <section className="rounded-2xl bg-zinc-900/60 border border-white/10 p-5 space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
               Enlaces relacionados
             </h3>
@@ -402,12 +406,14 @@ export default function EditorialPage({
           </section>
         )}
       </article>
+      </div>
     );
   }
 
   return (
-    <section className={`max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-8 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-6">
+    <div className={`min-h-screen transition-colors ${isLight ? "bg-zinc-50 text-zinc-900" : "bg-[#09090b] text-zinc-100"}`}>
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
         <div className="space-y-1.5">
           <p className="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold">
             Revista CineStream
@@ -443,7 +449,7 @@ export default function EditorialPage({
               className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition ${
                 active
                   ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                  : '${isLight ? "bg-white text-zinc-700 border-zinc-300 hover:border-zinc-400 hover:text-zinc-950" : "bg-zinc-900/80 text-zinc-300 border-white/10 hover:border-white/25 hover:text-white"}'
+                  : 'bg-zinc-900/80 text-zinc-300 border-white/10 hover:border-white/25 hover:text-white'
               }`}
             >
               {label}
@@ -453,20 +459,13 @@ export default function EditorialPage({
       </div>
 
       {filteredArticles.length === 0 ? (
-        <div
-          className={`rounded-2xl border p-10 text-center space-y-2 ${
-            isLight
-              ? 'border-zinc-200 bg-white text-zinc-700'
-              : 'border-white/10 bg-zinc-900/60 text-zinc-200'
-          }`}
-        >
-          <p className="text-base font-medium">
+        <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-10 text-center space-y-2">
+          <p className="text-base font-medium text-zinc-200">
             Todavía no hay artículos publicados en esta categoría.
           </p>
-          <p className={`text-sm ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-            {onOpenEditor
-              ? 'Publica un artículo con draft: false desde el editor y espera el despliegue.'
-              : 'Explora la pestaña Todos o vuelve al catálogo para descubrir más títulos.'}
+          <p className="text-sm text-zinc-400">
+            Revisa en <code className="text-amber-300">/admin/editor</code> que el artículo tenga{' '}
+            <code className="text-amber-300">draft: false</code> y que el deploy de Vercel haya terminado.
           </p>
         </div>
       ) : (
@@ -486,7 +485,7 @@ export default function EditorialPage({
                   extractFirstMarkdownImage(article.body);
                 if (!cardCover) return null;
                 return (
-                  <div className="-mx-5 -mt-5 mb-3 h-40 overflow-hidden rounded-t-2xl border-b ${isLight ? "border-zinc-200" : "border-white/10"} bg-zinc-950">
+                  <div className="-mx-5 -mt-5 mb-3 h-40 overflow-hidden rounded-t-2xl border-b border-white/10 bg-zinc-950">
                     <img
                       src={cardCover}
                       alt={article.title}
@@ -525,5 +524,6 @@ export default function EditorialPage({
         </div>
       )}
     </section>
+    </div>
   );
 }
