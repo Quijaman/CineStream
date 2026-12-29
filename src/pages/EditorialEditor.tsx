@@ -1,12 +1,50 @@
 ﻿import { useRef, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
+
   ARTICLE_TEMPLATES,
   ARTICLE_TYPE_LABELS,
   ArticleLink,
   ArticleRegion,
   ArticleType,
 } from '../types/editorial';
+
+const RATING_STEPS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"] as const;
+
+function sanitizeEditorBody(raw: string): string {
+  return raw
+    .replace(/^>\s*$/gm, "")
+    .replace(/^#{1,6}\s*$/gm, "")
+    .replace(/Escribe aquí tu contexto inicial\.?/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function WysiwygPreview({ markdown, isLight }: { markdown: string; isLight: boolean }) {
+  const clean = sanitizeEditorBody(markdown);
+  const blocks = clean ? clean.split(/\n{2,}/) : [];
+  if (blocks.length === 0) {
+    return <p className="text-sm opacity-70">Escribe o inserta un bloque para ver la vista previa.</p>;
+  }
+  return (
+    <div className={isLight ? "space-y-4 text-zinc-800 leading-relaxed" : "space-y-4 text-zinc-200 leading-relaxed"}>
+      {blocks.map((block, idx) => {
+        const t = block.trim();
+        if (!t || /^#{1,6}$/.test(t) || t === ">") return null;
+        if (t.startsWith("### ")) return <h3 key={idx} className={isLight ? "text-lg font-semibold text-amber-800 pt-2" : "text-lg font-semibold text-amber-300 pt-2"}>{t.slice(4).replace(/\*\*/g, "")}</h3>;
+        if (t.startsWith("## ")) return <h2 key={idx} className={isLight ? "text-xl font-bold text-zinc-950 border-b border-zinc-200 pb-1 pt-3" : "text-xl font-bold text-white border-b border-zinc-800 pb-1 pt-3"}>{t.slice(3).replace(/\*\*/g, "")}</h2>;
+        if (t.startsWith("# ")) return <h1 key={idx} className={isLight ? "text-2xl font-bold text-zinc-950 pt-2" : "text-2xl font-bold text-white pt-2"}>{t.slice(2).replace(/\*\*/g, "")}</h1>;
+        if (t.startsWith("> ")) return <blockquote key={idx} className={isLight ? "border-l-4 border-amber-600 bg-amber-50 px-4 py-2.5 rounded-r-lg italic text-zinc-800" : "border-l-4 border-amber-400 bg-zinc-800/80 px-4 py-2.5 rounded-r-lg italic text-zinc-100"}>{t.slice(2).replace(/\*\*/g, "")}</blockquote>;
+        const lines = t.split("\n");
+        if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
+          return <ul key={idx} className="list-disc pl-6 space-y-1">{lines.map((l, i) => <li key={i}>{l.trim().replace(/^[-*]\s+/, "")}</li>)}</ul>;
+        }
+        return <p key={idx}>{t}</p>;
+      })}
+    </div>
+  );
+}
+
 
 interface RemoteArticle {
   slug: string;
@@ -75,6 +113,8 @@ function parseFrontmatterToForm(raw: string, fallbackSlug: string) {
 }
 
 export default function EditorialEditor() {
+  const theme = (typeof document !== 'undefined' && document.documentElement.classList.contains('light') ? 'light' : 'dark') as 'light' | 'dark';
+  const onClose: (() => void) | undefined = undefined;
 const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as const;
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -715,7 +755,7 @@ ${body}
                 </h2>
                 <button
                   type="button"
-                  onClick={fetchRemoteArticles}
+                  onClick={loadArticles}
                   className="text-xs text-amber-300 hover:underline"
                 >
                   {loadingList ? 'Cargando...' : 'Actualizar'}
