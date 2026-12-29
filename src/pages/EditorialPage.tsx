@@ -40,19 +40,17 @@ const STORAGE_PREFIX = 'cinestream_tmdb_meta_v1:';
 
 const FILTER_TYPES: Array<{ id: 'all' | ArticleType; label: string }> = [
   { id: 'all', label: 'Todos' },
-  { id: 'review', label: 'Reseña' },
-  { id: 'list', label: 'Lista curada' },
-  { id: 'guide', label: 'Guía de streaming' },
-  { id: 'radar', label: 'Radar / Estrenos' },
-  { id: 'opinion', label: 'Opinión / Ensayo' },
+  { id: 'review' as ArticleType, label: 'Reseña' },
+  { id: 'list' as ArticleType, label: 'Lista curada' },
+  { id: 'guide' as ArticleType, label: 'Guía de streaming' },
+  { id: 'radar' as ArticleType, label: 'Radar / Estrenos' },
 ];
 
-const TYPE_LABELS: Record<ArticleType, string> = {
+const TYPE_LABELS: Partial<Record<ArticleType, string>> & Record<string, string> = {
   review: 'Reseña',
   list: 'Lista curada',
   guide: 'Guía de streaming',
   radar: 'Radar / Estrenos',
-  opinion: 'Opinión / Ensayo',
 };
 
 function resolveIsLight(theme?: 'light' | 'dark'): boolean {
