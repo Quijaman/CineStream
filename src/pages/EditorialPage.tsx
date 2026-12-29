@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getAllArticles } from '../lib/editorial';
 import { ARTICLE_TYPE_LABELS, ArticleType } from '../types/editorial';
 
@@ -6,6 +6,77 @@ interface EditorialPageProps {
   activeSlug?: string | null;
   onSelectSlug: (slug: string | null) => void;
   onOpenEditor?: () => void;
+}
+
+
+interface TmdbMediaMeta {
+  posterPath: string | null;
+  backdropPath: string | null;
+  title?: string;
+  voteAverage?: number;
+}
+
+const tmdbCache = new Map<string, TmdbMediaMeta>();
+const STORAGE_PREFIX = 'cinestream_tmdb_meta_v1:';
+
+function readCachedTmdb(key: string): TmdbMediaMeta | null {
+  if (tmdbCache.has(key)) return tmdbCache.get(key) ?? null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_PREFIX + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as TmdbMediaMeta;
+    tmdbCache.set(key, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedTmdb(key: string, value: TmdbMediaMeta): void {
+  tmdbCache.set(key, value);
+  try {
+    sessionStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function extractFirstMarkdownImage(body: string): string | null {
+  const m = body.match(/!\[[^\]]*\]\(([^)]+)\)/);
+  return m?.[1]?.trim() || null;
+}
+
+function toTmdbImageUrl(path: string | null | undefined, size: 'w500' | 'w780' | 'w1280' = 'w780'): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return `https://image.tmdb.org/t/p/${size}${clean}`;
+}
+
+async function fetchTmdbMeta(tmdbId: number, region = 'MX'): Promise<TmdbMediaMeta> {
+  const key = `movie:${tmdbId}:${region}`;
+  const cached = readCachedTmdb(key);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(
+      `/api/details?id=${encodeURIComponent(String(tmdbId))}&mediaType=movie&region=${encodeURIComponent(region)}`
+    );
+    if (!res.ok) throw new Error('details failed');
+    const data = await res.json();
+    const meta: TmdbMediaMeta = {
+      posterPath: data?.poster_path ?? null,
+      backdropPath: data?.backdrop_path ?? null,
+      title: typeof data?.title === 'string' ? data.title : undefined,
+      voteAverage: typeof data?.vote_average === 'number' ? data.vote_average : undefined,
+    };
+    writeCachedTmdb(key, meta);
+    return meta;
+  } catch {
+    const fallback: TmdbMediaMeta = { posterPath: null, backdropPath: null };
+    writeCachedTmdb(key, fallback);
+    return fallback;
+  }
 }
 
 const FILTER_TYPES: Array<'all' | ArticleType> = [
@@ -151,6 +222,34 @@ export default function EditorialPage({
   onOpenEditor,
 }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
+  const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
+
+  useEffect(() => {
+    let active = true;
+    const targets = articles.filter((a) => Array.isArray(a.tmdbIds) && a.tmdbIds.length > 0);
+    if (targets.length === 0) return;
+
+    Promise.all(
+      targets.map(async (article) => {
+        const id = article.tmdbIds![0];
+        const meta = await fetchTmdbMeta(id, article.region || 'MX');
+        return [article.slug, meta] as const;
+      })
+    ).then((entries) => {
+      if (!active) return;
+      setMediaBySlug((prev) => {
+        const next = { ...prev };
+        for (const [slug, meta] of entries) {
+          next[slug] = meta;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [articles]);
 
   const articles = useMemo(() => getAllArticles(false), []);
 
@@ -189,7 +288,59 @@ export default function EditorialPage({
           </div>
         </div>
 
-        <header className="space-y-3">
+                {(() => {
+          const activeMedia = mediaBySlug[activeArticle.slug];
+          const heroImg =
+            toTmdbImageUrl(activeMedia?.backdropPath, 'w1280') ||
+            toTmdbImageUrl(activeMedia?.posterPath, 'w780') ||
+            extractFirstMarkdownImage(activeArticle.body);
+          const posterImg = toTmdbImageUrl(activeMedia?.posterPath, 'w500');
+          const primaryId = activeArticle.tmdbIds?.[0];
+          const fichaHref = primaryId ? `/ficha/movie-${primaryId}` : null;
+
+          if (!heroImg && !posterImg && !fichaHref) return null;
+
+          return (
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/90">
+              {heroImg && (
+                <div className="relative h-56 sm:h-72 w-full">
+                  <img
+                    src={heroImg}
+                    alt={activeArticle.title}
+                    className="h-full w-full object-cover opacity-55"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-transparent" />
+                </div>
+              )}
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-end gap-4 p-5 -mt-16 sm:-mt-20">
+                {posterImg && (
+                  <img
+                    src={posterImg}
+                    alt={activeMedia?.title || activeArticle.title}
+                    className="w-24 sm:w-28 rounded-xl border border-white/15 shadow-2xl object-cover shrink-0"
+                  />
+                )}
+                <div className="flex-1 space-y-2">
+                  {activeMedia?.title && (
+                    <p className="text-xs uppercase tracking-wider text-amber-300 font-semibold">
+                      Ficha vinculada: {activeMedia.title}
+                    </p>
+                  )}
+                  {fichaHref && (
+                    <a
+                      href={fichaHref}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition"
+                    >
+                      Ver ficha en CineStream ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+<header className="space-y-3">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
             {activeArticle.title}
           </h1>
@@ -294,7 +445,26 @@ export default function EditorialPage({
               onClick={() => onSelectSlug(article.slug)}
               className="text-left group rounded-2xl border border-white/10 bg-zinc-900/75 hover:bg-zinc-900 hover:border-amber-400/40 p-5 flex flex-col justify-between gap-4 transition"
             >
-              <div className="space-y-2.5">
+                            {(() => {
+                const media = mediaBySlug[article.slug];
+                const cardCover =
+                  toTmdbImageUrl(media?.backdropPath, 'w780') ||
+                  toTmdbImageUrl(media?.posterPath, 'w500') ||
+                  extractFirstMarkdownImage(article.body);
+                if (!cardCover) return null;
+                return (
+                  <div className="-mx-5 -mt-5 mb-3 h-40 overflow-hidden rounded-t-2xl border-b border-white/10 bg-zinc-950">
+                    <img
+                      src={cardCover}
+                      alt={article.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover group-hover:scale-[1.03] transition duration-300"
+                    />
+                  </div>
+                );
+              })()}
+
+<div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
                   <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-amber-300">
                     {ARTICLE_TYPE_LABELS[article.type] ?? article.category}
