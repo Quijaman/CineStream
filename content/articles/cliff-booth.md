@@ -1,16 +1,17 @@
 ---
-title: "Cliff Booth"
+title: "Las Nuevas Desventuras de Cliff Booth"
 slug: "cliff-booth"
 type: "review"
 region: "GLOBAL"
 category: "Reseña"
 date: "2026-12-29"
-excerpt: "Una mas de tarantino?"
+excerpt: "¿Una mas de Tarantino?"
 rating: 4
 tmdbIds: [1457866]
 links: []
-draft: false
+draft: true
 ---
+
 
 
 ## **Cliff Both**
@@ -37,4 +38,5 @@ Escribe aquí tu contexto inicial.
 ## Veredicto
 
 Conclusión final y para quién sí vale la pena.
+
 
