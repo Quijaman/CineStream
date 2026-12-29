@@ -87,8 +87,9 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [body, setBody] = useState(ARTICLE_TEMPLATES.review);
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
-  const [layoutMode, setLayoutMode] = useState<'tabs' | 'split'>('split');
+  const [studioMode, setStudioMode] = useState<'split' | 'write' | 'preview'>('split');
   const [fetchingTmdb, setFetchingTmdb] = useState(false);
+  const [tmdbPreview, setTmdbPreview] = useState<{ title?: string; poster?: string | null; backdrop?: string | null } | null>(null);
 
   const applyFormat = (
     prefix: string,
@@ -124,6 +125,7 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [copied, setCopied] = useState(false);
 
   const [publishing, setPublishing] = useState(false);
+  const [fetchingTmdb, setFetchingTmdb] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
 
@@ -293,28 +295,33 @@ ${body}
     URL.revokeObjectURL(url);
   };
 
-  const autofillTmdbFicha = async () => {
+  const handleTmdbAutofill = async () => {
     const id = tmdbIds.split(/[\s,]+/).map((x) => x.trim()).find((x) => /^\d+$/.test(x));
     if (!id) {
       setPublishError(true);
-      setPublishMessage('Ingresa primero un ID numérico de TMDB.');
+      setPublishMessage("Ingresa un ID numérico de TMDB primero.");
       return;
     }
     setFetchingTmdb(true);
     setPublishError(false);
     try {
-      const res = await fetch('/api/details?id=' + encodeURIComponent(id) + '&mediaType=movie&region=' + encodeURIComponent(region || 'MX'));
-      if (!res.ok) throw new Error('No se pudo consultar TMDB');
+      const res = await fetch("/api/details?id=" + encodeURIComponent(id) + "&mediaType=movie&region=" + encodeURIComponent(region || "MX"));
+      if (!res.ok) throw new Error("No se pudo consultar TMDB");
       const data = await res.json();
-      const fetchedTitle = typeof data?.title === 'string' ? data.title.trim() : '';
+      const fetchedTitle = typeof data?.title === "string" ? data.title.trim() : "";
       if (fetchedTitle && !title.trim()) setTitle(fetchedTitle);
-      const href = '/ficha/movie-' + id;
+      setTmdbPreview({
+        title: fetchedTitle || ("TMDB #" + id),
+        poster: data?.poster_path ? "https://image.tmdb.org/t/p/w342" + data.poster_path : null,
+        backdrop: data?.backdrop_path ? "https://image.tmdb.org/t/p/w780" + data.backdrop_path : null,
+      });
+      const href = "/ficha/movie-" + id;
       const label = fetchedTitle || ("Ficha TMDB " + id);
       setLinks((prev) => (prev.some((l) => l.url === href) ? prev : [...prev, { label, url: href, kind: "ficha" }]));
-      setPublishMessage('Ficha vinculada: ' + label);
-    } catch (e) {
+      setPublishMessage("Ficha vinculada: " + label);
+    } catch (err) {
       setPublishError(true);
-      setPublishMessage(e instanceof Error ? e.message : 'Error consultando TMDB');
+      setPublishMessage(err instanceof Error ? err.message : "Error al consultar TMDB");
     } finally {
       setFetchingTmdb(false);
     }
@@ -362,341 +369,430 @@ ${body}
     }
   };
 
+  const isLight = theme === 'light';
+  const wordCount = useMemo(() => {
+    const clean = sanitizeEditorBody(body);
+    return clean ? clean.split(/\s+/).filter(Boolean).length : 0;
+  }, [body]);
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  const hasPlaceholders = /Escribe aquí tu contexto inicial|^>\s*$|^#{1,6}\s*$/m.test(body);
+
+  const shellCls = isLight
+    ? 'min-h-screen bg-[#f6f5f2] text-zinc-900 pt-24 pb-16 px-4 sm:px-6'
+    : 'min-h-screen bg-[#09090b] text-zinc-100 pt-24 pb-16 px-4 sm:px-6';
+  const panelCls = isLight
+    ? 'rounded-2xl bg-white border border-zinc-200 shadow-sm p-5 space-y-4'
+    : 'rounded-2xl bg-zinc-900/85 border border-white/10 shadow-xl p-5 space-y-4';
+  const inputCls = isLight
+    ? 'w-full rounded-xl bg-zinc-50 border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-amber-600'
+    : 'w-full rounded-xl bg-zinc-950/80 border border-white/15 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-amber-400';
+
   return (
-    <div className="max-w-5xl mx-auto p-6 text-zinc-100 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Editor Editorial — CineStream</h1>
-        <button
-          type="button"
-          onClick={loadArticles}
-          disabled={loadingList}
-          className="px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-sm"
-        >
-          {loadingList ? 'Cargando...' : 'Actualizar lista GitHub'}
-        </button>
-      </div>
-
-      <section className="bg-zinc-900/60 border border-zinc-800 rounded p-4 space-y-3">
-        <h2 className="font-semibold">Artículos en GitHub (`content/articles/`)</h2>
-        {articles.length === 0 ? (
-          <p className="text-sm text-zinc-400">
-            {loadingList ? 'Cargando artículos...' : 'No hay artículos listados o aún no cargan.'}
-          </p>
-        ) : (
-          <ul className="divide-y divide-zinc-800">
-            {articles.map((item) => (
-              <li
-                key={item.path}
-                className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm"
-              >
-                <div>
-                  <span className="font-medium text-zinc-100">{item.title}</span>{' '}
-                  <span className="text-zinc-400">({item.slug})</span>
-                  {item.draft && (
-                    <span className="ml-2 text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                      Borrador
-                    </span>
-                  )}
-                  {item.date && (
-                    <span className="ml-2 text-xs text-zinc-500">{item.date}</span>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleEditArticle(item)}
-                    className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs font-medium"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deletingSlug === item.slug}
-                    onClick={() => handleDeleteArticle(item)}
-                    className="px-3 py-1 rounded bg-red-700 hover:bg-red-600 disabled:opacity-50 text-xs font-medium"
-                  >
-                    {deletingSlug === item.slug ? 'Eliminando...' : 'Eliminar'}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-400">Tipo de artículo</span>
-          <select
-            value={type}
-            onChange={(e) => handleTypeChange(e.target.value as ArticleType)}
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          >
-            {Object.entries(ARTICLE_TYPE_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-400">Región</span>
-          <select
-            value={region}
-            onChange={(e) => setRegion(e.target.value as ArticleRegion)}
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          >
-            <option value="MX">MX</option>
-            <option value="US">US</option>
-            <option value="ES">ES</option>
-            <option value="GLOBAL">GLOBAL</option>
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1 md:col-span-2">
-          <span className="text-sm text-zinc-400">Título</span>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ej. 7 películas de terror psicológico escondidas en Prime Video MX"
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-400">Slug (opcional)</span>
-          <input
-            type="text"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder={finalSlug}
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-zinc-400">IDs de TMDB (separados por coma)</span>
-          <input
-            type="text"
-            value={tmdbIds}
-            onChange={(e) => setTmdbIds(e.target.value)}
-            placeholder="Ej. 550, 157336"
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          />
-        </label>
-
-        {type === 'review' && (
-          <label className="flex flex-col gap-1">
-            <span className="text-sm text-zinc-400">Calificación (1–5, de 0.5 en 0.5)</span>
-            <select value={String(rating)} onChange={(e) => setRating(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-zinc-100"><option value="1">1 ★</option><option value="1.5">1.5 ★</option><option value="2">2 ★</option><option value="2.5">2.5 ★</option><option value="3">3 ★</option><option value="3.5">3.5 ★</option><option value="4">4 ★</option><option value="4.5">4.5 ★</option><option value="5">5 ★</option></select></label>
-        )}
-
-        <label className="flex flex-col gap-1 md:col-span-2">
-          <span className="text-sm text-zinc-400">Resumen / Excerpt (para SEO y cards)</span>
-          <textarea
-            rows={2}
-            value={excerpt}
-            onChange={(e) => setExcerpt(e.target.value)}
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2"
-          />
-        </label>
-      </div>
-
-      <section className="bg-zinc-900/60 border border-zinc-800 rounded p-4 space-y-3">
-        <h2 className="font-semibold">Enlaces (fichas, streaming, afiliados)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-          <input
-            type="text"
-            value={linkLabel}
-            onChange={(e) => setLinkLabel(e.target.value)}
-            placeholder="Texto del enlace"
-            className="bg-zinc-950 border border-zinc-700 rounded px-3 py-2"
-          />
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://..."
-            className="bg-zinc-950 border border-zinc-700 rounded px-3 py-2 md:col-span-2"
-          />
-          <select
-            value={linkKind}
-            onChange={(e) => setLinkKind(e.target.value as ArticleLink['kind'])}
-            className="bg-zinc-950 border border-zinc-700 rounded px-3 py-2"
-          >
-            <option value="ficha">Ficha CineStream</option>
-            <option value="streaming">Streaming</option>
-            <option value="affiliate">Afiliado (Amazon)</option>
-            <option value="external">Externo</option>
-          </select>
-        </div>
-        <button
-          type="button"
-          onClick={handleAddLink}
-          className="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500 text-sm font-medium"
-        >
-          Agregar enlace
-        </button>
-
-        {links.length > 0 && (
-          <ul className="space-y-2 pt-2">
-            {links.map((l, idx) => (
-              <li
-                key={`${l.url}-${idx}`}
-                className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm"
-              >
-                <span>
-                  <strong className="text-blue-400">[{l.kind}]</strong> {l.label} —{' '}
-                  <span className="text-zinc-400">{l.url}</span>
+    <div className={shellCls}>
+      <div className="max-w-7xl mx-auto space-y-6">
+        <header className={panelCls}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-500">
+                Estudio Editorial WYSIWYG
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                {title.trim() || 'Nuevo artículo editorial'}
+              </h1>
+              <p className="text-xs opacity-75">
+                {wordCount} palabras · ~{readMinutes} min de lectura ·{' '}
+                <span className={draft ? 'text-amber-500 font-semibold' : 'text-emerald-500 font-semibold'}>
+                  {draft ? 'Borrador (draft: true)' : 'Listo para publicar'}
                 </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => insertLinkInBody(l)}
-                    className="text-xs px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700"
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(['split', 'write', 'preview'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => {
+                    setStudioMode(mode);
+                    if (mode === 'preview') setEditorTab('preview');
+                    if (mode === 'write') setEditorTab('write');
+                  }}
+                  className={
+                    studioMode === mode
+                      ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-400 text-zinc-950'
+                      : isLight
+                        ? 'px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-300'
+                        : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-800 text-zinc-200 border border-white/10'
+                  }
+                >
+                  {mode === 'split' ? 'Dividido' : mode === 'write' ? 'Escribir' : 'Vista previa'}
+                </button>
+              ))}
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium border border-zinc-500/40"
+                >
+                  Cerrar
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10 text-xs">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draft}
+                onChange={(e) => setDraft(e.target.checked)}
+                className="rounded accent-amber-400"
+              />
+              <span>Guardar como borrador (draft: true)</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setBody((prev) => sanitizeEditorBody(prev))}
+              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-amber-300 border border-zinc-700 hover:bg-zinc-700"
+            >
+              Limpiar Markdown
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-500"
+            >
+              {copied ? 'Copiado ✓' : 'Copiar Markdown'}
+            </button>
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={handlePublishToGitHub}
+              className="px-4 py-1.5 rounded-lg bg-amber-400 text-zinc-950 font-semibold hover:bg-amber-300 disabled:opacity-50"
+            >
+              {publishing ? 'Publicando...' : 'Publicar en GitHub'}
+            </button>
+          </div>
+
+          {publishMessage && (
+            <div
+              className={
+                publishError
+                  ? 'rounded-xl px-4 py-2.5 text-sm bg-rose-500/15 border border-rose-500/40 text-rose-300'
+                  : 'rounded-xl px-4 py-2.5 text-sm bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
+              }
+            >
+              {publishMessage}
+            </div>
+          )}
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <aside className="lg:col-span-4 space-y-5">
+            <section className={panelCls}>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-400">
+                Ficha y metadatos
+              </h2>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs opacity-75 mb-1">Tipo</label>
+                  <select
+                    value={type}
+                    onChange={(e) => handleTypeChange(e.target.value as ArticleType)}
+                    className={inputCls}
                   >
-                    Insertar en texto
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLink(idx)}
-                    className="text-xs px-2 py-1 rounded bg-red-900/60 hover:bg-red-800"
-                  >
-                    Quitar
-                  </button>
+                    {Object.entries(ARTICLE_TYPE_LABELS).map(([k, lbl]) => (
+                      <option key={k} value={k}>
+                        {lbl}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                <div>
+                  <label className="block text-xs opacity-75 mb-1">Región</label>
+                  <select
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value as ArticleRegion)}
+                    className={inputCls}
+                  >
+                    <option value="MX">MX</option>
+                    <option value="GLOBAL">GLOBAL</option>
+                    <option value="US">US</option>
+                    <option value="ES">ES</option>
+                  </select>
+                </div>
+              </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-zinc-400">Contenido (Markdown)</span>
-          <div className="inline-flex rounded-lg border border-zinc-700 bg-zinc-900 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setEditorTab('write')}
-              className={`px-3 py-1 rounded-md font-medium transition ${
-                editorTab === 'write'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-300 hover:text-white'
-              }`}
-            >
-              Escribir
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditorTab('preview')}
-              className={`px-3 py-1 rounded-md font-medium transition ${
-                editorTab === 'preview'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'text-zinc-300 hover:text-white'
-              }`}
-            >
-              Vista previa
-            </button>
-          </div>
+              <div>
+                <label className="block text-xs opacity-75 mb-1">Título</label>
+                <input
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (!slug.trim()) setSlug(slugify(e.target.value));
+                  }}
+                  placeholder="Ej. Cliff Booth"
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs opacity-75 mb-1">Slug</label>
+                  <input
+                    value={slug}
+                    onChange={(e) => setSlug(slugify(e.target.value))}
+                    placeholder="cliff-booth"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs opacity-75 mb-1">IDs TMDB</label>
+                  <div className="flex gap-1.5">
+                    <input
+                      value={tmdbIds}
+                      onChange={(e) => setTmdbIds(e.target.value)}
+                      placeholder="1457866"
+                      className={inputCls}
+                    />
+                    <button
+                      type="button"
+                      disabled={fetchingTmdb}
+                      onClick={handleTmdbAutofill}
+                      className="px-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold shrink-0 hover:bg-amber-500/30"
+                    >
+                      {fetchingTmdb ? '...' : 'Fetch'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {type === 'review' && (
+                <div className="space-y-2">
+                  <label className="block text-xs opacity-75">Calificación (1–5, de 0.5 en 0.5)</label>
+                  <select
+                    value={rating}
+                    onChange={(e) => setRating(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">Sin calificación</option>
+                    {RATING_STEPS.map((step) => (
+                      <option key={step} value={step}>
+                        {step} ★
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex flex-wrap gap-1">
+                    {RATING_STEPS.map((step) => (
+                      <button
+                        key={step}
+                        type="button"
+                        onClick={() => setRating(step)}
+                        className={
+                          rating === step
+                            ? 'px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400 text-zinc-950'
+                            : 'px-2 py-0.5 rounded text-[11px] bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                        }
+                      >
+                        {step}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs opacity-75 mb-1">Resumen / Excerpt</label>
+                <textarea
+                  rows={2}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder="Resumen corto para cards y SEO"
+                  className={inputCls}
+                />
+              </div>
+
+              {tmdbPreview && (
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-zinc-950/60">
+                  {tmdbPreview.backdrop && (
+                    <img
+                      src={tmdbPreview.backdrop}
+                      alt={tmdbPreview.title || 'Backdrop TMDB'}
+                      className="h-28 w-full object-cover"
+                    />
+                  )}
+                  <div className="p-3 flex items-center gap-3">
+                    {tmdbPreview.poster && (
+                      <img
+                        src={tmdbPreview.poster}
+                        alt={tmdbPreview.title || 'Poster TMDB'}
+                        className="w-10 h-14 rounded object-cover shrink-0"
+                      />
+                    )}
+                    <div className="text-xs">
+                      <p className="font-semibold text-amber-300">{tmdbPreview.title}</p>
+                      <p className="opacity-70">Vinculado automáticamente a enlaces</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className={panelCls}>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-400">
+                Enlaces vinculados
+              </h2>
+              <div className="space-y-2">
+                <input
+                  value={linkLabel}
+                  onChange={(e) => setLinkLabel(e.target.value)}
+                  placeholder="Texto del enlace"
+                  className={inputCls}
+                />
+                <div className="flex gap-2">
+                  <input
+                    value={linkUrl}
+                    onChange={(e) => setLinkUrl(e.target.value)}
+                    placeholder="https://... o /ficha/movie-..."
+                    className={inputCls}
+                  />
+                  <select
+                    value={linkKind}
+                    onChange={(e) => setLinkKind(e.target.value as ArticleLink['kind'])}
+                    className="rounded-xl bg-zinc-950/80 border border-white/15 px-2 text-xs"
+                  >
+                    <option value="ficha">Ficha</option>
+                    <option value="streaming">Streaming</option>
+                    <option value="affiliate">Afiliado</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddLink}
+                  className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                >
+                  + Agregar enlace
+                </button>
+              </div>
+
+              {links.length > 0 && (
+                <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs">
+                  {links.map((lnk, idx) => (
+                    <li key={lnk.url + idx} className="flex items-center justify-between gap-2 bg-zinc-950/50 rounded-lg px-3 py-2">
+                      <span className="truncate font-medium">{lnk.label}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button type="button" onClick={() => insertLinkInBody(lnk)} className="text-amber-300 hover:underline">
+                          Insertar
+                        </button>
+                        <button type="button" onClick={() => handleRemoveLink(idx)} className="text-rose-400 hover:underline">
+                          Quitar
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className={panelCls}>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-400">
+                  Artículos en repo
+                </h2>
+                <button
+                  type="button"
+                  onClick={fetchRemoteArticles}
+                  className="text-xs text-amber-300 hover:underline"
+                >
+                  {loadingList ? 'Cargando...' : 'Actualizar'}
+                </button>
+              </div>
+              <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                {articles.map((item) => (
+                  <div
+                    key={item.path}
+                    className="rounded-xl border border-white/10 bg-zinc-950/50 px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{item.title || item.slug}</p>
+                      <p className="opacity-65">{item.draft ? 'Borrador' : 'Publicado'} · {item.date}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button type="button" onClick={() => handleEditArticle(item)} className="text-amber-300 hover:underline">
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingSlug === item.slug}
+                        onClick={() => handleDeleteArticle(item)}
+                        className="text-rose-400 hover:underline disabled:opacity-50"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </aside>
+
+          <main className="lg:col-span-8 space-y-5">
+            <section className={panelCls}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  <button type="button" onClick={() => insertMarkdown('## ', false, 'Título de sección')} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700">H2</button>
+                  <button type="button" onClick={() => insertMarkdown('**', false, 'texto')} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold">B</button>
+                  <button type="button" onClick={() => insertMarkdown('*', false, 'texto')} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 italic">I</button>
+                  <button type="button" onClick={() => insertMarkdown('- Elemento', true)} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700">Lista</button>
+                  <button type="button" onClick={() => insertMarkdown('> Cita destacada', true)} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700">Cita</button>
+                  <button type="button" onClick={() => insertMarkdown('## Veredicto\n**Ideal para:** ...', true)} className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">+ Veredicto</button>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className={draft ? 'text-amber-400' : 'text-emerald-400'}>
+                    {draft ? '● Borrador' : '● Publicable'}
+                  </span>
+                  {hasPlaceholders && (
+                    <span className="text-amber-300">· Tiene placeholders</span>
+                  )}
+                </div>
+              </div>
+
+              <div className={studioMode === 'split' ? 'grid grid-cols-1 xl:grid-cols-2 gap-4' : 'space-y-4'}>
+                {(studioMode === 'split' || studioMode === 'write') && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] uppercase tracking-wider opacity-65">Markdown</div>
+                    <textarea
+                      ref={bodyTextareaRef}
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      rows={24}
+                      className={inputCls + ' font-mono leading-relaxed'}
+                    />
+                  </div>
+                )}
+
+                {(studioMode === 'split' || studioMode === 'preview') && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] uppercase tracking-wider opacity-65">Vista previa WYSIWYG</div>
+                    <div
+                      className={
+                        isLight
+                          ? 'rounded-xl border border-zinc-200 bg-zinc-50 p-5 min-h-[32rem] overflow-y-auto'
+                          : 'rounded-xl border border-white/10 bg-zinc-950/70 p-5 min-h-[32rem] overflow-y-auto'
+                      }
+                    >
+                      <WysiwygPreview markdown={body} isLight={isLight} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </main>
         </div>
-
-        <div className="flex flex-wrap gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/80 p-2 text-xs">
-          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('## ', '', 'Subtítulo', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold">H2</button>
-          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('**', '**', 'negrita'); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold">B</button>
-          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('*', '*', 'cursiva'); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 italic">I</button>
-          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('- ', '', 'Elemento de lista', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100">Lista</button>
-          <button type="button" onClick={() => { setEditorTab('write'); applyFormat('> ', '', 'Cita destacada', true); }} className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100">Cita</button>
-          <button
-            type="button"
-            onClick={() => {
-              const url = window.prompt('URL de la imagen (https://...)') || 'https://';
-              const alt = window.prompt('Texto alternativo') || 'Imagen';
-              setEditorTab('write');
-              applyFormat(`![${alt}](${url})`, '', '', true);
-            }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
-          >
-            + Imagen
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const firstFicha = links.find((l) => l.kind === 'ficha' || l.url.includes('/ficha/'));
-              const label = firstFicha?.label || title || 'Ver ficha';
-              const url = firstFicha?.url || 'https://www.cinestream.com.mx/ficha/movie-';
-              setEditorTab('write');
-              applyFormat(`[${label}](${url})`, '', '', true);
-            }}
-            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
-          >
-            + Ficha
-          </button>
-        </div>
-
-        {editorTab === 'write' ? (
-          <textarea
-            ref={bodyTextareaRef}
-            rows={14}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2 font-mono text-sm text-zinc-100 focus:outline-none focus:border-amber-400"
-          />
-        ) : (
-          <div className="min-h-[340px] rounded-xl border border-zinc-700 bg-zinc-900/80 p-5 space-y-3 text-sm text-zinc-200 whitespace-pre-line leading-relaxed">
-            {body.trim() ? body : 'Sin contenido para previsualizar.'}
-          </div>
-        )}
       </div>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={draft}
-            onChange={(e) => setDraft(e.target.checked)}
-          />
-          Guardar como borrador (`draft: true`)
-        </label>
-
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-sm font-medium"
-        >
-          {copied ? 'Copiado' : 'Copiar Markdown'}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleDownload}
-          className="px-4 py-2 rounded bg-indigo-600 hover:bg-indigo-500 text-sm font-medium"
-        >
-          Descargar {finalSlug}.md
-        </button>
-
-        <button
-          type="button"
-          disabled={publishing}
-          onClick={handlePublishToGitHub}
-          className="px-4 py-2 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-sm font-semibold text-zinc-950"
-        >
-          {publishing ? 'Publicando...' : 'Publicar en GitHub'}
-        </button>
-      </div>
-
-      {publishMessage && (
-        <p
-          className={`text-sm rounded px-3 py-2 border ${
-            publishError
-              ? 'bg-red-950/60 border-red-800 text-red-200'
-              : 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
-          }`}
-        >
-          {publishMessage}
-        </p>
-      )}
     </div>
   );
+
 }
