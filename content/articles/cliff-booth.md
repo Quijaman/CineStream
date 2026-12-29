@@ -6,7 +6,7 @@ region: "GLOBAL"
 category: "Reseña"
 date: "2026-12-29"
 excerpt: "Una mas de tarantino?"
-rating: 2.5
+rating: 4
 tmdbIds: [1457866]
 links: []
 draft: false
