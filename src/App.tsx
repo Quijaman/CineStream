@@ -20,6 +20,8 @@ const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ def
 import { getCinemaAvatar } from './utils/cinemaAvatar';
 const UserPanelModal = lazy(() => import('./components/UserPanelModal').then((m) => ({ default: m.UserPanelModal })));
 const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
+const EditorialPage = lazy(() => import('./pages/EditorialPage'));
+const EditorialEditor = lazy(() => import('./pages/EditorialEditor'));
 import type { User } from '@supabase/supabase-js';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import {
@@ -288,6 +290,28 @@ function saveWatchedMediaType(id: number, mediaType?: string) {
 }
 
 function App() {
+  const [routePath, setRoutePath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+
+  useEffect(() => {
+    const onPopState = () => setRoutePath(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateEditorial = useCallback((path: string) => {
+    if (typeof window === 'undefined') return;
+    window.history.pushState({}, '', path);
+    setRoutePath(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const editorialMatch = routePath.match(/^\/editorial\/([^/]+)\/?$/);
+  const isEditorialIndex = routePath === '/editorial' || routePath === '/editorial/';
+  const activeEditorialSlug = editorialMatch ? decodeURIComponent(editorialMatch[1]) : undefined;
+  const isEditorRoute = routePath === '/admin/editor';
+  const isEditorialView = isEditorialIndex || Boolean(activeEditorialSlug) || isEditorRoute;
   const [mediaType, setMediaType] = useState<'movie' | 'tv'>('movie');
   const [tab, setTab] = useState<'newest' | 'popular' | 'weekly' | 'top_rated' | 'discover'>('newest');
   const [query, setQuery] = useState('');
@@ -3453,14 +3477,23 @@ const handleSubmitReview = async (e: React.FormEvent) => {
 
       )}
           {authUser && roleChecked && isAdmin && (
-            <button
-              type="button"
-              onClick={() => setAdminPanelOpen(true)}
-              title="Panel de Administración"
-              className="fixed bottom-4 right-4 z-40 rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur hover:bg-zinc-800"
-            >
-              Admin
-            </button>
+            <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigateEditorial(isEditorRoute ? '/' : '/admin/editor')}
+                className="rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur hover:bg-zinc-800"
+              >
+                {isEditorRoute ? 'Catálogo' : 'Editor'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdminPanelOpen(true)}
+                title="Panel de Administración"
+                className="rounded-full border border-white/15 bg-zinc-900/90 px-3.5 py-2 text-xs font-semibold text-zinc-100 shadow-lg backdrop-blur hover:bg-zinc-800"
+              >
+                Admin
+              </button>
+            </div>
           )}
           {adminPanelOpen && (
 
@@ -3520,6 +3553,41 @@ const handleSubmitReview = async (e: React.FormEvent) => {
             </Suspense>
 
           )}
+
+      {isEditorialView && (
+        <div className="fixed inset-0 z-30 overflow-y-auto bg-zinc-950">
+          <Suspense fallback={<div className="p-8 text-center text-zinc-400">Cargando editorial…</div>}>
+            {isEditorRoute ? (
+              authUser && roleChecked && isAdmin ? (
+                <EditorialEditor />
+              ) : (
+                <div className="max-w-xl mx-auto p-8 text-center space-y-3 text-zinc-200">
+                  <p className="font-semibold">Acceso restringido al editor.</p>
+                  <button
+                    type="button"
+                    onClick={() => navigateEditorial('/editorial')}
+                    className="px-4 py-2 rounded bg-blue-600 text-sm"
+                  >
+                    Ir a Editorial
+                  </button>
+                </div>
+              )
+            ) : (
+              <EditorialPage
+                activeSlug={activeEditorialSlug}
+                onSelectSlug={(slug) =>
+                  navigateEditorial(slug ? `/editorial/${encodeURIComponent(slug)}` : '/editorial')
+                }
+                onOpenEditor={
+                  authUser && roleChecked && isAdmin
+                    ? () => navigateEditorial('/admin/editor')
+                    : undefined
+                }
+              />
+            )}
+          </Suspense>
+        </div>
+      )}
 </div>
   );
 }
