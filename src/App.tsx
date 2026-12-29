@@ -2185,6 +2185,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 ...(heroFallbackItem ? [heroFallbackItem] : []),
                 ...(Array.isArray(hypedItems) ? hypedItems : []),
               ];
+              const rtOverrides = readRtOverrides();
               const seen = new Set<string>();
               const unique = combined.filter((m: any) => {
                 const k = String(m?.id ?? m?.title ?? '');
@@ -2199,7 +2200,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 image: String(m.backdrop || m.poster || '/og-cinestream.jpg'),
                 fallbackImage: String(m.poster || m.backdrop || '/og-cinestream.jpg'),
                 badge: Number(m?.rtScore ?? 0) >= 75 ? 'Mejor reseñada' : 'Destacada',
-                rtScore: Number(m?.rtScore ?? 0) || undefined,
+                rtScore: Number(m?.rtScore ?? m?.rt_score ?? rtOverrides?.[String(m?.id ?? "")]?.rtScore ?? 0) || undefined,
                 csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
                 year: m?.year,
                 releaseDate: m?.releaseDate || m?.release_date,

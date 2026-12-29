@@ -140,7 +140,7 @@ export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6):
 
   // 2) Si aún hay menos de 3, completar con RT/CS moderado (nunca IMDb)
   if (selected.length < minTarget) {
-    for (const days of [365, 1825, 36500]) {
+    for (const days of [365, 730, 1825, 36500]) {
       const cutoff = now - days * dayMs;
       const matches = pool
         .filter((m) => hasRtCs(m, 60, 3.3) && (days === 36500 || getDateMs(m) >= cutoff))
