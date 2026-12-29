@@ -79,6 +79,29 @@ async function fetchTmdbMeta(tmdbId: number, region = 'MX'): Promise<TmdbMediaMe
   }
 }
 
+
+function useIsLightTheme(): boolean {
+  const [isLight, setIsLight] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    const root = document.documentElement;
+    return root.classList.contains('light') || root.dataset.theme === 'light';
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const sync = () => {
+      setIsLight(root.classList.contains('light') || root.dataset.theme === 'light');
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return isLight;
+}
+
 const FILTER_TYPES: Array<'all' | ArticleType> = [
   'all',
   'review',
@@ -223,6 +246,7 @@ export default function EditorialPage({
 }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
 
+  const isLight = useIsLightTheme();
   const articles = useMemo(() => getAllArticles(false), []);
 
   const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
@@ -266,7 +290,7 @@ export default function EditorialPage({
 
   if (activeArticle) {
     return (
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16 text-zinc-100 space-y-6">
+      <article className={`max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <button
             type="button"
@@ -342,7 +366,7 @@ export default function EditorialPage({
         })()}
 
 <header className="space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <h1 className={`text-3xl sm:text-4xl font-bold tracking-tight ${isLight ? "text-zinc-950" : "text-white"}`}>
             {activeArticle.title}
           </h1>
           {activeArticle.excerpt && (
@@ -352,7 +376,7 @@ export default function EditorialPage({
           )}
         </header>
 
-        <div className="rounded-2xl bg-zinc-900/70 border border-white/10 p-6 sm:p-8 shadow-xl">
+        <div className={`rounded-2xl border p-6 sm:p-8 shadow-xl ${isLight ? "bg-white border-zinc-200 text-zinc-800" : "bg-zinc-900/70 border-white/10 text-zinc-100"}`}>
           <MarkdownBody content={activeArticle.body} />
         </div>
 
@@ -381,7 +405,7 @@ export default function EditorialPage({
   }
 
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 text-zinc-100 space-y-8">
+    <section className={`max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-8 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
         <div className="space-y-1.5">
           <p className="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold">
@@ -428,13 +452,20 @@ export default function EditorialPage({
       </div>
 
       {filteredArticles.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-10 text-center space-y-2">
-          <p className="text-base font-medium text-zinc-200">
+        <div
+          className={`rounded-2xl border p-10 text-center space-y-2 ${
+            isLight
+              ? 'border-zinc-200 bg-white text-zinc-700'
+              : 'border-white/10 bg-zinc-900/60 text-zinc-200'
+          }`}
+        >
+          <p className="text-base font-medium">
             Todavía no hay artículos publicados en esta categoría.
           </p>
-          <p className="text-sm text-zinc-400">
-            Revisa en <code className="text-amber-300">/admin/editor</code> que el artículo tenga{' '}
-            <code className="text-amber-300">draft: false</code> y que el deploy de Vercel haya terminado.
+          <p className={`text-sm ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+            {onOpenEditor
+              ? 'Publica un artículo con draft: false desde el editor y espera el despliegue.'
+              : 'Explora la pestaña Todos o vuelve al catálogo para descubrir más títulos.'}
           </p>
         </div>
       ) : (
@@ -444,7 +475,7 @@ export default function EditorialPage({
               key={article.slug}
               type="button"
               onClick={() => onSelectSlug(article.slug)}
-              className="text-left group rounded-2xl border border-white/10 bg-zinc-900/75 hover:bg-zinc-900 hover:border-amber-400/40 p-5 flex flex-col justify-between gap-4 transition"
+              className={`text-left group rounded-2xl border p-5 flex flex-col justify-between gap-4 transition ${isLight ? "border-zinc-200 bg-white hover:border-amber-500/60 shadow-sm" : "border-white/10 bg-zinc-900/75 hover:bg-zinc-900 hover:border-amber-400/40"}`}
             >
                             {(() => {
                 const media = mediaBySlug[article.slug];
@@ -472,7 +503,7 @@ export default function EditorialPage({
                   </span>
                   <span>{article.region}</span>
                 </div>
-                <h2 className="text-lg font-semibold text-white group-hover:text-amber-300 transition line-clamp-2">
+                <h2 className={`text-lg font-semibold transition line-clamp-2 ${isLight ? "text-zinc-900 group-hover:text-amber-600" : "text-white group-hover:text-amber-300"}`}>
                   {article.title}
                 </h2>
                 {article.excerpt && (
