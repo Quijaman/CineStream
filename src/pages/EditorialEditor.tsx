@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   ARTICLE_TEMPLATES,
@@ -8,6 +8,16 @@ import {
   ArticleType,
 } from '../types/editorial';
 
+interface RemoteArticle {
+  slug: string;
+  path: string;
+  sha: string;
+  title: string;
+  draft: boolean;
+  date: string;
+  raw: string;
+}
+
 function slugify(text: string): string {
   return text
     .toLowerCase()
@@ -15,6 +25,53 @@ function slugify(text: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+function parseFrontmatterToForm(raw: string, fallbackSlug: string) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) {
+    return {
+      title: fallbackSlug,
+      slug: fallbackSlug,
+      type: 'review' as ArticleType,
+      region: 'MX' as ArticleRegion,
+      excerpt: '',
+      rating: '',
+      tmdbIds: '',
+      draft: false,
+      body: raw,
+    };
+  }
+
+  const fm = match[1];
+  const unescape = (v: string) => v.replace(/\\"/g, '"');
+  const title = unescape(fm.match(/^title:\s*"(.*)"$/m)?.[1] || fallbackSlug);
+  const slug = fm.match(/^slug:\s*"?([^"\r\n]+)"?$/m)?.[1] || fallbackSlug;
+  const rawType = fm.match(/^type:\s*"?([^"\r\n]+)"?$/m)?.[1] || 'review';
+  const type: ArticleType =
+    rawType in ARTICLE_TEMPLATES ? (rawType as ArticleType) : 'review';
+  const rawRegion = fm.match(/^region:\s*"?([^"\r\n]+)"?$/m)?.[1] || 'MX';
+  const region: ArticleRegion = (['MX', 'US', 'ES', 'GLOBAL'] as const).includes(
+    rawRegion as ArticleRegion
+  )
+    ? (rawRegion as ArticleRegion)
+    : 'MX';
+  const excerpt = unescape(fm.match(/^excerpt:\s*"(.*)"$/m)?.[1] || '');
+  const rating = fm.match(/^rating:\s*([0-9.]+)/m)?.[1] || '';
+  const tmdbMatch = fm.match(/^tmdbIds:\s*\[([^\]]*)\]/m)?.[1] || '';
+  const draft = /^draft:\s*true\s*$/m.test(fm);
+
+  return {
+    title,
+    slug,
+    type,
+    region,
+    excerpt,
+    rating,
+    tmdbIds: tmdbMatch.trim(),
+    draft,
+    body: match[2],
+  };
 }
 
 export default function EditorialEditor() {
@@ -38,8 +95,42 @@ export default function EditorialEditor() {
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
 
+  const [articles, setArticles] = useState<RemoteArticle[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+
   const finalSlug = slug.trim() || slugify(title) || 'nuevo-articulo';
   const today = new Date().toISOString().slice(0, 10);
+
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      const accessToken = data.session?.access_token;
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    }
+    return headers;
+  };
+
+  const loadArticles = async () => {
+    setLoadingList(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/editorial-manage', { headers });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.articles)) {
+        setArticles(data.articles);
+      }
+    } catch {
+      // Silencioso si falla en carga inicial; se puede reintentar con Actualizar
+    } finally {
+      setLoadingList(false);
+    }
+  };
+
+  useEffect(() => {
+    loadArticles();
+  }, []);
 
   const handleTypeChange = (nextType: ArticleType) => {
     setType(nextType);
@@ -62,6 +153,57 @@ export default function EditorialEditor() {
 
   const insertLinkInBody = (link: ArticleLink) => {
     setBody((prev) => `${prev}\n\n[${link.label}](${link.url})`);
+  };
+
+  const handleEditArticle = (item: RemoteArticle) => {
+    const parsed = parseFrontmatterToForm(item.raw, item.slug);
+    setTitle(parsed.title);
+    setSlug(parsed.slug);
+    setType(parsed.type);
+    setRegion(parsed.region);
+    setExcerpt(parsed.excerpt);
+    setRating(parsed.rating);
+    setTmdbIds(parsed.tmdbIds);
+    setDraft(parsed.draft);
+    setBody(parsed.body);
+    setLinks([]);
+    setPublishError(false);
+    setPublishMessage(`Editando "${parsed.slug}". Guarda con "Publicar en GitHub" para sobrescribir.`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteArticle = async (item: RemoteArticle) => {
+    const ok = window.confirm(
+      `¿Eliminar "${item.title}" (${item.path}) de GitHub? Esta acción dispara un redeploy en Vercel.`
+    );
+    if (!ok) return;
+
+    setDeletingSlug(item.slug);
+    setPublishMessage(null);
+    setPublishError(false);
+
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/editorial-manage', {
+        method: 'DELETE',
+        headers,
+        body: JSON.stringify({ slug: item.slug, sha: item.sha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPublishError(true);
+        setPublishMessage(`Error al eliminar: ${data.error || 'No se pudo eliminar.'}`);
+      } else {
+        setPublishError(false);
+        setPublishMessage(`Eliminado ${item.path} en GitHub. Vercel actualizará el sitio.`);
+        setArticles((prev) => prev.filter((a) => a.slug !== item.slug));
+      }
+    } catch {
+      setPublishError(true);
+      setPublishMessage('Error de red al eliminar el artículo.');
+    } finally {
+      setDeletingSlug(null);
+    }
   };
 
   const markdown = useMemo(() => {
@@ -131,18 +273,7 @@ ${body}
     setPublishError(false);
 
     try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        const accessToken = data.session?.access_token;
-        if (accessToken) {
-          headers.Authorization = `Bearer ${accessToken}`;
-        }
-      }
-
+      const headers = await getAuthHeaders();
       const res = await fetch('/api/editorial-publish', {
         method: 'POST',
         headers,
@@ -162,6 +293,7 @@ ${body}
         setPublishMessage(
           `${data.updated ? 'Actualizado' : 'Publicado'} en GitHub (${data.path}). Vercel disparará el deploy en unos segundos.`
         );
+        loadArticles();
       }
     } catch {
       setPublishError(true);
@@ -173,7 +305,65 @@ ${body}
 
   return (
     <div className="max-w-5xl mx-auto p-6 text-zinc-100 space-y-6">
-      <h1 className="text-2xl font-bold">Editor Editorial — CineStream</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Editor Editorial — CineStream</h1>
+        <button
+          type="button"
+          onClick={loadArticles}
+          disabled={loadingList}
+          className="px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-sm"
+        >
+          {loadingList ? 'Cargando...' : 'Actualizar lista GitHub'}
+        </button>
+      </div>
+
+      <section className="bg-zinc-900/60 border border-zinc-800 rounded p-4 space-y-3">
+        <h2 className="font-semibold">Artículos en GitHub (`content/articles/`)</h2>
+        {articles.length === 0 ? (
+          <p className="text-sm text-zinc-400">
+            {loadingList ? 'Cargando artículos...' : 'No hay artículos listados o aún no cargan.'}
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-800">
+            {articles.map((item) => (
+              <li
+                key={item.path}
+                className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm"
+              >
+                <div>
+                  <span className="font-medium text-zinc-100">{item.title}</span>{' '}
+                  <span className="text-zinc-400">({item.slug})</span>
+                  {item.draft && (
+                    <span className="ml-2 text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                      Borrador
+                    </span>
+                  )}
+                  {item.date && (
+                    <span className="ml-2 text-xs text-zinc-500">{item.date}</span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleEditArticle(item)}
+                    className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs font-medium"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingSlug === item.slug}
+                    onClick={() => handleDeleteArticle(item)}
+                    className="px-3 py-1 rounded bg-red-700 hover:bg-red-600 disabled:opacity-50 text-xs font-medium"
+                  >
+                    {deletingSlug === item.slug ? 'Eliminando...' : 'Eliminar'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label className="flex flex-col gap-1">
