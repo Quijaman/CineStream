@@ -11,6 +11,7 @@ links: []
 draft: true
 ---
 
+
 ## De qué trata (sin spoilers)
 
 Escribe aquí tu contexto inicial.
@@ -27,3 +28,4 @@ Escribe aquí tu contexto inicial.
 ## Veredicto
 
 Conclusión final y para quién sí vale la pena.
+
