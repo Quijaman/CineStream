@@ -2203,6 +2203,8 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
                 year: m?.year,
                 releaseDate: m?.releaseDate || m?.release_date,
+                imdbRating: m?.imdbRating,
+                voteAverage: m?.voteAverage ?? m?.vote_average,
                 onOpen: () => openDetails(m),
               })) as HeroMovieSlide[];
             })()}
