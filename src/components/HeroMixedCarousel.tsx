@@ -83,7 +83,13 @@ export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6):
   const isBlocked = (m: HeroMovieSlide) =>
     /\b(nfl|gameday|ufc|wwe|boxing|live|tonight|special)\b/i.test(String(m.title || ''));
 
-  const pool = movies.filter((m) => !isBlocked(m));
+  const hasRtOrCs = (m: HeroMovieSlide) => {
+    const rt = Number(m.rtScore ?? 0);
+    const cs = Number(m.csScore ?? 0);
+    return rt >= 75 || cs >= 3.8;
+  };
+
+  const pool = movies.filter((m) => !isBlocked(m) && hasRtOrCs(m));
   if (pool.length === 0) return [];
 
   const now = Date.now();
@@ -99,72 +105,41 @@ export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6):
     return 0;
   };
 
-  const getQualityScore = (m: HeroMovieSlide): number => {
+  const getRtCsScore = (m: HeroMovieSlide): number => {
     const rt = Number(m.rtScore ?? 0);
     const cs = Number(m.csScore ?? 0);
-    const anyM = m as unknown as { imdbRating?: number; voteAverage?: number };
-    const imdb = Number(anyM.imdbRating ?? 0);
-    const vote = Number(anyM.voteAverage ?? 0);
-    if (rt > 0 || cs > 0) return rt + cs * 15;
-    if (imdb > 0) return imdb * 10;
-    if (vote > 0) return vote * 10;
-    return 0;
+    return rt + cs * 15;
   };
 
-  const hasStrongReview = (m: HeroMovieSlide): boolean => {
-    const rt = Number(m.rtScore ?? 0);
-    const cs = Number(m.csScore ?? 0);
-    const anyM = m as unknown as { imdbRating?: number; voteAverage?: number };
-    const imdb = Number(anyM.imdbRating ?? 0);
-    const vote = Number(anyM.voteAverage ?? 0);
-    return rt >= 75 || cs >= 3.8 || imdb >= 7.5 || vote >= 7.5;
-  };
-
-  const hasDecentReview = (m: HeroMovieSlide): boolean => {
-    const rt = Number(m.rtScore ?? 0);
-    const cs = Number(m.csScore ?? 0);
-    const anyM = m as unknown as { imdbRating?: number; voteAverage?: number };
-    const imdb = Number(anyM.imdbRating ?? 0);
-    const vote = Number(anyM.voteAverage ?? 0);
-    return rt >= 65 || cs >= 3.4 || imdb >= 7.0 || vote >= 7.0;
-  };
-
-  const pickWindow = (days: number, predicate: (m: HeroMovieSlide) => boolean) => {
+  const pickWindow = (days: number) => {
     const cutoff = now - days * dayMs;
     return pool
       .filter((m) => {
         const ms = getDateMs(m);
-        return ms > 0 && ms >= cutoff && predicate(m);
+        return ms > 0 && ms >= cutoff;
       })
       .sort((a, b) => {
-        const qDiff = getQualityScore(b) - getQualityScore(a);
-        if (Math.abs(qDiff) >= 12) return qDiff;
+        const qDiff = getRtCsScore(b) - getRtCsScore(a);
+        if (Math.abs(qDiff) >= 10) return qDiff;
         return getDateMs(b) - getDateMs(a);
       });
   };
 
-  // 1) Ventana corta (6 meses) con reseña fuerte
-  let selected = pickWindow(180, hasStrongReview);
-  // 2) Ampliar a 1 año con reseña fuerte
+  let selected = pickWindow(180);
   if (selected.length < limit) {
-    const extra = pickWindow(365, hasStrongReview).filter((m) => !selected.some((s) => s.id === m.id));
+    const extra = pickWindow(365).filter((m) => !selected.some((x) => x.id === m.id));
     selected = [...selected, ...extra];
   }
-  // 3) Ampliar a 2 años con reseña decente (cubre estrenos sin RT aún)
   if (selected.length < Math.min(4, limit)) {
-    const extra = pickWindow(730, hasDecentReview).filter((m) => !selected.some((s) => s.id === m.id));
+    const extra = pickWindow(730).filter((m) => !selected.some((x) => x.id === m.id));
     selected = [...selected, ...extra];
   }
-  // 4) Ampliar a 4 años con reseña fuerte
   if (selected.length < Math.min(3, limit)) {
-    const extra = pickWindow(1460, hasStrongReview).filter((m) => !selected.some((s) => s.id === m.id));
+    const extra = pickWindow(1460).filter((m) => !selected.some((x) => x.id === m.id));
     selected = [...selected, ...extra];
   }
-  // 5) Último recurso: clásicos con RT >= 85 para no dejar el carrusel vacío
   if (selected.length === 0) {
-    selected = pool
-      .filter((m) => Number(m.rtScore ?? 0) >= 85)
-      .sort((a, b) => getDateMs(b) - getDateMs(a));
+    selected = [...pool].sort((a, b) => getRtCsScore(b) - getRtCsScore(a));
   }
 
   return selected.slice(0, limit);
