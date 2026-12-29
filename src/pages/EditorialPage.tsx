@@ -236,31 +236,149 @@ function MarkdownBody({ content, ui }: { content: string; ui: EditorialUiTokens 
   );
 }
 
-function EditorialBodyImages({ body }: { body?: string }) {
-  if (!body) return null;
-  const matches = Array.from(body.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g));
-  if (matches.length === 0) return null;
+export function EditorialPage({ activeSlug, onSelectArticle, onSelectSlug, onOpenEditor, theme }: EditorialPageProps) {
+  const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
+  const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
+  const isLight = resolveIsLight(theme);
+  const ui = useMemo(() => buildUiTokens(isLight), [isLight]);
+  const articles = useMemo(() => getAllArticles(false), []);
+
+  useEffect(() => {
+    let active = true;
+    const targets = articles.filter((a) => Array.isArray(a.tmdbIds) && a.tmdbIds.length > 0);
+    if (targets.length === 0) return;
+    Promise.all(
+      targets.map(async (article) => {
+        const meta = await fetchTmdbMeta(article.tmdbIds![0], article.region || 'MX');
+        return [article.slug, meta] as const;
+      })
+    ).then((entries) => {
+      if (!active) return;
+      setMediaBySlug((prev) => {
+        const next = { ...prev };
+        for (const [slug, meta] of entries) next[slug] = meta;
+        return next;
+      });
+    });
+    return () => { active = false; };
+  }, [articles]);
+
+  const activeArticle = useMemo(() => (!activeSlug ? undefined : articles.find((a) => a.slug === activeSlug)), [articles, activeSlug]);
+  const filteredArticles = useMemo(() => (selectedType === 'all' ? articles : articles.filter((a) => a.type === selectedType)), [articles, selectedType]);
+
+  const handleOpenSlug = (slug: string | null) => {
+    const cb = onSelectArticle || onSelectSlug;
+    if (cb) { cb(slug); return; }
+    window.history.pushState({}, '', slug ? '/editorial/' + slug : '/editorial');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  if (activeArticle) {
+    const media = mediaBySlug[activeArticle.slug];
+    const heroImg = toTmdbImageUrl(media && media.backdropPath, 'w1280') || toTmdbImageUrl(media && media.posterPath, 'w780') || extractFirstMarkdownImage(activeArticle.body);
+    const posterImg = toTmdbImageUrl(media && media.posterPath, 'w500');
+    const primaryId = activeArticle.tmdbIds && activeArticle.tmdbIds[0];
+    const fichaHref = primaryId ? '/ficha/movie-' + primaryId : null;
+    const ratingText = formatRatingFiveScale((activeArticle as { rating?: unknown }).rating);
+    return (
+      <div className={ui.page}>
+        <article className='max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6'>
+          <div className={'flex flex-wrap items-center justify-between gap-3 border-b pb-4 ' + ui.border}>
+            <button type='button' onClick={() => handleOpenSlug(null)} className={'text-sm font-medium transition ' + ui.eyebrow + ' hover:underline'}>← Volver a Editorial</button>
+            <div className={'flex flex-wrap items-center gap-2 text-xs ' + ui.muted}>
+              <span className={'px-2.5 py-1 rounded-full font-semibold ' + ui.badge}>{TYPE_LABELS[activeArticle.type] || activeArticle.type}</span>
+              {activeArticle.region && <span>{activeArticle.region}</span>}
+              {((activeArticle as unknown as { date?: string; publishedAt?: string }).date || (activeArticle as unknown as { publishedAt?: string }).publishedAt) && <span>• {((activeArticle as unknown as { date?: string; publishedAt?: string }).date || (activeArticle as unknown as { publishedAt?: string }).publishedAt)}</span>}
+              {ratingText && <span className={'px-2 py-0.5 rounded-full font-semibold ' + ui.surfaceSoft + ' ' + ui.eyebrow}>★ {ratingText}</span>}
+              {onOpenEditor && <button type='button' onClick={() => onOpenEditor(activeArticle.slug)} className={'ml-1 px-3 py-1 rounded-lg font-medium ' + ui.pillIdle}>Editar</button>}
+            </div>
+          </div>
+          {(heroImg || posterImg || fichaHref) && (
+            <div className={'relative overflow-hidden rounded-2xl ' + ui.surface}>
+              {heroImg && <div className='relative h-56 sm:h-72 w-full'><img src={heroImg} alt={activeArticle.title} className='h-full w-full object-cover' /><div className={'absolute inset-0 bg-gradient-to-t ' + ui.heroGrad} /></div>}
+              <div className='relative z-10 flex flex-col sm:flex-row sm:items-end gap-4 px-5 pb-5 -mt-14 sm:-mt-20'>
+                {posterImg && <img src={posterImg} alt={(media && media.title) || activeArticle.title} className={'w-24 sm:w-28 rounded-xl object-cover shrink-0 shadow-xl border ' + ui.border} />}
+                <div className='flex-1 space-y-2'>
+                  {media && media.title && <p className={'text-xs uppercase tracking-wider font-semibold ' + ui.eyebrow}>Ficha vinculada: {media.title}</p>}
+                  {fichaHref && <a href={fichaHref} className={'inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition ' + ui.cta}>Ver ficha en CineStream ↗</a>}
+                </div>
+              </div>
+            </div>
+          )}
+          <header className='space-y-2'>
+            <h1 className={'text-3xl sm:text-4xl font-bold tracking-tight ' + ui.heading}>{activeArticle.title}</h1>
+            {((activeArticle as unknown as { subtitle?: string; excerpt?: string }).subtitle || (activeArticle as unknown as { excerpt?: string }).excerpt) && <p className={'text-lg italic ' + ui.muted}>{((activeArticle as unknown as { subtitle?: string; excerpt?: string }).subtitle || (activeArticle as unknown as { excerpt?: string }).excerpt)}</p>}
+          </header>
+          <div className={'rounded-2xl p-6 sm:p-8 ' + ui.surface}><MarkdownBody content={activeArticle.body} ui={ui} /></div>
+          {Array.isArray(activeArticle.links) && activeArticle.links.length > 0 && (
+            <section className={'rounded-2xl p-5 space-y-3 ' + ui.surface}>
+              <h3 className={'text-xs font-semibold uppercase tracking-wider ' + ui.muted}>Enlaces relacionados</h3>
+              <div className='flex flex-wrap gap-2'>
+                {activeArticle.links.map((link, i) => (
+                  <a key={link.url + '-' + i} href={link.url} target={link.url.startsWith('http') ? '_blank' : undefined} rel={link.url.startsWith('http') ? 'noopener noreferrer' : undefined} className={'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition ' + ui.pillIdle}>
+                    <span>{link.label || link.url}</span><span aria-hidden='true'>↗</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </article>
+      </div>
+    );
+  }
+
   return (
-    <div className="my-6 space-y-4">
-      {matches.map((m, idx) => (
-        <figure key={idx} className="space-y-1.5">
-          <img
-            src={m[2]}
-            alt={m[1] || "Imagen del artículo"}
-            className="w-full max-h-[460px] object-cover rounded-2xl border border-black/10 shadow-sm"
-          />
-          {m[1] && <figcaption className="text-xs opacity-70">{m[1]}</figcaption>}
-        </figure>
-      ))}
+    <div className={ui.page}>
+      <section className='max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-8'>
+        <div className={'flex flex-wrap items-end justify-between gap-4 border-b pb-6 ' + ui.border}>
+          <div className='space-y-1.5'>
+            <p className={'text-xs font-semibold uppercase tracking-[0.2em] ' + ui.eyebrow}>Revista CineStream</p>
+            <h1 className={'text-3xl sm:text-4xl font-bold tracking-tight ' + ui.heading}>Editorial</h1>
+            <p className={'text-sm sm:text-base ' + ui.muted}>Reseñas originales, listas curadas, guías de streaming y radar de estrenos.</p>
+          </div>
+          {onOpenEditor && <button type='button' onClick={() => onOpenEditor()} className={'rounded-xl px-4 py-2 text-sm font-semibold transition ' + ui.cta}>+ Nuevo artículo</button>}
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          {FILTER_TYPES.map((tab) => (
+            <button key={tab.id} type='button' onClick={() => setSelectedType(tab.id)} className={'rounded-full px-4 py-1.5 text-sm transition ' + (selectedType === tab.id ? ui.pillActive : ui.pillIdle)}>{tab.label}</button>
+          ))}
+        </div>
+        {filteredArticles.length === 0 ? (
+          <div className={'rounded-2xl p-10 text-center space-y-2 ' + ui.surface}>
+            <p className={'text-base font-medium ' + ui.heading}>Todavía no hay artículos publicados en esta categoría.</p>
+            <p className={'text-sm ' + ui.muted}>{onOpenEditor ? 'Publica un artículo con draft: false desde el editor y espera el despliegue.' : 'Explora la pestaña Todos o vuelve al catálogo para descubrir más títulos.'}</p>
+          </div>
+        ) : (
+          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
+            {filteredArticles.map((article) => {
+              const media = mediaBySlug[article.slug];
+              const cardCover = toTmdbImageUrl(media && media.backdropPath, 'w780') || toTmdbImageUrl(media && media.posterPath, 'w500') || extractFirstMarkdownImage(article.body);
+              const ratingText = formatRatingFiveScale((article as { rating?: unknown }).rating);
+              return (
+                <button key={article.slug} type='button' onClick={() => handleOpenSlug(article.slug)} className={'text-left group rounded-2xl overflow-hidden flex flex-col justify-between transition hover:-translate-y-0.5 ' + ui.surface}>
+                  <div>
+                    {cardCover && <div className={'h-44 w-full overflow-hidden border-b ' + ui.border + ' ' + ui.surfaceSoft}><img src={cardCover} alt={article.title} loading='lazy' className='h-full w-full object-cover group-hover:scale-[1.03] transition duration-300' /></div>}
+                    <div className='p-5 space-y-2.5'>
+                      <div className='flex items-center justify-between gap-2 text-xs'>
+                        <span className={'px-2.5 py-0.5 rounded-full font-semibold ' + ui.badge}>{TYPE_LABELS[article.type] || article.type}</span>
+                        <span className={ui.muted}>{article.region || 'GLOBAL'}</span>
+                      </div>
+                      <h2 className={'text-lg font-semibold leading-snug line-clamp-2 ' + ui.heading}>{article.title}</h2>
+                      {((article as unknown as { subtitle?: string; excerpt?: string }).subtitle || (article as unknown as { excerpt?: string }).excerpt) && <p className={'text-sm line-clamp-2 ' + ui.muted}>{((article as unknown as { subtitle?: string; excerpt?: string }).subtitle || (article as unknown as { excerpt?: string }).excerpt)}</p>}
+                    </div>
+                  </div>
+                  <div className={'px-5 py-3.5 border-t flex items-center justify-between text-xs ' + ui.border}>
+                    <span className={ui.muted}>{((article as unknown as { date?: string; publishedAt?: string }).date || (article as unknown as { publishedAt?: string }).publishedAt) || 'Editorial'}</span>
+                    <span className={'font-semibold ' + ui.eyebrow}>{ratingText ? '★ ' + ratingText + ' · ' : ''}Leer →</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
-export function EditorialPage(props: EditorialPageProps) {
-  return (
-    <section className="max-w-4xl mx-auto px-4 py-10 space-y-6">
-      <h1 className="text-2xl font-bold">{props.activeSlug || "Editorial"}</h1>
-      <EditorialBodyImages body={props.activeSlug ? (getAllArticles(false).find((a) => a.slug === props.activeSlug) as any)?.body : undefined} />
-    </section>
-  );
-}
+
 export default EditorialPage;
