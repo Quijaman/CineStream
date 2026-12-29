@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   ARTICLE_TEMPLATES,
@@ -84,6 +84,35 @@ export default function EditorialEditor() {
   const [tmdbIds, setTmdbIds] = useState('');
   const [draft, setDraft] = useState(true);
   const [body, setBody] = useState(ARTICLE_TEMPLATES.review);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
+
+  const applyFormat = (
+    prefix: string,
+    suffix = '',
+    placeholder = 'texto',
+    blockMode = false
+  ) => {
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setBody((prev) => ``);
+      return;
+    }
+
+    const start = el.selectionStart ?? body.length;
+    const end = el.selectionEnd ?? body.length;
+    const selected = body.slice(start, end) || placeholder;
+    const needsGap = blockMode && start > 0 && !body.slice(0, start).endsWith('\n\n');
+    const insertion = ${needsGap ? '\n\n' : ''};
+    const next = ${body.slice(0, start)};
+
+    setBody(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + insertion.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const [links, setLinks] = useState<ArticleLink[]>([]);
   const [linkLabel, setLinkLabel] = useState('');
@@ -523,15 +552,104 @@ ${body}
         )}
       </section>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm text-zinc-400">Contenido (Markdown)</span>
-        <textarea
-          rows={14}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2 font-mono text-sm"
-        />
-      </label>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm text-zinc-400">Contenido (Markdown)</span>
+          <div className="inline-flex rounded-lg border border-zinc-700 bg-zinc-900 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setEditorTab('write')}
+              className={px-3 py-1 rounded-md font-medium transition }
+            >
+              Escribir
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorTab('preview')}
+              className={px-3 py-1 rounded-md font-medium transition }
+            >
+              Vista previa
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/80 p-2 text-xs">
+          <button
+            type="button"
+            onClick={() => { setEditorTab('write'); applyFormat('## ', '', 'Subtítulo', true); }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold"
+          >
+            H2
+          </button>
+          <button
+            type="button"
+            onClick={() => { setEditorTab('write'); applyFormat('**', '**', 'negrita'); }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold"
+          >
+            B
+          </button>
+          <button
+            type="button"
+            onClick={() => { setEditorTab('write'); applyFormat('*', '*', 'cursiva'); }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100 italic"
+          >
+            I
+          </button>
+          <button
+            type="button"
+            onClick={() => { setEditorTab('write'); applyFormat('- ', '', 'Elemento de lista', true); }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
+          >
+            Lista
+          </button>
+          <button
+            type="button"
+            onClick={() => { setEditorTab('write'); applyFormat('> ', '', 'Cita destacada', true); }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
+          >
+            Cita
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const url = window.prompt('URL de la imagen (https://...)') || 'https://';
+              const alt = window.prompt('Texto alternativo') || 'Imagen';
+              setEditorTab('write');
+              applyFormat(![](), '', '', true);
+            }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
+          >
+            + Imagen
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const firstFicha = links.find((l) => l.kind === 'ficha' || l.url.includes('/ficha/'));
+              const label = firstFicha?.label || title || 'Ver ficha';
+              const url = firstFicha?.url || 'https://www.cinestream.com.mx/ficha/movie-';
+              setEditorTab('write');
+              applyFormat([](), '', '', true);
+            }}
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
+          >
+            + Ficha
+          </button>
+        </div>
+
+        {editorTab === 'write' ? (
+          <textarea
+            ref={bodyTextareaRef}
+            rows={14}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className="bg-zinc-900 border border-zinc-700 rounded px-3 py-2 font-mono text-sm text-zinc-100 focus:outline-none focus:border-amber-400"
+          />
+        ) : (
+          <div className="min-h-[340px] rounded-xl border border-zinc-700 bg-zinc-900/80 p-5 space-y-3 text-sm text-zinc-200 whitespace-pre-line leading-relaxed">
+            {body.trim() ? body : 'Sin contenido para previsualizar.'}
+          </div>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
