@@ -3,6 +3,7 @@ import { getAllArticles } from '../lib/editorial';
 import { ARTICLE_TYPE_LABELS, ArticleType } from '../types/editorial';
 
 interface EditorialPageProps {
+  theme?: 'light' | 'dark';
   activeSlug?: string | null;
   onSelectSlug: (slug: string | null) => void;
   onOpenEditor?: () => void;
@@ -192,7 +193,7 @@ function MarkdownBody({ content }: { content: string }) {
           return (
             <h2
               key={i}
-              className="text-xl sm:text-2xl font-bold text-white pt-4 border-b border-white/10 pb-1.5"
+              className="text-xl sm:text-2xl font-bold text-white pt-4 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-1.5"
             >
               {renderInline(block.slice(3))}
             </h2>
@@ -291,7 +292,7 @@ export default function EditorialPage({
   if (activeArticle) {
     return (
       <article className={`max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-4">
           <button
             type="button"
             onClick={() => onSelectSlug(null)}
@@ -326,7 +327,7 @@ export default function EditorialPage({
           if (!heroImg && !posterImg && !fichaHref) return null;
 
           return (
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/90">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 ${isLight ? "bg-white border-zinc-200" : "bg-zinc-900/90 border-white/10"}">
               {heroImg && (
                 <div className="relative h-56 sm:h-72 w-full">
                   <img
@@ -381,7 +382,7 @@ export default function EditorialPage({
         </div>
 
         {activeArticle.links && activeArticle.links.length > 0 && (
-          <section className="rounded-2xl bg-zinc-900/60 border border-white/10 p-5 space-y-3">
+          <section className="rounded-2xl ${isLight ? "bg-white border-zinc-200 text-zinc-800" : "bg-zinc-900/60 border-white/10 text-zinc-100"} border rounded-2xl p-5 space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
               Enlaces relacionados
             </h3>
@@ -406,7 +407,7 @@ export default function EditorialPage({
 
   return (
     <section className={`max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-8 ${isLight ? "text-zinc-900" : "text-zinc-100"}`}>
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b ${isLight ? "border-zinc-200" : "border-white/10"} pb-6">
         <div className="space-y-1.5">
           <p className="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold">
             Revista CineStream
@@ -442,7 +443,7 @@ export default function EditorialPage({
               className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition ${
                 active
                   ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                  : 'bg-zinc-900/80 text-zinc-300 border-white/10 hover:border-white/25 hover:text-white'
+                  : '${isLight ? "bg-white text-zinc-700 border-zinc-300 hover:border-zinc-400 hover:text-zinc-950" : "bg-zinc-900/80 text-zinc-300 border-white/10 hover:border-white/25 hover:text-white"}'
               }`}
             >
               {label}
@@ -485,7 +486,7 @@ export default function EditorialPage({
                   extractFirstMarkdownImage(article.body);
                 if (!cardCover) return null;
                 return (
-                  <div className="-mx-5 -mt-5 mb-3 h-40 overflow-hidden rounded-t-2xl border-b border-white/10 bg-zinc-950">
+                  <div className="-mx-5 -mt-5 mb-3 h-40 overflow-hidden rounded-t-2xl border-b ${isLight ? "border-zinc-200" : "border-white/10"} bg-zinc-950">
                     <img
                       src={cardCover}
                       alt={article.title}

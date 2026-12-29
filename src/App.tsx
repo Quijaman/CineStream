@@ -3585,6 +3585,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
               )
             ) : (
               <EditorialPage
+                theme={theme}
                 activeSlug={activeEditorialSlug}
                 onSelectSlug={(slug) =>
                   navigateEditorial(slug ? `/editorial/${encodeURIComponent(slug)}` : '/editorial')
