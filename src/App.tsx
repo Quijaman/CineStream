@@ -36,6 +36,7 @@ import { AdBanner } from './components/AdBanner';
 import { trackPageView, trackEvent } from './utils/analytics';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
 import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } from './utils/affiliateLinks';
+import { HeroMixedCarousel, type HeroMovieSlide } from './components/HeroMixedCarousel';
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
@@ -2272,6 +2273,22 @@ const handleSubmitReview = async (e: React.FormEvent) => {
             </div>
           </section>
         )}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4 mb-6">
+          <HeroMixedCarousel
+            movies={(items || []).slice(0, 6).map((m: any) => ({
+              id: String(m.id ?? m.title),
+              title: String(m.title ?? ""),
+              subtitle: String(m.overview ?? ""),
+              image: String(m.backdrop || m.poster || "/og-cinestream.jpg"),
+              badge: m.year ? `Destacada · ${m.year}` : "Destacada",
+              onOpen: () => openDetails(m),
+            })) as HeroMovieSlide[]}
+            onOpenArticle={(slug) => {
+              window.history.pushState({}, "", `/editorial/${slug}`);
+              window.dispatchEvent(new PopStateEvent("popstate"));
+            }}
+          />
+        </div>
 
         {/* Pestañas principales */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

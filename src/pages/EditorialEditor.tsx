@@ -867,6 +867,7 @@ ${body}
                   <button type="button" onClick={() => insertMarkdown('- Elemento', true)} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700">Lista</button>
                   <button type="button" onClick={() => insertMarkdown('> Cita destacada', true)} className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700">Cita</button>
                   <button type="button" onClick={() => insertMarkdown('## Veredicto\n**Ideal para:** ...', true)} className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">+ Veredicto</button>
+                  <button type="button" onClick={() => { setImageUrl(tmdbPreview?.backdrop || tmdbPreview?.poster || ""); setImageAlt(title || tmdbPreview?.title || ""); setShowImageModal(true); }} className="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30">+ Imagen</button>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs">
