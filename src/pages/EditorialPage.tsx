@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getAllArticles, type ArticleType, type EditorialArticle } from '../lib/editorial';
+import { getAllArticles, type EditorialArticle } from '../lib/editorial';
+
+type ArticleType = EditorialArticle['type'];
 
 interface EditorialPageProps {
   activeSlug?: string | null;
   onSelectArticle?: (slug: string | null) => void;
+  onSelectSlug?: (slug: string | null) => void;
   onOpenEditor?: (slug?: string) => void;
   theme?: 'light' | 'dark';
 }
@@ -235,7 +238,7 @@ function MarkdownBody({ content, ui }: { content: string; ui: EditorialUiTokens 
   );
 }
 
-export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme }: EditorialPageProps) {
+export function EditorialPage({ activeSlug, onSelectArticle, onSelectSlug, onOpenEditor, theme }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
   const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
   const isLight = resolveIsLight(theme);
@@ -266,7 +269,8 @@ export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme
   const filteredArticles = useMemo(() => (selectedType === 'all' ? articles : articles.filter((a) => a.type === selectedType)), [articles, selectedType]);
 
   const handleOpenSlug = (slug: string | null) => {
-    if (onSelectArticle) { onSelectArticle(slug); return; }
+    const cb = onSelectArticle || onSelectSlug;
+    if (cb) { cb(slug); return; }
     window.history.pushState({}, '', slug ? '/editorial/' + slug : '/editorial');
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
@@ -286,7 +290,7 @@ export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme
             <div className={'flex flex-wrap items-center gap-2 text-xs ' + ui.muted}>
               <span className={'px-2.5 py-1 rounded-full font-semibold ' + ui.badge}>{TYPE_LABELS[activeArticle.type] || activeArticle.type}</span>
               {activeArticle.region && <span>{activeArticle.region}</span>}
-              {activeArticle.publishedAt && <span>• {activeArticle.publishedAt}</span>}
+              {((activeArticle as unknown as { date?: string; publishedAt?: string }).date || (activeArticle as unknown as { publishedAt?: string }).publishedAt) && <span>• {((activeArticle as unknown as { date?: string; publishedAt?: string }).date || (activeArticle as unknown as { publishedAt?: string }).publishedAt)}</span>}
               {ratingText && <span className={'px-2 py-0.5 rounded-full font-semibold ' + ui.surfaceSoft + ' ' + ui.eyebrow}>★ {ratingText}</span>}
               {onOpenEditor && <button type='button' onClick={() => onOpenEditor(activeArticle.slug)} className={'ml-1 px-3 py-1 rounded-lg font-medium ' + ui.pillIdle}>Editar</button>}
             </div>
@@ -305,7 +309,7 @@ export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme
           )}
           <header className='space-y-2'>
             <h1 className={'text-3xl sm:text-4xl font-bold tracking-tight ' + ui.heading}>{activeArticle.title}</h1>
-            {activeArticle.subtitle && <p className={'text-lg italic ' + ui.muted}>{activeArticle.subtitle}</p>}
+            {((activeArticle as unknown as { subtitle?: string; excerpt?: string }).subtitle || (activeArticle as unknown as { excerpt?: string }).excerpt) && <p className={'text-lg italic ' + ui.muted}>{((activeArticle as unknown as { subtitle?: string; excerpt?: string }).subtitle || (activeArticle as unknown as { excerpt?: string }).excerpt)}</p>}
           </header>
           <div className={'rounded-2xl p-6 sm:p-8 ' + ui.surface}><MarkdownBody content={activeArticle.body} ui={ui} /></div>
           {Array.isArray(activeArticle.links) && activeArticle.links.length > 0 && (
@@ -362,11 +366,11 @@ export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme
                         <span className={ui.muted}>{article.region || 'GLOBAL'}</span>
                       </div>
                       <h2 className={'text-lg font-semibold leading-snug line-clamp-2 ' + ui.heading}>{article.title}</h2>
-                      {article.subtitle && <p className={'text-sm line-clamp-2 ' + ui.muted}>{article.subtitle}</p>}
+                      {((article as unknown as { subtitle?: string; excerpt?: string }).subtitle || (article as unknown as { excerpt?: string }).excerpt) && <p className={'text-sm line-clamp-2 ' + ui.muted}>{((article as unknown as { subtitle?: string; excerpt?: string }).subtitle || (article as unknown as { excerpt?: string }).excerpt)}</p>}
                     </div>
                   </div>
                   <div className={'px-5 py-3.5 border-t flex items-center justify-between text-xs ' + ui.border}>
-                    <span className={ui.muted}>{article.publishedAt || 'Editorial'}</span>
+                    <span className={ui.muted}>{((article as unknown as { date?: string; publishedAt?: string }).date || (article as unknown as { publishedAt?: string }).publishedAt) || 'Editorial'}</span>
                     <span className={'font-semibold ' + ui.eyebrow}>{ratingText ? '★ ' + ratingText + ' · ' : ''}Leer →</span>
                   </div>
                 </button>
@@ -378,3 +382,5 @@ export function EditorialPage({ activeSlug, onSelectArticle, onOpenEditor, theme
     </div>
   );
 }
+
+export default EditorialPage;
