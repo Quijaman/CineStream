@@ -2176,119 +2176,37 @@ const handleSubmitReview = async (e: React.FormEvent) => {
           </div>
         )}
 
-        {heroItem && !loading && (
-          <section className={`relative overflow-hidden rounded-2xl border ${
-            isLight
-              ? 'border-stone-200 bg-white shadow-sm'
-              : 'border-zinc-800/80 bg-zinc-900/95 shadow-xl'
-          }`}>
-            <div className="grid grid-cols-1 md:grid-cols-12">
-              <div className="relative z-10 flex flex-col justify-center gap-2.5 p-4 sm:p-7 md:col-span-7 space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
-                  <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-semibold border ${
-                    isLight
-                      ? 'bg-rose-600/12 border-rose-500/35 text-rose-800'
-                      : 'bg-rose-500/25 border-rose-400/40 text-rose-200'
-                  }`}>
-                    Mejor reseñada
-                  </span>
-                  <span className={`font-semibold ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>{heroItem.year}</span>
-                  <span className={`font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>{Number(heroItem.rtScore) > 0 ? `RT ${Number(heroItem.rtScore)}%` : ((heroItem as any)?.imdbRating ? `IMDb ${(heroItem as any).imdbRating}` : '')}</span>
-                  <span className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
-                    <Star className={`w-3.5 h-3.5 ${isLight ? 'fill-amber-600 text-amber-600' : 'fill-amber-400 text-amber-400'}`} /> {heroItem.imdbRating}
-                  </span>
-                  {getCommunityRating(heroItem) && (
-                    <span
-                      title={`Calificación de usuarios CineStream (${getCommunityRating(heroItem)!.count} reseñas)`}
-                      className={`font-bold inline-flex items-center gap-1 ${isLight ? 'text-violet-700' : 'text-violet-300'}`}
-                    >
-                      CS ★ {getCommunityRating(heroItem)!.avg} ({getCommunityRating(heroItem)!.count})
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <h2 className={`text-xl sm:text-3xl font-bold tracking-tight leading-snug ${
-                    isLight ? 'text-stone-950' : 'text-white'
-                  }`}>
-                    {heroItem.title}
-                  </h2>
-                  {heroItem.originalTitle && heroItem.originalTitle !== heroItem.title && (
-                    <p className={`text-[11px] sm:text-sm italic mt-0.5 line-clamp-1 ${
-                      isLight ? 'text-stone-600' : 'text-zinc-400'
-                    }`}>
-                      {heroItem.originalTitle}
-                    </p>
-                  )}
-                </div>
-
-                <p className={`text-xs sm:text-sm line-clamp-3 leading-relaxed ${
-                  isLight ? 'text-stone-700' : 'text-zinc-300'
-                }`}>
-                  {heroItem.overview}
-                </p>
-
-                <div className="pt-1 flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => openDetails(heroItem)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold active:scale-[0.98] transition-all duration-200 shadow-md ${
-                      isLight
-                        ? 'bg-stone-900 text-white hover:bg-stone-800'
-                        : 'bg-white text-zinc-950 hover:bg-zinc-200 shadow-lg'
-                    }`}
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" /> Ver ficha
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHeroSeed((s) => s + 1)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium active:scale-[0.98] transition-all duration-200 ${
-                      isLight
-                        ? 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300'
-                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                    }`}
-                  >
-                    <Shuffle className="w-3.5 h-3.5" /> Otra
-                  </button>
-                  {renderAccessBadge(heroItem.accessModel)}
-                </div>
-              </div>
-
-              <div className="relative min-h-[210px] sm:min-h-[290px] md:col-span-5">
-                <img
-                  src={heroItem.backdrop || heroItem.poster || ''}
-                  alt={heroItem.title}
-                  fetchPriority="high"
-                  decoding="async"
-                  className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
-                    isLight ? 'opacity-100' : 'opacity-95'
-                  }`}
-                />
-                <div className={`pointer-events-none absolute inset-0 ${
-                  isLight
-                    ? 'bg-gradient-to-t from-white/55 via-transparent to-transparent md:bg-gradient-to-r md:from-white md:via-white/20 md:to-transparent'
-                    : 'bg-gradient-to-t from-zinc-900/75 via-transparent to-transparent md:bg-gradient-to-r md:from-zinc-900/95 md:via-zinc-900/20 md:to-transparent'
-                }`} />
-              </div>
-            </div>
-          </section>
-        )}
+        {!loading && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4 mb-6">
           <HeroMixedCarousel
-            movies={(items || []).slice(0, 6).map((m: any) => ({
-              id: String(m.id ?? m.title),
-              title: String(m.title ?? ""),
-              subtitle: String(m.overview ?? ""),
-              image: String(m.backdrop || m.poster || "/og-cinestream.jpg"),
-              badge: m.year ? `Destacada · ${m.year}` : "Destacada",
-              onOpen: () => openDetails(m),
-            })) as HeroMovieSlide[]}
+            movies={(() => {
+              const pool = (items || []).filter((m: any) => {
+                const rt = Number(m?.rtScore ?? 0);
+                const cs = Number(getCommunityRating?.(m)?.avg ?? 0);
+                const imdb = Number(m?.imdbRating ?? 0);
+                return rt >= 75 || cs >= 3.8 || imdb >= 7.5;
+              });
+              const source = pool.length > 0 ? pool : (items || []);
+              return source.slice(0, 6).map((m: any) => ({
+                id: String(m.id ?? m.title),
+                title: String(m.title ?? ''),
+                subtitle: String(m.overview ?? ''),
+                image: String(m.backdrop || m.poster || '/og-cinestream.jpg'),
+                fallbackImage: String(m.poster || m.backdrop || '/og-cinestream.jpg'),
+                badge: Number(m?.rtScore ?? 0) >= 75 ? 'Mejor reseñada' : 'Destacada',
+                rtScore: Number(m?.rtScore ?? 0) || undefined,
+                csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
+                year: m?.year,
+                onOpen: () => openDetails(m),
+              })) as HeroMovieSlide[];
+            })()}
             onOpenArticle={(slug) => {
-              window.history.pushState({}, "", `/editorial/${slug}`);
-              window.dispatchEvent(new PopStateEvent("popstate"));
+              window.history.pushState({}, '', `/editorial/${slug}`);
+              window.dispatchEvent(new PopStateEvent('popstate'));
             }}
           />
         </div>
+      )}
 
         {/* Pestañas principales */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

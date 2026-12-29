@@ -6,7 +6,11 @@ export interface HeroMovieSlide {
   title: string;
   subtitle?: string;
   image: string;
+  fallbackImage?: string;
   badge?: string;
+  rtScore?: number;
+  csScore?: number;
+  year?: string | number;
   href?: string;
   onOpen?: () => void;
 }
@@ -23,23 +27,50 @@ interface CombinedSlide {
   title: string;
   subtitle: string;
   image: string;
+  fallbackImage: string;
   badge: string;
+  rtScore?: number;
+  csScore?: number;
+  year?: string | number;
   href?: string;
   slug?: string;
   onOpen?: () => void;
 }
 
-function buildEditorialSlides(articles: EditorialArticle[]): CombinedSlide[] {
+function resolveEditorialImage(art: EditorialArticle, movies: HeroMovieSlide[]): string {
+  const anyArt = art as unknown as {
+    cover?: string;
+    backdrop?: string;
+    image?: string;
+    tmdbIds?: Array<string | number>;
+  };
+  const candidates = [anyArt.backdrop, anyArt.cover, anyArt.image]
+    .map((v) => (typeof v === 'string' ? v.trim() : ''))
+    .filter(Boolean);
+
+  if (candidates.length > 0) return candidates[0];
+
+  const ids = Array.isArray(anyArt.tmdbIds) ? anyArt.tmdbIds.map(String) : [];
+  if (ids.length > 0) {
+    const matched = movies.find((m) => ids.includes(String(m.id)));
+    if (matched?.image) return matched.image;
+  }
+  return movies[0]?.image || '/og-cinestream.jpg';
+}
+
+function buildEditorialSlides(articles: EditorialArticle[], movies: HeroMovieSlide[]): CombinedSlide[] {
+  const fallbackMovieImg = movies[0]?.image || '/og-cinestream.jpg';
   return articles.slice(0, 5).map((art) => {
-    const anyArt = art as unknown as { cover?: string; backdrop?: string; excerpt?: string; date?: string };
-    const img = anyArt.backdrop || anyArt.cover || '/og-cinestream.jpg';
+    const anyArt = art as unknown as { excerpt?: string; date?: string };
     return {
       key: 'ed-' + art.slug,
       kind: 'editorial' as const,
       title: art.title,
       subtitle: anyArt.excerpt || 'Artículo original en la revista CineStream.',
-      image: img,
+      image: resolveEditorialImage(art, movies),
+      fallbackImage: fallbackMovieImg,
       badge: 'Editorial · ' + (art.region || 'MX'),
+      year: anyArt.date ? String(anyArt.date).slice(0, 4) : undefined,
       href: '/editorial/' + art.slug,
       slug: art.slug,
     };
@@ -48,21 +79,29 @@ function buildEditorialSlides(articles: EditorialArticle[]): CombinedSlide[] {
 
 export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: HeroMixedCarouselProps) {
   const [index, setIndex] = useState(0);
+  const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
   const articles = useMemo(() => getAllArticles(false), []);
 
   const slides = useMemo<CombinedSlide[]>(() => {
+    const fallbackMovieImg = movies[0]?.image || '/og-cinestream.jpg';
     const movieSlides: CombinedSlide[] = movies.map((m) => ({
       key: 'mov-' + m.id,
       kind: 'movie',
       title: m.title,
       subtitle: m.subtitle || 'Destacada en el catálogo de CineStream.',
-      image: m.image,
-      badge: m.badge || 'Destacada',
+      image: m.image || fallbackMovieImg,
+      fallbackImage: m.fallbackImage || fallbackMovieImg,
+      badge: m.badge || 'Mejor reseñada',
+      rtScore: m.rtScore,
+      csScore: m.csScore,
+      year: m.year,
       href: m.href,
       onOpen: m.onOpen,
     }));
-    const edSlides = buildEditorialSlides(articles);
+
+    const edSlides = buildEditorialSlides(articles, movies);
     if (edSlides.length === 0) return movieSlides;
+
     const mixed: CombinedSlide[] = [];
     const maxLen = Math.max(movieSlides.length, edSlides.length);
     for (let i = 0; i < maxLen; i++) {
@@ -80,6 +119,7 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
 
   if (slides.length === 0) return null;
   const current = slides[index % slides.length];
+  const imgSrc = brokenKeys[current.key] ? current.fallbackImage : current.image;
 
   const handlePrimaryClick = () => {
     if (current.kind === 'editorial' && current.slug && onOpenArticle) {
@@ -97,28 +137,80 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
   };
 
   return (
-    <section className='relative w-full h-[360px] sm:h-[440px] rounded-2xl overflow-hidden border border-white/10 bg-zinc-950 shadow-2xl'>
-      <img src={current.image} alt={current.title} className='h-full w-full object-cover transition-all duration-500' />
-      <div className='absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent' />
-      <div className='absolute inset-x-0 bottom-0 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4'>
-        <div className='space-y-2 max-w-2xl'>
-          <span className={current.kind === 'editorial' ? 'inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-amber-400 text-zinc-950' : 'inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur'}>
-            {current.badge}
-          </span>
-          <h2 className='text-2xl sm:text-4xl font-bold text-white tracking-tight'>{current.title}</h2>
-          <p className='text-sm sm:text-base text-zinc-200 line-clamp-2'>{current.subtitle}</p>
+    <section className="relative w-full h-[360px] sm:h-[440px] rounded-2xl overflow-hidden border border-white/10 bg-zinc-950 shadow-2xl">
+      {imgSrc ? (
+        <img
+          src={imgSrc}
+          alt={current.title}
+          onError={() => {
+            setBrokenKeys((prev) => (prev[current.key] ? prev : { ...prev, [current.key]: true }));
+          }}
+          className="h-full w-full object-cover transition-all duration-500"
+        />
+      ) : (
+        <div className="h-full w-full bg-gradient-to-br from-zinc-900 via-zinc-950 to-amber-950/40" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              className={
+                current.kind === 'editorial'
+                  ? 'inline-flex px-3 py-1 rounded-full font-semibold bg-amber-400 text-zinc-950'
+                  : 'inline-flex px-3 py-1 rounded-full font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40 backdrop-blur'
+              }
+            >
+              {current.badge}
+            </span>
+            {current.year && <span className="text-zinc-300 font-medium">{current.year}</span>}
+            {typeof current.rtScore === 'number' && current.rtScore > 0 && (
+              <span className="text-rose-300 font-bold">RT {current.rtScore}%</span>
+            )}
+            {typeof current.csScore === 'number' && current.csScore > 0 && (
+              <span className="text-indigo-300 font-semibold">CS ★ {current.csScore}</span>
+            )}
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">{current.title}</h2>
+          <p className="text-sm sm:text-base text-zinc-200 line-clamp-2">{current.subtitle}</p>
         </div>
-        <div className='flex items-center gap-2 shrink-0'>
-          <button type='button' onClick={() => setIndex((p) => (p - 1 + slides.length) % slides.length)} className='px-3 py-2 rounded-xl bg-black/60 text-white border border-white/15 hover:bg-black/80'>←</button>
-          <button type='button' onClick={handlePrimaryClick} className='px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-sm font-semibold'>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIndex((p) => (p - 1 + slides.length) % slides.length)}
+            className="px-3 py-2 rounded-xl bg-black/60 text-white border border-white/15 hover:bg-black/80"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            onClick={handlePrimaryClick}
+            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-sm font-semibold"
+          >
             {current.kind === 'editorial' ? 'Leer artículo →' : 'Ver ficha →'}
           </button>
-          <button type='button' onClick={() => setIndex((p) => (p + 1) % slides.length)} className='px-3 py-2 rounded-xl bg-black/60 text-white border border-white/15 hover:bg-black/80'>→</button>
+          <button
+            type="button"
+            onClick={() => setIndex((p) => (p + 1) % slides.length)}
+            className="px-3 py-2 rounded-xl bg-black/60 text-white border border-white/15 hover:bg-black/80"
+          >
+            →
+          </button>
         </div>
       </div>
-      <div className='absolute top-4 right-4 flex items-center gap-1.5'>
+      <div className="absolute top-4 right-4 flex items-center gap-1.5">
         {slides.map((s, i) => (
-          <button key={s.key} type='button' aria-label={'Slide ' + (i + 1)} onClick={() => setIndex(i)} className={i === index % slides.length ? 'h-2 w-6 rounded-full bg-amber-400 transition-all' : 'h-2 w-2 rounded-full bg-white/40 hover:bg-white/70 transition-all'} />
+          <button
+            key={s.key}
+            type="button"
+            aria-label={'Slide ' + (i + 1)}
+            onClick={() => setIndex(i)}
+            className={
+              i === index % slides.length
+                ? 'h-2 w-6 rounded-full bg-amber-400 transition-all'
+                : 'h-2 w-2 rounded-full bg-white/40 hover:bg-white/70 transition-all'
+            }
+          />
         ))}
       </div>
     </section>
