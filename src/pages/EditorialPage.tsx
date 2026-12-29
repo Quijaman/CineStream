@@ -236,6 +236,29 @@ function MarkdownBody({ content, ui }: { content: string; ui: EditorialUiTokens 
   );
 }
 
+function EditorialHeroCover({ tmdbIds, title }: { tmdbIds?: Array<string | number>; title: string }) {
+  const [coverUrl, setCoverUrl] = useState<string>("");
+  useEffect(() => {
+    const firstId = Array.isArray(tmdbIds) ? String(tmdbIds[0] || "").trim() : "";
+    if (!/^\d+$/.test(firstId)) return;
+    let active = true;
+    fetch("/api/details?id=" + encodeURIComponent(firstId) + "&mediaType=movie&region=MX")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const path = data.backdrop_path || data.poster_path;
+        if (path) setCoverUrl("https://image.tmdb.org/t/p/" + (data.backdrop_path ? "w1280" : "w780") + path);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [tmdbIds]);
+  if (!coverUrl) return null;
+  return (
+    <div className="mb-6 rounded-2xl overflow-hidden border border-black/10 shadow-md">
+      <img src={coverUrl} alt={title} className="w-full max-h-[420px] object-cover" />
+    </div>
+  );
+}
 export function EditorialPage({ activeSlug, onSelectArticle, onSelectSlug, onOpenEditor, theme }: EditorialPageProps) {
   const [selectedType, setSelectedType] = useState<'all' | ArticleType>('all');
   const [mediaBySlug, setMediaBySlug] = useState<Record<string, TmdbMediaMeta>>({});
@@ -283,6 +306,11 @@ export function EditorialPage({ activeSlug, onSelectArticle, onSelectSlug, onOpe
     return (
       <div className={ui.page}>
         <article className='max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 space-y-6'>
+        {(() => {
+          const currentArt = activeSlug ? getAllArticles(false).find((a) => a.slug === activeSlug) : undefined;
+          const ids = (currentArt as unknown as { tmdbIds?: Array<string | number> })?.tmdbIds;
+          return <EditorialHeroCover tmdbIds={ids} title={currentArt?.title || activeSlug || "Artículo"} />;
+        })()}
           <div className={'flex flex-wrap items-center justify-between gap-3 border-b pb-4 ' + ui.border}>
             <button type='button' onClick={() => handleOpenSlug(null)} className={'text-sm font-medium transition ' + ui.eyebrow + ' hover:underline'}>← Volver a Editorial</button>
             <div className={'flex flex-wrap items-center gap-2 text-xs ' + ui.muted}>

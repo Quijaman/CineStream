@@ -33,10 +33,13 @@ interface CombinedSlide {
   rtScore?: number;
   csScore?: number;
   year?: string | number;
+  tmdbIds?: Array<string | number>;
   href?: string;
   slug?: string;
   onOpen?: () => void;
 }
+
+const tmdbImageCache = new Map<string, string>();
 
 function extractMarkdownImage(body?: string): string {
   if (!body) return '';
@@ -44,7 +47,7 @@ function extractMarkdownImage(body?: string): string {
   return m?.[1]?.trim() || '';
 }
 
-function resolveEditorialOwnImage(art: EditorialArticle): string {
+function resolveEditorialFallbackImage(art: EditorialArticle): string {
   const anyArt = art as unknown as {
     cover?: string;
     backdrop?: string;
@@ -53,80 +56,61 @@ function resolveEditorialOwnImage(art: EditorialArticle): string {
     body?: string;
     content?: string;
   };
-  const candidates = [
-    anyArt.backdrop,
-    anyArt.heroImage,
-    anyArt.cover,
-    anyArt.image,
-    extractMarkdownImage(anyArt.body || anyArt.content),
-  ]
-    .map((v) => (typeof v === 'string' ? v.trim() : ''))
-    .filter(Boolean);
-  return candidates[0] || '';
+  return (
+    [anyArt.backdrop, anyArt.heroImage, anyArt.cover, anyArt.image, extractMarkdownImage(anyArt.body || anyArt.content)]
+      .map((v) => (typeof v === 'string' ? v.trim() : ''))
+      .find(Boolean) || ''
+  );
 }
 
-function buildEditorialSlides(articles: EditorialArticle[]): CombinedSlide[] {
-  return articles.slice(0, 5).map((art) => {
-    const anyArt = art as unknown as { excerpt?: string; date?: string };
-    return {
-      key: 'ed-' + art.slug,
-      kind: 'editorial' as const,
-      title: art.title,
-      subtitle: anyArt.excerpt || 'Artículo original en la revista CineStream.',
-      image: resolveEditorialOwnImage(art),
-      fallbackImage: '',
-      badge: 'Editorial · ' + (art.region || 'MX'),
-      year: anyArt.date ? String(anyArt.date).slice(0, 4) : undefined,
-      href: '/editorial/' + art.slug,
-      slug: art.slug,
-    };
-  });
-}
-
-function scoreMovie(m: HeroMovieSlide): number {
-  const rt = Number(m.rtScore ?? 0);
-  const cs = Number(m.csScore ?? 0);
-  return rt + cs * 15;
-}
-
-function isRecentWithinDays(m: HeroMovieSlide, days: number): boolean {
-  const now = Date.now();
-  const maxAgeMs = days * 24 * 60 * 60 * 1000;
+function getReleaseTimestamp(m: HeroMovieSlide): number {
   if (m.releaseDate) {
     const t = Date.parse(m.releaseDate);
-    if (!Number.isNaN(t)) return now - t <= maxAgeMs && t <= now + 14 * 24 * 60 * 60 * 1000;
+    if (!Number.isNaN(t)) return t;
   }
   const y = Number(m.year ?? 0);
-  if (y > 0) {
-    const currentYear = new Date().getFullYear();
-    return y >= currentYear - Math.max(1, Math.ceil(days / 365));
-  }
-  return false;
+  if (y > 0) return Date.UTC(y, 6, 1);
+  return 0;
 }
 
 function hasGoodScore(m: HeroMovieSlide): boolean {
   const rt = Number(m.rtScore ?? 0);
   const cs = Number(m.csScore ?? 0);
-  return rt >= 75 || cs >= 3.8;
+  return rt >= 70 || cs >= 3.6;
 }
 
 export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6): HeroMovieSlide[] {
-  const windows = [90, 180, 365, 1095];
-  for (const days of windows) {
-    const matches = movies
-      .filter((m) => isRecentWithinDays(m, days) && hasGoodScore(m))
-      .sort((a, b) => scoreMovie(b) - scoreMovie(a));
-    if (matches.length >= Math.min(3, limit)) return matches.slice(0, limit);
+  const now = Date.now();
+  const windowsDays = [120, 240, 365, 730];
+
+  for (const days of windowsDays) {
+    const cutoff = now - days * 24 * 60 * 60 * 1000;
+    const recentScored = movies
+      .filter((m) => {
+        const ts = getReleaseTimestamp(m);
+        return ts > 0 && ts >= cutoff && hasGoodScore(m);
+      })
+      .sort((a, b) => {
+        const scoreDiff = (Number(b.rtScore ?? 0) + Number(b.csScore ?? 0) * 15) -
+          (Number(a.rtScore ?? 0) + Number(a.csScore ?? 0) * 15);
+        if (Math.abs(scoreDiff) >= 10) return scoreDiff;
+        return getReleaseTimestamp(b) - getReleaseTimestamp(a);
+      });
+    if (recentScored.length >= Math.min(4, limit)) return recentScored.slice(0, limit);
   }
-  const scoredFallback = movies
-    .filter((m) => hasGoodScore(m))
-    .sort((a, b) => scoreMovie(b) - scoreMovie(a));
-  return (scoredFallback.length > 0 ? scoredFallback : movies).slice(0, limit);
+
+  const anyRecent = movies
+    .filter((m) => getReleaseTimestamp(m) >= Date.UTC(new Date().getFullYear() - 1, 0, 1))
+    .sort((a, b) => getReleaseTimestamp(b) - getReleaseTimestamp(a));
+  if (anyRecent.length > 0) return anyRecent.slice(0, limit);
+
+  return movies.slice(0, limit);
 }
 
 export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: HeroMixedCarouselProps) {
   const [index, setIndex] = useState(0);
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
+  const [tmdbCovers, setTmdbCovers] = useState<Record<string, string>>({});
   const articles = useMemo(() => getAllArticles(false), []);
 
   const slides = useMemo<CombinedSlide[]>(() => {
@@ -146,9 +130,25 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
       onOpen: m.onOpen,
     }));
 
-    const edSlides = buildEditorialSlides(articles);
-    if (edSlides.length === 0) return movieSlides;
+    const edSlides: CombinedSlide[] = articles.slice(0, 5).map((art) => {
+      const anyArt = art as unknown as { excerpt?: string; date?: string; tmdbIds?: Array<string | number> };
+      const firstId = Array.isArray(anyArt.tmdbIds) ? String(anyArt.tmdbIds[0] || '').trim() : '';
+      return {
+        key: 'ed-' + art.slug,
+        kind: 'editorial',
+        title: art.title,
+        subtitle: anyArt.excerpt || 'Artículo original en la revista CineStream.',
+        image: (firstId && tmdbCovers[firstId]) || resolveEditorialFallbackImage(art),
+        fallbackImage: resolveEditorialFallbackImage(art),
+        badge: 'Editorial · ' + (art.region || 'MX'),
+        year: anyArt.date ? String(anyArt.date).slice(0, 4) : undefined,
+        tmdbIds: anyArt.tmdbIds,
+        href: '/editorial/' + art.slug,
+        slug: art.slug,
+      };
+    });
 
+    if (edSlides.length === 0) return movieSlides;
     const mixed: CombinedSlide[] = [];
     const maxLen = Math.max(movieSlides.length, edSlides.length);
     for (let i = 0; i < maxLen; i++) {
@@ -156,7 +156,48 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
       if (edSlides[i]) mixed.push(edSlides[i]);
     }
     return mixed;
-  }, [movies, articles]);
+  }, [movies, articles, tmdbCovers]);
+
+  useEffect(() => {
+    const idsToFetch = Array.from(
+      new Set(
+        articles
+          .map((art) => {
+            const ids = (art as unknown as { tmdbIds?: Array<string | number> }).tmdbIds;
+            return Array.isArray(ids) ? String(ids[0] || '').trim() : '';
+          })
+          .filter((id) => /^\d+$/.test(id) && !tmdbImageCache.has(id))
+      )
+    );
+    if (idsToFetch.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      idsToFetch.map(async (id) => {
+        try {
+          const res = await fetch('/api/details?id=' + encodeURIComponent(id) + '&mediaType=movie&region=MX');
+          if (!res.ok) return;
+          const data = await res.json();
+          const path = data?.backdrop_path || data?.poster_path;
+          if (path) {
+            const url = 'https://image.tmdb.org/t/p/' + (data?.backdrop_path ? 'w1280' : 'w780') + path;
+            tmdbImageCache.set(id, url);
+          }
+        } catch {}
+      })
+    ).then(() => {
+      if (cancelled) return;
+      const next: Record<string, string> = {};
+      tmdbImageCache.forEach((v, k) => {
+        next[k] = v;
+      });
+      setTmdbCovers((prev) => ({ ...prev, ...next }));
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [articles]);
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -166,8 +207,7 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
 
   if (slides.length === 0) return null;
   const current = slides[index % slides.length];
-  const isBroken = Boolean(brokenKeys[current.key]);
-  const imgSrc = isBroken ? (current.fallbackImage || '') : current.image;
+  const imgSrc = brokenKeys[current.key] ? current.fallbackImage || '' : current.image;
 
   const handlePrimaryClick = () => {
     if (current.kind === 'editorial' && current.slug && onOpenArticle) {
