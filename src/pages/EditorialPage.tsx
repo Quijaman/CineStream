@@ -175,22 +175,23 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
-function MarkdownBody({ content }: { content: string }) {
+function MarkdownBody({ content, isLight = false }: { content: string; isLight?: boolean }) {
   const blocks = content.split(/\r?\n\r?\n+/);
 
   return (
-    <div className="space-y-5 text-zinc-200 leading-relaxed text-[15px] sm:text-base">
+    <div className={`space-y-5 leading-relaxed text-[15px] sm:text-base ${isLight ? "text-zinc-800" : "text-zinc-200"}`}>
       {blocks.map((rawBlock, i) => {
         const block = rawBlock.trim();
         if (!block) return null;
 
         if (block.startsWith('### ')) {
           return (
-            <h3 key={i} className="text-lg font-semibold text-amber-300 pt-2">
+            <h3 key={i} className={`text-lg font-semibold pt-2 ${isLight ? "text-amber-700" : "text-amber-300"}`}>
               {renderInline(block.slice(4))}
             </h3>
           );
         }
+        if (block === '##') return null;
         if (block.startsWith('## ')) {
           return (
             <h2
@@ -203,7 +204,7 @@ function MarkdownBody({ content }: { content: string }) {
         }
         if (block.startsWith('# ')) {
           return (
-            <h2 key={i} className="text-2xl sm:text-3xl font-bold text-white pt-4">
+            <h2 key={i} className={`text-2xl sm:text-3xl font-bold pt-4 ${isLight ? "text-zinc-950" : "text-white"}`}>
               {renderInline(block.slice(2))}
             </h2>
           );
@@ -213,7 +214,7 @@ function MarkdownBody({ content }: { content: string }) {
           return (
             <blockquote
               key={i}
-              className="border-l-4 border-amber-500/70 bg-zinc-900/60 px-4 py-3 rounded-r-xl italic text-zinc-300"
+              className={`border-l-4 border-amber-500/70 px-4 py-3 rounded-r-xl italic ${isLight ? "bg-amber-50 text-zinc-700" : "bg-zinc-900/60 text-zinc-300"}`}
             >
               {renderInline(block.replace(/^>\s?/gm, ''))}
             </blockquote>
@@ -224,7 +225,7 @@ function MarkdownBody({ content }: { content: string }) {
         const isList = lines.every((l) => /^[-*]\s+/.test(l.trim()));
         if (isList) {
           return (
-            <ul key={i} className="list-disc pl-6 space-y-1.5 text-zinc-200">
+            <ul key={i} className={`list-disc pl-6 space-y-1.5 ${isLight ? "text-zinc-800" : "text-zinc-200"}`}>
               {lines.map((line, li) => (
                 <li key={li}>{renderInline(line.trim().replace(/^[-*]\s+/, ''))}</li>
               ))}
@@ -331,7 +332,7 @@ export default function EditorialPage({
           if (!heroImg && !posterImg && !fichaHref) return null;
 
           return (
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/90">
+            <div className={`relative overflow-hidden rounded-2xl border ${isLight ? "bg-white border-zinc-200 text-zinc-900" : "bg-zinc-900/90 border-white/10 text-zinc-100"}`}>
               {heroImg && (
                 <div className="relative h-56 sm:h-72 w-full">
                   <img
@@ -339,7 +340,7 @@ export default function EditorialPage({
                     alt={activeArticle.title}
                     className="h-full w-full object-cover opacity-55"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t ${isLight ? "from-white via-white/60 to-transparent" : "from-zinc-950 via-zinc-950/50 to-transparent"}" />
                 </div>
               )}
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-end gap-4 p-5 -mt-16 sm:-mt-20">
@@ -352,7 +353,7 @@ export default function EditorialPage({
                 )}
                 <div className="flex-1 space-y-2">
                   {activeMedia?.title && (
-                    <p className="text-xs uppercase tracking-wider text-amber-300 font-semibold">
+                    <p className="text-xs uppercase tracking-wider font-semibold ${isLight ? "text-amber-700" : "text-amber-300"}">
                       Ficha vinculada: {activeMedia.title}
                     </p>
                   )}
@@ -382,7 +383,7 @@ export default function EditorialPage({
         </header>
 
         <div className={`rounded-2xl border p-6 sm:p-8 shadow-xl ${isLight ? "bg-white border-zinc-200 text-zinc-800" : "bg-zinc-900/70 border-white/10 text-zinc-100"}`}>
-          <MarkdownBody content={activeArticle.body} />
+          <MarkdownBody content={activeArticle.body} isLight={isLight} />
         </div>
 
         {activeArticle.links && activeArticle.links.length > 0 && (
