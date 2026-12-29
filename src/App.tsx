@@ -2210,19 +2210,28 @@ const handleSubmitReview = async (e: React.FormEvent) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4 mb-6">
           <HeroMixedCarousel
             movies={(() => {
+              const hypedList = Object.values(hypedItems || {})
+                .map((entry: any) => (entry && typeof entry === 'object' && 'item' in entry ? entry.item : entry))
+                .filter(Boolean);
+
               const combined = [
                 ...(items || []),
                 ...(heroExtraItems || []),
                 ...(heroFallbackItem ? [heroFallbackItem] : []),
-                ...(Array.isArray(hypedItems) ? hypedItems : []),
+                ...(watchlist || []),
+                ...hypedList,
               ];
+
               const rtOverrides = readRtOverrides();
               const catalogById = new Map<string, any>();
-              for (const src of [items || [], heroExtraItems || [], Array.isArray(hypedItems) ? hypedItems : []]) {
-                for (const entry of src) {
-                  if (entry?.id != null) catalogById.set(String(entry.id), entry);
+              for (const entry of combined) {
+                if (entry?.id != null) {
+                  const key = String(entry.id);
+                  const prev = catalogById.get(key);
+                  catalogById.set(key, prev ? { ...prev, ...entry } : entry);
                 }
               }
+
               const resolveRt = (m: any): number => {
                 const hit = catalogById.get(String(m?.id ?? ''));
                 const raw =
@@ -2232,32 +2241,35 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                   hit?.rtScore ??
                   hit?.rt_score ??
                   hit?.rottenTomatoes ??
+                  rtOverrides?.[`${m?.mediaType || 'movie'}_${m?.id}`]?.rtScore ??
+                  rtOverrides?.[String(m?.id ?? '')]?.rtScore ??
                   (m?.certifiedFresh || hit?.certifiedFresh ? 78 : 0);
                 const n = typeof raw === 'string' ? parseFloat(raw.replace('%', '').trim()) : Number(raw);
                 return Number.isFinite(n) && n > 0 ? n : 0;
               };
+
               const seen = new Set<string>();
               const unique = combined.filter((m: any) => {
-                const k = String(m?.id ?? m?.title ?? '');
-                if (!k || seen.has(k)) return false;
-                seen.add(k);
+                if (!m || m.id == null) return false;
+                const key = `${m.mediaType || 'movie'}_${m.id}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
                 return true;
               });
+
               return unique.map((m: any) => ({
-                id: String(m.id ?? m.title),
-                title: String(m.title ?? ''),
-                subtitle: String(m.overview ?? ''),
-                image: String(m.backdrop || m.poster || '/og-cinestream.jpg'),
-                fallbackImage: String(m.poster || m.backdrop || '/og-cinestream.jpg'),
-                badge: Number(m?.rtScore ?? 0) >= 75 ? 'Mejor reseñada' : 'Destacada',
+                id: m.id,
+                title: m.title || m.name || '',
+                year: m.year || (m.releaseDate ? String(m.releaseDate).slice(0, 4) : undefined),
+                releaseDate: m.releaseDate || m.release_date,
+                image: m.backdrop || m.backdrop_path || m.poster || m.poster_path || '',
+                backdrop: m.backdrop || m.backdrop_path,
+                poster: m.poster || m.poster_path,
+                overview: m.overview || '',
+                badge: resolveRt(m) >= 75 ? 'Mejor reseñada' : 'Destacada',
                 rtScore: resolveRt(m) || undefined,
                 csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
-                year: m?.year,
-                releaseDate: m?.releaseDate || m?.release_date,
-                imdbRating: m?.imdbRating,
-                voteAverage: m?.voteAverage ?? m?.vote_average,
-                onOpen: () => openDetails(m),
-              })) as HeroMovieSlide[];
+              }));
             })()}
             onOpenArticle={(slug) => {
               window.history.pushState({}, '', `/editorial/${slug}`);
