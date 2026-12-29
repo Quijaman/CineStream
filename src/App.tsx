@@ -737,6 +737,7 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   });
 
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [heroExtraItems, setHeroExtraItems] = useState<MediaItem[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -1297,6 +1298,34 @@ const handleSubmitReview = async (e: React.FormEvent) => {
   useEffect(() => {
     fetchCatalog(1, false);
   }, [fetchCatalog]);
+  useEffect(() => {
+    let cancelled = false;
+    const __ov = readRtOverrides();
+    const hydrate = (arr: any[]) =>
+      arr.map((it: any) => {
+        const hit = __ov[`${it.mediaType || 'movie'}_${it.id}`] || __ov[`movie_${it.id}`] || __ov[`tv_${it.id}`];
+        const rt = typeof it.rtScore === 'number' && it.rtScore > 0 ? it.rtScore : (hit?.rtScore ?? it.rtScore);
+        return hit ? { ...it, rtScore: rt, certifiedFresh: it.certifiedFresh || (Number(rt) >= 75) } : it;
+      });
+
+    Promise.all(
+      [2, 3].map(async (pg) => {
+        const params = new URLSearchParams({ region, page: String(pg) });
+        const res = await fetch(`/api/catalog?${params.toString()}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data?.results) ? data.results : [];
+      })
+    )
+      .then((pages) => {
+        if (cancelled) return;
+        setHeroExtraItems(hydrate(pages.flat()));
+      })
+      .catch(() => {});
+
+    return () => { cancelled = true; };
+  }, [region]);
+
 
   const displayedItems = useMemo(() => {
     const hypedEntries = Object.values(hypedItems || {}).filter((it: any) => it && typeof it === "object" && it?.id !== undefined).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt);
@@ -2182,12 +2211,13 @@ const handleSubmitReview = async (e: React.FormEvent) => {
             movies={(() => {
               const combined = [
                 ...(items || []),
+                ...(heroExtraItems || []),
                 ...(heroFallbackItem ? [heroFallbackItem] : []),
                 ...(Array.isArray(hypedItems) ? hypedItems : []),
               ];
               const rtOverrides = readRtOverrides();
               const catalogById = new Map<string, any>();
-              for (const src of [items || [], Array.isArray(hypedItems) ? hypedItems : []]) {
+              for (const src of [items || [], heroExtraItems || [], Array.isArray(hypedItems) ? hypedItems : []]) {
                 for (const entry of src) {
                   if (entry?.id != null) catalogById.set(String(entry.id), entry);
                 }
