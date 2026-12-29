@@ -88,88 +88,77 @@ function parseNum(v: unknown): number {
   return 0;
 }
 
+function parseScore(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (typeof v === 'string') {
+    const n = parseFloat(v.replace('%', '').trim());
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
 export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6): HeroMovieSlide[] {
-  const MIN_MOVIES = Math.min(3, limit);
-  const dayMs = 24 * 60 * 60 * 1000;
+  const MIN_COUNT = Math.min(3, limit);
+  const DAY_MS = 24 * 60 * 60 * 1000;
   const now = Date.now();
 
   const isBlocked = (m: HeroMovieSlide) =>
     /\b(nfl|gameday|parade|ufc|wwe|boxing|live|tonight|special)\b/i.test(String(m.title || ''));
 
-  const getDateMs = (m: HeroMovieSlide): number => {
+  const dateMs = (m: HeroMovieSlide): number => {
     if (m.releaseDate) {
       const t = Date.parse(m.releaseDate);
       if (!Number.isNaN(t)) return t;
     }
     const y = Number(m.year ?? 0);
-    if (y >= 1900) return Date.UTC(y, 6, 1);
-    return 0;
+    return y >= 1900 ? Date.UTC(y, 6, 1) : 0;
   };
 
-  const rtOf = (m: HeroMovieSlide) => parseNum(m.rtScore);
-  const csOf = (m: HeroMovieSlide) => parseNum(m.csScore);
-  const scoreOf = (m: HeroMovieSlide) => rtOf(m) + csOf(m) * 15;
+  const rt = (m: HeroMovieSlide) => parseScore(m.rtScore);
+  const cs = (m: HeroMovieSlide) => parseScore(m.csScore);
+  const hasRtOrCs = (m: HeroMovieSlide, rtMin: number, csMin: number) =>
+    rt(m) >= rtMin || cs(m) >= csMin;
+  const rankScore = (m: HeroMovieSlide) => rt(m) + cs(m) * 15;
 
-  const qualifies = (m: HeroMovieSlide, rtMin: number, csMin: number) =>
-    rtOf(m) >= rtMin || csOf(m) >= csMin;
-
-  const pool = movies.filter((m) => !isBlocked(m));
-  if (pool.length === 0) return [];
+  const base = movies.filter((m) => m && !isBlocked(m));
+  if (base.length === 0) return [];
 
   const picked: HeroMovieSlide[] = [];
-  const addUnique = (list: HeroMovieSlide[]) => {
-    for (const item of list) {
+  const pushUnique = (rows: HeroMovieSlide[]) => {
+    for (const r of rows) {
       if (picked.length >= limit) break;
-      if (!picked.some((x) => String(x.id) === String(item.id))) {
-        picked.push(item);
-      }
+      if (!picked.some((x) => String(x.id) === String(r.id))) picked.push(r);
     }
   };
 
-  const windowsDays = [183, 365, 730, 1825, 36500];
-
-  // 1) Buscar hacia atrás en el tiempo con buen RT o CS (>= 75 o >= 3.8)
-  for (const days of windowsDays) {
-    const cutoff = now - days * dayMs;
-    const matches = pool
-      .filter((m) => qualifies(m, 75, 3.8))
-      .filter((m) => {
-        if (days === 36500) return true;
-        const ms = getDateMs(m);
-        return ms > 0 && ms >= cutoff && ms <= now + 14 * dayMs;
-      })
+  // 1) Búsqueda escalonada hacia atrás con umbral alto (RT >= 75 o CS >= 3.8)
+  for (const days of [183, 365, 730, 1825, 36500]) {
+    const cutoff = now - days * DAY_MS;
+    const rows = base
+      .filter((m) => hasRtOrCs(m, 75, 3.8))
+      .filter((m) => days === 36500 || (dateMs(m) > 0 && dateMs(m) >= cutoff && dateMs(m) <= now + 14 * DAY_MS))
       .sort((a, b) => {
-        const diff = scoreOf(b) - scoreOf(a);
-        if (Math.abs(diff) >= 8) return diff;
-        return getDateMs(b) - getDateMs(a);
+        const diff = rankScore(b) - rankScore(a);
+        return Math.abs(diff) >= 8 ? diff : dateMs(b) - dateMs(a);
       });
-
-    addUnique(matches);
+    pushUnique(rows);
     if (picked.length >= limit) return picked.slice(0, limit);
   }
 
-  // 2) Si aún hay menos de 3, ampliar con RT/CS moderado (>= 60 o >= 3.3)
-  if (picked.length < MIN_MOVIES) {
-    const moderate = pool
-      .filter((m) => qualifies(m, 60, 3.3))
-      .sort((a, b) => {
-        const diff = scoreOf(b) - scoreOf(a);
-        if (Math.abs(diff) >= 8) return diff;
-        return getDateMs(b) - getDateMs(a);
-      });
-    addUnique(moderate);
+  // 2) Completar mínimo 3 con RT >= 60 o CS >= 3.3
+  if (picked.length < MIN_COUNT) {
+    const mid = base
+      .filter((m) => hasRtOrCs(m, 60, 3.3))
+      .sort((a, b) => rankScore(b) - rankScore(a) || dateMs(b) - dateMs(a));
+    pushUnique(mid);
   }
 
-  // 3) Último respaldo para garantizar mínimo 3: cualquier título con RT > 0 o CS > 0
-  if (picked.length < MIN_MOVIES) {
-    const anyScore = pool
-      .filter((m) => qualifies(m, 1, 0.1))
-      .sort((a, b) => {
-        const diff = scoreOf(b) - scoreOf(a);
-        if (Math.abs(diff) >= 8) return diff;
-        return getDateMs(b) - getDateMs(a);
-      });
-    addUnique(anyScore);
+  // 3) Último respaldo para mínimo 3: cualquier título con RT > 0 o CS > 0
+  if (picked.length < MIN_COUNT) {
+    const anyRated = base
+      .filter((m) => hasRtOrCs(m, 1, 0.1))
+      .sort((a, b) => rankScore(b) - rankScore(a) || dateMs(b) - dateMs(a));
+    pushUnique(anyRated);
   }
 
   return picked.slice(0, limit);
