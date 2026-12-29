@@ -125,7 +125,6 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [copied, setCopied] = useState(false);
 
   const [publishing, setPublishing] = useState(false);
-  const [fetchingTmdb, setFetchingTmdb] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
 
@@ -369,6 +368,20 @@ ${body}
     }
   };
 
+  const insertMarkdown = (prefix: string, blockMode = false, placeholder = "") => {
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setBody((prev) => prev + (blockMode ? "\n\n" : "") + prefix + placeholder);
+      return;
+    }
+    const start = el.selectionStart ?? body.length;
+    const end = el.selectionEnd ?? body.length;
+    const selected = body.slice(start, end) || placeholder;
+    const sep = blockMode && start > 0 && !body.slice(0, start).endsWith("\n\n") ? "\n\n" : "";
+    const next = body.slice(0, start) + sep + prefix + selected + body.slice(end);
+    setBody(next);
+  };
+
   const isLight = theme === 'light';
   const wordCount = useMemo(() => {
     const clean = sanitizeEditorBody(body);
@@ -459,7 +472,7 @@ ${body}
             </button>
             <button
               type="button"
-              onClick={handleCopyMarkdown}
+              onClick={() => { navigator.clipboard?.writeText(body); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
               className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-500"
             >
               {copied ? 'Copiado ✓' : 'Copiar Markdown'}
