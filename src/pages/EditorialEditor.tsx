@@ -40,7 +40,11 @@ function WysiwygPreview({ markdown, isLight }: { markdown: string; isLight: bool
         if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
           return <ul key={idx} className="list-disc pl-6 space-y-1">{lines.map((l, i) => <li key={i}>{l.trim().replace(/^[-*]\s+/, "")}</li>)}</ul>;
         }
-        return <p key={idx}>{t}</p>;
+        const imgMatch = t.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+if (imgMatch) {
+  return <figure key={idx} className="space-y-1.5"><img src={imgMatch[2]} alt={imgMatch[1] || "Imagen editorial"} className="w-full max-h-96 object-cover rounded-xl border border-white/10" />{imgMatch[1] && <figcaption className="text-xs opacity-70">{imgMatch[1]}</figcaption>}</figure>;
+}
+return <p key={idx}>{t}</p>;
       })}
     </div>
   );
@@ -130,6 +134,9 @@ const RATING_STEPS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'] as co
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
   const [studioMode, setStudioMode] = useState<'split' | 'write' | 'preview'>('split');
   const [fetchingTmdb, setFetchingTmdb] = useState(false);
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
   const [autosaveNotice, setAutosaveNotice] = useState<string | null>(null);
   const [tmdbPreview, setTmdbPreview] = useState<{ title?: string; poster?: string | null; backdrop?: string | null } | null>(null);
 
@@ -872,7 +879,26 @@ ${body}
                 </div>
               </div>
 
-              <div className={studioMode === 'split' ? 'grid grid-cols-1 xl:grid-cols-2 gap-4' : 'space-y-4'}>
+              {showImageModal && (
+  <div className="mb-4 rounded-xl border border-indigo-500/40 bg-zinc-950/90 p-4 space-y-3">
+    <div className="flex items-center justify-between">
+      <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">Insertar imagen en el artículo</span>
+      <button type="button" onClick={() => setShowImageModal(false)} className="text-xs opacity-70 hover:opacity-100">Cerrar</button>
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://... o /images/..." className={inputCls} />
+      <input value={imageAlt} onChange={(e) => setImageAlt(e.target.value)} placeholder="Texto alternativo (alt)" className={inputCls} />
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex gap-2 text-xs">
+        {tmdbPreview?.backdrop && <button type="button" onClick={() => setImageUrl(tmdbPreview.backdrop!)} className="px-2.5 py-1 rounded bg-zinc-800 text-amber-300">Usar backdrop TMDB</button>}
+        {tmdbPreview?.poster && <button type="button" onClick={() => setImageUrl(tmdbPreview.poster!)} className="px-2.5 py-1 rounded bg-zinc-800 text-amber-300">Usar póster TMDB</button>}
+      </div>
+      <button type="button" onClick={() => { const cleanUrl = imageUrl.trim(); if (!cleanUrl) return; insertMarkdown("![" + (imageAlt.trim() || "Imagen") + "](" + cleanUrl + ")", true); setShowImageModal(false); }} className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Insertar en cursor</button>
+    </div>
+  </div>
+)}
+<div className={studioMode === 'split' ? 'grid grid-cols-1 xl:grid-cols-2 gap-4' : 'space-y-4'}>
                 {(studioMode === 'split' || studioMode === 'write') && (
                   <div className="space-y-2">
                     <div className="text-[11px] uppercase tracking-wider opacity-65">Markdown</div>
