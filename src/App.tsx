@@ -37,6 +37,7 @@ import { trackPageView, trackEvent } from './utils/analytics';
 import { LegalModal, LegalDocKey } from './components/LegalModal';
 import { buildAffiliateActions, trackAffiliateClick, resolveAffiliateActions } from './utils/affiliateLinks';
 import { HeroMixedCarousel, type HeroMovieSlide } from './components/HeroMixedCarousel';
+import { HERO_RECENT_RT_SEED } from './data/heroRecentRtSeed';
 
 const WATCHED_TYPES_KEY = 'cinestream_watched_types_v1';
 
