@@ -2257,19 +2257,30 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                 return true;
               });
 
-              return unique.map((m: any) => ({
-                id: m.id,
-                title: m.title || m.name || '',
-                year: m.year || (m.releaseDate ? String(m.releaseDate).slice(0, 4) : undefined),
-                releaseDate: m.releaseDate || m.release_date,
-                image: m.backdrop || m.backdrop_path || m.poster || m.poster_path || '',
-                backdrop: m.backdrop || m.backdrop_path,
-                poster: m.poster || m.poster_path,
-                overview: m.overview || '',
-                badge: resolveRt(m) >= 75 ? 'Mejor reseñada' : 'Destacada',
-                rtScore: resolveRt(m) || undefined,
-                csScore: Number(getCommunityRating?.(m)?.avg ?? 0) || undefined,
-              }));
+              return unique.map((m: any) => {
+                const rt = resolveRt(m);
+                const cs = Number(getCommunityRating?.(m)?.avg ?? 0);
+                const badge =
+                  rt >= 75
+                    ? 'Mejor reseñada'
+                    : cs >= 3.8
+                      ? 'Favorita CS'
+                      : 'En el radar';
+
+                return {
+                  id: m.id,
+                  title: m.title || m.name || '',
+                  year: m.year || (m.releaseDate ? String(m.releaseDate).slice(0, 4) : undefined),
+                  releaseDate: m.releaseDate || m.release_date,
+                  image: m.backdrop || m.backdrop_path || m.poster || m.poster_path || '',
+                  backdrop: m.backdrop || m.backdrop_path,
+                  poster: m.poster || m.poster_path,
+                  overview: m.overview || '',
+                  badge,
+                  rtScore: rt || undefined,
+                  csScore: cs || undefined,
+                };
+              });
             })()}
             onOpenArticle={(slug) => {
               window.history.pushState({}, '', `/editorial/${slug}`);

@@ -163,6 +163,20 @@ export function selectFeaturedRecentMovies(movies: HeroMovieSlide[], limit = 6):
 
   return picked.slice(0, limit);
 }
+function getHeroBadgeClass(badge: string): string {
+  const b = String(badge || '').toLowerCase();
+  if (b.startsWith('editorial')) {
+    return 'inline-flex px-3 py-1 rounded-full font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 backdrop-blur';
+  }
+  if (b.includes('cs') || b.includes('comunidad')) {
+    return 'inline-flex px-3 py-1 rounded-full font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 backdrop-blur';
+  }
+  if (b.includes('radar') || b.includes('catálogo')) {
+    return 'inline-flex px-3 py-1 rounded-full font-semibold bg-zinc-500/25 text-zinc-200 border border-zinc-400/35 backdrop-blur';
+  }
+  return 'inline-flex px-3 py-1 rounded-full font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40 backdrop-blur';
+}
+
 export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: HeroMixedCarouselProps) {
   const [index, setIndex] = useState(0);
   const [brokenKeys, setBrokenKeys] = useState<Record<string, boolean>>({});
@@ -302,7 +316,7 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
               className={
                 current.kind === 'editorial'
                   ? 'inline-flex px-3 py-1 rounded-full font-semibold bg-amber-400 text-zinc-950'
-                  : 'inline-flex px-3 py-1 rounded-full font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40 backdrop-blur'
+                  : getHeroBadgeClass(current.badge)
               }
             >
               {current.badge}
@@ -310,6 +324,9 @@ export function HeroMixedCarousel({ movies, onOpenArticle, intervalMs = 6500 }: 
             {current.year && <span className="text-zinc-300 font-medium">{current.year}</span>}
             {typeof current.rtScore === 'number' && current.rtScore > 0 && (
               <span className="text-rose-300 font-bold">RT {current.rtScore}%</span>
+            )}
+            {typeof current.csScore === 'number' && current.csScore > 0 && (
+              <span className="text-emerald-300 font-bold">CS ★ {current.csScore.toFixed(1)}</span>
             )}
             {typeof current.csScore === 'number' && current.csScore > 0 && (
               <span className="text-indigo-300 font-semibold">CS ★ {current.csScore}</span>
