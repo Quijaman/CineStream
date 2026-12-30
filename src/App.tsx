@@ -2279,6 +2279,10 @@ const handleSubmitReview = async (e: React.FormEvent) => {
                   badge,
                   rtScore: rt || undefined,
                   csScore: cs || undefined,
+                  onOpen: () => {
+                    const hit = catalogById.get(String(m?.id ?? ''));
+                    setSelected((hit ? { ...hit, ...m } : m) as MediaItem);
+                  },
                 };
               });
             })()}
